@@ -19,14 +19,6 @@
 @end
 
 
-/// Private: a model whose resolution is still pending, retried on a timer. Not part
-/// of the public interface -- `+captureModel:` calls this itself when the first attempt finds nothing.
-@interface SCITTMedia ()
-+ (void)watchModel:(AWEAwemeModel *)model;
-+ (void)retryPending;
-@end
-
-
 static NSMutableArray<SCITTMediaItem *> *sciRecent = nil;
 /// `sciRecent` is read and written from the main thread, the download's background queues and the diagnostics; one lock around each touch (never
 /// around a call into TikTok, which could wait on the main thread while the main thread waits here).
@@ -41,29 +33,13 @@ static NSArray<SCITTMediaItem *> *SCITTRecentCopy(void) { @synchronized (SCITTRe
 static NSUInteger const kSCIMediaCap = 30;
 static NSString *sciLastAttemptState = nil;
 
-///
-/// Successes counted and the winning chain remembered separately from the last
-/// attempt, and this distinction cost two releases of fixing the wrong thing.
-///
-/// `sciLastAttemptState` alone is overwritten by *every* attempt, and the overwhelming
-/// majority of attempts are brand-new models a moment after construction whose video
-/// data is not populated yet -- so the row read "every chain failed" while the feed
-/// button, which only ever appears when a URL has actually been resolved, was visibly
-/// appearing. The failing line was the last of two hundred attempts, not the verdict
-/// on all of them. A count of successes and the name of the chain that produced them
-/// cannot be drowned out that way.
-///
+/// Successes and the winning chain are kept apart from the last attempt: the last attempt is nearly always a model asked too early, and a
+/// report built on it read "every chain failed" while the button was visibly working.
 static NSUInteger sciResolveSuccesses = 0;
 static NSUInteger sciResolveAttempts = 0;
 static NSString *sciWinningChain = nil;
 
-/// **The one fact never recorded, and the reason this went round in circles.** A chain
-/// name alone says which selectors answered, not *what* they answered with -- and the
-/// saved file kept coming back byte-identical (972317 bytes of `audio/mp4`) release
-/// after release, which only the URL itself could explain. A music CDN host and a video
-/// CDN host are told apart at a glance; "resolved via video.playURL.originURLList" is
-/// not. Truncated to host plus the last path component, so it identifies the *kind* of
-/// link without putting a signed, account-scoped URL in a report meant to be pasted.
+/// The kind of link that won, as host plus last path component: tells a music CDN from a video CDN without putting a signed URL in a report.
 static NSString *sciWinningURLShape = nil;
 
 static void SCITTAddResolvedList(NSArray<NSURL *> *urls);
@@ -77,10 +53,7 @@ static NSString *SCITTURLShape(NSURL *url) {
 
 @implementation SCITTMedia
 
-/// A value however TikTok's own accessor hands it back, turned into a URL without
-/// assuming which shape it is -- `AWEURLModel -bestURLtoDownload` is confirmed to
-/// exist and to be called by two reference tweaks; what type it actually returns on
-/// this build is not, so both plausible shapes are read rather than one being trusted.
+/// A value however TikTok hands it back (URL, string, or a list of either), turned into a URL: the first usable entry.
 static NSURL *SCITTURLFromValue(id value) {
     if (!value) return nil;
     if ([value isKindOfClass:[NSURL class]]) return value;
@@ -117,40 +90,16 @@ static id SCITTTry(id obj, NSString *name, NSString **outFailure) {
     return result;
 }
 
-/// Walks `model` through one candidate chain of selector names, converting the last
-/// step's answer to a URL. Returns nil and fills `outFailure` on the step that stopped
-/// it -- never a guess past a step that did not answer.
-// Declared ahead of use: the photo resolver below needs it and it is defined further down,
-// beside the URL helpers it belongs with. A flag used above its own definition is what
-// check.py's rule caught in the panel yesterday, and C does not care that two things belong
-// together.
-static BOOL SCITTURLLooksDownloadable(NSURL *url);
+static BOOL SCITTURLLooksDownloadable(NSURL *url);   // declared ahead of use; defined with the URL helpers below
 
-///
-/// Every picture of a photo post, in order, or nil for an ordinary video.
-///
-/// A TikTok photo post carries its pictures on the aweme model, not on the video model:
-/// `imagePostInfo` holds them, and `images` / `imageList` are the two names the list itself
-/// answers to. All four are confirmed in TikTok 46.4.0's own binary, and each entry is a URL
-/// model read exactly like every other one here -- `originURLList`, then `urlList`, then
-/// `URLList`.
-///
-/// **Order matters and the first entry is not enough.** Every other resolver in this file
-/// looks for one link and stops; a photo post is six or eight separate pictures, and taking
-/// the first would save one and look like it worked. So this collects all of them and the
-/// caller saves the lot.
-///
-/// Read defensively at every step, the same as the URL chains: a name that does not answer is
-/// stepped over rather than assumed, because the accessor list says a name exists somewhere
-/// and never says on what.
+/// Every picture of a photo post, in order, or nil for an ordinary video. The pictures are on the aweme model (`photoAlbum`/`imagePostInfo`),
+/// not on the video model, and a post is six or eight pictures, so all are collected and the caller saves the lot. Every step is asked
+/// with `-respondsToSelector:`: an accessor list says a name exists somewhere, never on what.
 /// The index the photo album is showing, recorded alongside the URLs it resolved.
 static NSUInteger sciPhotoIndex = NSNotFound;
 
-/// Every step of the photo chain, recorded as it is walked.
-///
-/// A photo post that saves one picture of several loses the others at exactly one of these steps,
-/// and a count of what was saved cannot say which. Written here rather than assembled later, so the
-/// report describes the walk that actually happened.
+/// The photo chain, recorded as it is walked, so the report describes the walk that happened: a post that saves one picture of several loses
+/// the others at exactly one of these steps.
 static NSString *sciPhotoHolder = nil;
 static NSString *sciPhotoListVia = nil;
 static NSString *sciPhotoElement = nil;
@@ -158,19 +107,14 @@ static NSUInteger sciPhotoListCount = 0;
 static NSUInteger sciPhotoResolved = 0;
 static NSUInteger sciPhotoVariantCount = 0;
 
-/// Whether the app's own VVIC-replacement flag was there to ask. A build without it is a different
-/// finding from a build that has it and answers with the same links.
+/// Whether the app's own VVIC-replacement flag was there to ask (a build without it is a different finding from one that answers with the same links).
 static BOOL sciPhotoVVICAsked = NO;
 
 /// Which accessor produced each link, one inner array per picture, built in the same pass as the
 /// links themselves.
 static NSMutableArray<NSArray<NSString *> *> *sciPhotoOrigins = nil;
 
-/// Link -> the accessor that produced it.
-///
-/// A dictionary rather than a second array walked alongside the first: this project has already
-/// shipped labels that named the *previous* link, because two lists were kept in step by hand and
-/// one of them was inserted into. A key cannot drift from its own value.
+/// Link -> the accessor that produced it. A dictionary, not a second array kept in step by hand (labels once named the previous link).
 static NSMutableDictionary<NSString *, NSString *> *sciPhotoOriginByURL = nil;
 
 static void SCITTRecordPhotoOrigin(NSURL *url, NSString *origin) {
@@ -184,16 +128,8 @@ static void SCITTRecordPhotoOrigin(NSURL *url, NSString *origin) {
 /// Where the live index came from, or why it did not.
 static NSString *sciPhotoIndexVia = nil;
 
-///
-/// The links this URL model gives when it is asked for something other than VVIC.
-///
-/// `needReplaceVVICFormat` is TikTok's own property, so this is the app's mechanism rather than a
-/// guess about one -- and it is read exactly the way every other private accessor here is: only if
-/// the object answers, with the setter's own encoding (`v20@0:8B16`) matched by the cast.
-///
-/// **The flag is restored before returning.** The model belongs to TikTok and drives what the app
-/// requests for its own display; a borrowed value that is never given back is a change to the app's
-/// behaviour that outlives the save it was borrowed for.
+/// The links this URL model gives when asked for something other than VVIC, through the app's own `needReplaceVVICFormat` flag. The flag is
+/// restored before returning: the model is TikTok's and drives what the app requests for its own display.
 static NSArray<NSURL *> *SCITTVVICReplacementURLs(id urlModel) {
     SEL getter = NSSelectorFromString(@"needReplaceVVICFormat");
     SEL setter = NSSelectorFromString(@"setNeedReplaceVVICFormat:");
@@ -216,20 +152,9 @@ static NSArray<NSURL *> *SCITTVVICReplacementURLs(id urlModel) {
     return out;
 }
 
-///
-/// The same picture asked for in a format the phone can read, by rewriting the CDN's own template.
-///
-/// **A guess, appended last, and never trusted without decoding it.** TikTok served a picture as
-/// `..._photomode_vvic_vqe2_cae_v1~tplv-photomode-offline.image` — a VVC still, which iOS has no
-/// decoder for. Everything after `~` in a ByteDance image URL is a processing template the CDN
-/// applies on the way out, so asking the same object for a JPEG is a request the server may simply
-/// honour. It may equally ignore it and hand back the same bytes, which is why these sit *after*
-/// every link the model itself offered and are read like any other candidate: decoded before they
-/// are offered to Photos, and named in the report when they are what worked.
-///
-/// This is the same shape as the external-HD switch's own rule — a guess is allowed when the thing
-/// it produces is measured rather than assumed — and unlike that one it costs no privacy: it is the
-/// same host, the same object, one query string away.
+/// The same picture asked for in a format the phone can read, by rewriting the CDN's own template (everything after `~` in a ByteDance image
+/// URL is a processing template the server applies on the way out). A guess: these sit after every link the model offered, are decoded before
+/// they are offered to Photos, and are named in the report when they are what worked. Same host, same object, so no privacy cost.
 static NSArray<NSURL *> *SCITTRewrittenPictureURLs(NSURL *url) {
     NSString *text = url.absoluteString;
     NSRange marker = [text rangeOfString:@"~tplv-" options:NSBackwardsSearch];
@@ -251,10 +176,8 @@ static NSArray<NSArray<NSURL *> *> *SCITTPhotoURLsFromModel(id model) {
 
     id holder = model;
 
-    // `AWEAwemeModel` answers `-images` itself -- it has no `imagePostInfo` in this build at
-    // all, which is why 0.13.0 found nothing. The wrapper is still tried first because a
-    // build that does have one would put the list inside it, and asking costs a
-    // -respondsToSelector: that already answers NO here.
+    // `AWEAwemeModel` answers `-images` itself and has no `imagePostInfo` in 47.x; the wrappers are asked first because a build that has one
+    // puts the list inside it.
     for (NSString *wrapper in @[@"imagePostInfo", @"photoAlbum"]) {
         SEL info = NSSelectorFromString(wrapper);
         if (![model respondsToSelector:info]) continue;
@@ -262,13 +185,8 @@ static NSArray<NSArray<NSURL *> *> *SCITTPhotoURLsFromModel(id model) {
         if (posted) { holder = posted; break; }
     }
 
-    // `photos` first: a photo post in this build is an `AWEPhotoAlbumModel` reached through
-    // `-photoAlbum`, and its list is called `photos`. 0.13.1 reached the album correctly and
-    // then asked it for `images`, which is the *other* container's name -- so the wrapper was
-    // right, the list accessor was not, and the post read as empty for a second release.
-    // `currentIndex` is a declared property on AWEPhotoAlbumModel and is how the app itself
-    // knows which picture the swipe is on. Read here, beside the list it indexes into, so the
-    // two can never disagree about which post they describe.
+    // A photo post here is an `AWEPhotoAlbumModel` reached through `-photoAlbum` whose list is `photos` (`images` is the other container's name).
+    // `currentIndex` is read beside the list it indexes into, so the two cannot describe different posts.
     sciPhotoIndex = NSNotFound;
     NSString *chainHolder = NSStringFromClass([holder class]);
     NSString *chainVia = nil;
@@ -296,44 +214,15 @@ static NSArray<NSArray<NSURL *> *> *SCITTPhotoURLsFromModel(id model) {
     sciPhotoOrigins = [NSMutableArray array];
 
     for (id entry in list) {
-        // **Every accessor, not the first that answers.** The loop below used to stop at the first
-        // non-nil URL model and take one link from it; a device report then came back with a VVC
-        // still (`ISO media (vvic)`) that iOS cannot decode at all, and there was nothing behind it
-        // to try. `AWEPhotoAlbumPhoto` offers the same picture several ways, so all of them are
-        // collected in preference order and the saver takes the first whose bytes actually read.
+        // Every accessor, not the first that answers: a device once returned a VVC still iOS cannot decode with nothing behind it to try.
         NSMutableArray<NSURL *> *variants = [NSMutableArray array];
         NSMutableArray<NSString *> *origins = [NSMutableArray array];
 
-        // An `AWEImageModel` is not a URL model and answers none of the list accessors below.
-        // It holds three of them -- one per appearance -- and the light one is the picture as
-        // posted. `displayImage` was tried in 0.13.0 and is on no class here; every image then
-        // fell through to the list accessors on the wrong object and the post looked empty.
-        // Two element classes, one per container, and their URL accessors share no names.
-        //
-        // `AWEPhotoAlbumPhoto` (from `photoAlbum.photos`) carries the picture at four
-        // qualities; `originPhotoURL` is the one as posted, and the thumbnail is last because
-        // saving a preview instead of a photo is the same class of mistake as saving SD.
-        // `AWEImageModel` (from `-images`) instead names its by appearance.
-        //
-        // **Every clean copy before any watermarked one, and that is a correction.**
-        //
-        // The list used to read origin, owner-watermarked, user-watermarked, dynamic, … because it
-        // was written when only the *first* entry was ever used: whatever came second was a
-        // fallback nobody reached. Now that the saver walks the whole list until something decodes,
-        // the order is the decision -- and a post whose original is an undecodable VVIC still fell
-        // straight through to the watermarked copy and saved that. Reported from a device as
-        // "it saves, but with a watermark", which is exactly what this order asked for.
-        //
-        // So the watermarked pair moved behind every clean variant, including the thumbnail. A
-        // thumbnail is small and this project's own rule says a preview is not a photo -- but a
-        // watermark cannot be undone, and the small clean copy is the one a person can still use.
-        // The saver names which variant won, so neither outcome is a silent surprise.
-        //
-        // `photoRankedURLModels` is an *array* of URL models rather than one -- TikTok's own ranked
-        // list of the ways this picture is available, read from the class's declared type
-        // (`@"NSArray"`) rather than assumed. It sits second because a ranking the app itself
-        // publishes is worth more than the order guessed here, and first place stays with the
-        // picture as posted.
+        // The accessors of the two element classes, in preference order. `AWEPhotoAlbumPhoto` (from `photoAlbum.photos`) offers the picture at
+        // several qualities, `originPhotoURL` being the one as posted; `AWEImageModel` (from `-images`) names its URL models by appearance.
+        // Every clean copy comes before any watermarked one (the saver walks the list until something decodes, so the order is the decision: a
+        // post whose original is an undecodable VVIC used to fall through to the watermarked copy, which cannot be undone). A thumbnail is small
+        // but usable, so it still beats a watermark. `photoRankedURLModels` is an array of URL models, TikTok's own ranking, second after the original.
         for (NSString *inner in @[@"originPhotoURL", @"photoRankedURLModels", @"dynamicImageURL",
                                   @"lightURLModel", @"localURLModel", @"darkURLModel",
                                   @"displayImage", @"thumbnailPhotoURL",
@@ -363,19 +252,8 @@ static NSArray<NSArray<NSURL *> *> *SCITTPhotoURLsFromModel(id model) {
                 break;
             }
 
-            //
-            // **TikTok has its own answer to the unreadable format, and it is a property on this
-            // very object.** `AWEURLModel` declares `needReplaceVVICFormat` (`B16@0:8`, with
-            // `-setNeedReplaceVVICFormat:` as `v20@0:8B16`) -- the app's own flag for "hand me this
-            // picture in something other than VVIC". Whatever the guessed template rewrite below
-            // might achieve, this is the mechanism the app itself uses, which makes it the one to
-            // ask first.
-            //
-            // Set, read, **and put back**. This is TikTok's object, not ours: it decides its own
-            // requests from that flag, and leaving it flipped would change what the app fetches for
-            // its own display long after the save is over. Borrowing a value is fine; keeping it is
-            // not.
-            //
+            // TikTok's own answer to the unreadable format: `AWEURLModel.needReplaceVVICFormat` (`B16@0:8`, setter `v20@0:8B16`), the app's flag for
+            // "hand me this picture in something other than VVIC". Set, read and put back (the object is TikTok's and decides its own requests from it).
             for (NSURL *replaced in SCITTVVICReplacementURLs(model)) {
                 if (![variants containsObject:replaced]) {
                     [variants addObject:replaced];
@@ -387,8 +265,7 @@ static NSArray<NSArray<NSURL *> *> *SCITTPhotoURLsFromModel(id model) {
             }  // models
         }
 
-        // The rewrites go after everything the model offered, for every variant, so a post whose
-        // links are *all* in a format this phone cannot read still has somewhere to go.
+        // The rewrites go after everything the model offered, so a post whose links are all in a format this phone cannot read still has somewhere to go.
         for (NSURL *known in [variants copy]) {
             for (NSURL *rewritten in SCITTRewrittenPictureURLs(known)) {
                 if (![variants containsObject:rewritten]) {
@@ -399,9 +276,7 @@ static NSArray<NSArray<NSURL *> *> *SCITTPhotoURLsFromModel(id model) {
             }
         }
 
-        // Origins are recorded beside the links, in one pass, never matched up afterwards by
-        // value -- the parallel-array mistake this project has already made once, when every
-        // link label named the accessor of the link before it.
+        // Origins are recorded beside the links in one pass, never matched up afterwards by value (a label once named the link before it).
         if (variants.count) [sciPhotoOrigins addObject:origins];
 
         if (variants.count) [groups addObject:variants];
@@ -409,22 +284,16 @@ static NSArray<NSArray<NSURL *> *> *SCITTPhotoURLsFromModel(id model) {
 
     if (!groups.count) return nil;
 
-    // **Committed only on success, and that is a correction to the first version of this
-    // diagnostic.** These are written by every model the resolver walks, and virtually all of them
-    // are ordinary videos with no album at all -- so a report read one line built from several
-    // different calls: `AWEAwemeModel → photos ×0 (empty) → 6 link(s)`, which describes nothing that
-    // ever happened. A record of the last *successful* chain is one call's worth of truth.
+    // Committed only on success: these are written by every model the resolver walks, nearly all of them videos with no album, and a record
+    // built from several calls described nothing that happened.
     sciPhotoHolder = chainHolder;
     sciPhotoListVia = chainVia;
     sciPhotoListCount = list.count;
     sciPhotoElement = NSStringFromClass([list.firstObject class]);
-    // `groups.count`, read plainly. This was a KVC collection operator over an array of arrays
-    // and reported **zero pictures** on a post that had just saved one -- a diagnostic disagreeing
-    // with the thing it describes, which this file has now been bitten by three times.
+    // `groups.count`, read plainly: a KVC collection operator here once reported zero pictures on a post that had just saved one.
     sciPhotoResolved = groups.count;
 
-    // How many ways the shown picture is offered, which is the number that says whether a
-    // failed save had anywhere left to go.
+    // The largest number of ways one picture is offered: says whether a failed save had anywhere left to go.
     sciPhotoVariantCount = 0;
     for (NSArray<NSURL *> *group in groups) {
         if (group.count > sciPhotoVariantCount) sciPhotoVariantCount = group.count;
@@ -433,26 +302,8 @@ static NSArray<NSArray<NSURL *> *> *SCITTPhotoURLsFromModel(id model) {
     return groups;
 }
 
-///
-/// Reads `-bitRate` without guessing its type.
-///
-/// **This is what crashed the app in 0.12.0.** It was read through `objc_msgSend` cast to
-/// `long long`. A framework selector dump gives *names, not signatures*, so nothing there says
-/// whether the property is an integer, a double or an `NSNumber *` -- and the wrong cast is
-/// undefined behaviour, not a wrong number: the value arrives in a different register, or a
-/// pointer is read as an integer.
-///
-/// So the type is asked for at runtime rather than assumed. `property_getAttributes` returns
-/// an encoding whose first letter after `T` is the type: `q` long long, `i` int, `d` double,
-/// `f` float, `@` an object. Each is then read through a cast that matches, and an encoding
-/// this does not recognise returns 0 rather than a guess -- a variant that cannot be compared
-/// simply loses, which costs quality and never stability.
-///
-/// A declared integer property, read through the encoding the runtime reports.
-///
-/// The same discipline `SCITTBitRateOf` uses and for the same reason: 0.12.0 crashed the app by
-/// casting a property whose type it had assumed. An encoding this does not recognise returns 0,
-/// which costs a line in a report and never a process.
+/// A declared integer property, read through the cast its own type encoding names. The type is asked of the runtime, never assumed: reading a
+/// property through the wrong cast crashed the app in 0.12.0. An encoding not recognised answers 0, which costs a line in a report and never a process.
 static long long SCITTIntegerOf(id entry, NSString *name) {
     SEL selector = NSSelectorFromString(name);
     if (![entry respondsToSelector:selector]) return 0;
@@ -482,17 +333,7 @@ static long long SCITTIntegerOf(id entry, NSString *name) {
 static double SCITTBitRateOf(id entry) {
     if (!entry) return 0;
 
-    // `bitrate`, not `bitRate` -- and this cost 0.13.0 the whole feature.
-    //
-    // The entries in `-bitrateModels` are `AWEVideoBSModel`, whose own method list (read out
-    // of MusicallyCore's class metadata, not out of a framework-wide name dump) says
-    // `bitrate`, all lowercase. `bitRate` belongs to a *different* class in this same binary,
-    // `TTKECVideoBitModel`, which is nowhere near the feed -- so the name existed, answered a
-    // string search, and was on the wrong object. Exactly the shape of `downloadinfoModel`'s
-    // capital I and of `downloadAddr` before it.
-    //
-    // Both are tried, in the order this build actually uses, and the one the object answers
-    // is the one whose type is then read.
+    // `bitrate` (the feed's `AWEVideoBSModel`), then `bitRate` (a different class, `TTKECVideoBitModel`): whichever the object answers is read.
     NSString *name = nil;
     SEL selector = NULL;
     for (NSString *candidate in @[@"bitrate", @"bitRate"]) {
@@ -507,8 +348,7 @@ static double SCITTBitRateOf(id entry) {
     objc_property_t property = class_getProperty([entry class], name.UTF8String);
     const char *attributes = property ? property_getAttributes(property) : NULL;
 
-    // No property entry means a plain method, whose type this cannot read either. Treated as
-    // unknown for the same reason: not comparing is a worse download, and guessing is a crash.
+    // A plain method with no property entry has a type this cannot read: unknown, never a guessed cast.
     if (!attributes || attributes[0] != 'T') return 0;
 
     switch (attributes[1]) {
@@ -531,55 +371,26 @@ static double SCITTBitRateOf(id entry) {
     }
 }
 
-///
-/// The highest-bitrate variant TikTok offers for this video, or nil.
-///
-/// **A chain of named accessors cannot answer this.** Every other resolver here walks a path
-/// and takes the first thing it finds; `bitrateModels` is a list of *alternatives* and the
-/// right one is chosen by comparing them. Taking `firstObject` yields whichever gear TikTok
-/// listed first, which is the SD copy as often as not -- and that is why downloads were SD
-/// while every chain reported success.
-///
-/// Each entry carries `-bitRate`, `-gearName`, `-qualityType` and its own `-playAddr`, all
-/// four confirmed in TikTok 46.4.0's binary. The address is a URL model like any other.
-///
-/// **Only ever called for a settled model** -- see `+captureSettledModel:`. Walking a list of
-/// sub-objects off a model still inside its own `-init` is the other half of what 0.12.0 got
-/// wrong, and no amount of type safety fixes that one.
-///
-/// Every gear the last settled video offered, newest first.
-///
-/// **"Is 720 the highest TikTok has" is not a question this code can answer by reasoning.** It
-/// is a fact about one video on one account, and the only place it exists is the ladder the app
-/// itself was handed. So the ladder is recorded verbatim -- each gear's own `gearName`, which
-/// encodes the resolution, beside its bitrate, with the chosen one marked -- and the settings
-/// screen prints it. A report then says what was available, not just what was taken, which is
-/// the difference between "the picker chose wrong" and "there was nothing better".
+/// The highest-bitrate variant TikTok offers for this video, or nil. A chain of named accessors cannot answer this: `bitrateModels` is a list
+/// of alternatives and the right one is chosen by comparing them (taking `firstObject` yielded the SD copy as often as not). Each entry has
+/// `-bitrate`, `-gearName`, `-qualityType` and its own `-playAddr`. Only ever called for a settled model (`+captureSettledModel:`).
+
+/// Every gear the last settled video offered, as text, with the chosen one marked: the report then says what was available, not just what
+/// was taken ("the picker chose wrong" against "there was nothing better").
 static NSString *sciGearLadder = nil;
 
 static NSURL *SCITTBestBitrateURL(id videoModel, NSString **outVia) {
     if (!videoModel) return nil;
 
-    // Three ladders, not one. `AWEVideoModel` declares `bitrateModels`, `SDRBitrateModels`
-    // and `HDRBitrateModels` -- all three confirmed properties -- and only the first was ever
-    // read. A gear missing from one list is not a gear the app does not have, so they are
-    // gathered together and compared as a single ladder; whichever list the winner came from
-    // is named in the report.
+    // `bitrateModels`, `SDRBitrateModels` and `HDRBitrateModels` are gathered into one ladder: a gear missing from one list is not a gear the
+    // app does not have. The winner's list is named in the report.
     NSMutableArray *list = [NSMutableArray array];
     NSMutableArray<NSString *> *sources = [NSMutableArray array];
 
-    // **The playback ladder first, because `bitrateModels` is not it.**
-    //
-    // A device probe put the two side by side and they carry the *same gear names at four
-    // times the bitrate*: `adapt_lower_720_1` reads 373,349 through `bitrateModels` and
-    // 1,512,265 in the list TikTok hands its own picker. So every download so far has taken a
-    // reduced copy of the right gear — which is exactly one cause for both complaints, the
-    // picture and the sound, since none of these gears carries a separate audio track.
-    //
-    // `__playBSModel` and its siblings are where the player's own models live. They are
-    // methods rather than declared properties, so nothing states their type: each is asked
-    // behind `-respondsToSelector:`, and whatever comes back is accepted only if it looks like
-    // a gear list — an array whose members answer `playAddr`. Anything else is stepped over.
+    // The playback ladder first: `__playBSModel` and its siblings are the player's own models, and carry the same gear names at about four times
+    // the bitrate of `bitrateModels` (`adapt_lower_720_1`: 1,512,265 against 373,349), so downloads had been taking a reduced copy of the right
+    // gear. They are methods, not declared properties, so each is asked behind `-respondsToSelector:` and accepted only if it looks like a gear
+    // list (an array whose members answer `playAddr`).
     for (NSString *name in @[@"__playBSModel", @"__playBSModelV2", @"awe_playBSModel",
                              @"ttk_playBSModel",
                              @"bitrateModels", @"SDRBitrateModels", @"HDRBitrateModels"]) {
@@ -612,8 +423,7 @@ static NSURL *SCITTBestBitrateURL(id videoModel, NSString **outVia) {
     for (id entry in (NSArray *)list) {
         double rate = SCITTBitRateOf(entry);
 
-        // `gearName` is a declared NSString property on AWEVideoBSModel and encodes the
-        // resolution ("…_720_…"), which is the part of this report a person can read.
+        // `gearName` encodes the resolution ("…_720_…"), the part of this report a person can read.
         NSString *gear = nil;
         SEL gearSel = NSSelectorFromString(@"gearName");
         if ([entry respondsToSelector:gearSel]) {
@@ -621,20 +431,9 @@ static NSURL *SCITTBestBitrateURL(id videoModel, NSString **outVia) {
             if ([value isKindOfClass:[NSString class]]) gear = value;
         }
 
-        // Deduplicated by what the gear *is*, not by object identity.
-        //
-        // On this build the three lists are identical -- a device report printed the same five
-        // gears three times over -- and they are separate objects, so `containsObject:` would
-        // not have caught it. A ladder that repeats itself is a report nobody can read, and
-        // being read is the whole point of this line.
-        // **Frame rate and codec, beside the bitrate — because the owner noticed the saved
-        // clips sit under 30 fps and neither the gear name nor the byte count says a word about
-        // it.** Both are declared properties on `AWEVideoBSModel` (`fps : q`, `isBytevc1 : q`),
-        // so this is a plain read, not a guess: `SCITTIntegerOf` asks the runtime for the real
-        // encoding first, exactly as the bitrate read does, and answers 0 for anything it cannot
-        // type rather than inventing a cast. If the ladder turns out to hold a 60 fps gear we are
-        // not taking, that is the next fix; if every gear is 30, the source is 30 and there is
-        // nothing here to win.
+        // Deduplicated by what the gear is, not by object identity (the three lists are identical objects apart). Frame rate and codec go
+        // beside the bitrate because neither the gear name nor the byte count says whether a clip is 30 or 60 fps; both are declared integer
+        // properties on `AWEVideoBSModel`, read through their own encoding.
         long long fps = SCITTIntegerOf(entry, @"fps");
         long long hevc = SCITTIntegerOf(entry, @"isBytevc1");
 
@@ -661,12 +460,10 @@ static NSURL *SCITTBestBitrateURL(id videoModel, NSString **outVia) {
                      [ladder componentsJoinedByString:@", "],
                      bestIndex == NSNotFound ? @"none" : ladder[bestIndex]];
 
-    // Every variant answered 0 -- an unreadable type, or a list of something else entirely.
-    // Falling through to the ordinary chains is right: they already produce a working file.
+    // Every gear answered 0 (an unreadable type, or a list of something else): the ordinary chains still produce a file.
     if (!best || bestRate <= 0) return nil;
 
-    // `AWEVideoBSModel` carries both: `playAddr`, an AWEURLModel, and `playURLList`, the
-    // plain array. Either answers the question, so whichever this build populated is used.
+    // `playAddr` (a URL model) or `playURLList` (a plain array): whichever this build populated.
     id urlModel = nil;
     for (NSString *addr in @[@"playAddr", @"playURLList"]) {
         SEL selector = NSSelectorFromString(addr);
@@ -726,26 +523,13 @@ static NSURL *SCITTResolveChain(id model, NSArray<NSString *> *chain, NSString *
     return url;
 }
 
-/// `playURIString` answering a real object was the first chain to ever "resolve" --
-/// and the download that followed it failed outright, which a plain HTTP or HTTPS
-/// check would have caught before ever reaching the downloader. `NSURL URLWithString:`
-/// happily builds a URL object out of an internal resource identifier that is not a
-/// fetchable link at all -- this app almost certainly carries its own custom scheme or
-/// a bare opaque ID for exactly this property, the same way `AVFoundation` names
-/// carry `avkit_`/`_ttvideoengine_` prefixes on this same class. Treated as a failed
-/// step rather than a success, so the resolver moves on to try the next chain instead
-/// of handing the downloader something it can never fetch.
+/// A usable download link: http(s), and never the music (a `.mp3` or a `-music-` host got in as a candidate once and made the report lie about
+/// what was resolved). `NSURL URLWithString:` happily builds a URL out of an internal identifier that is not fetchable.
 static BOOL SCITTURLLooksDownloadable(NSURL *url) {
     NSString *scheme = url.scheme.lowercaseString;
     if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"]) return NO;
 
-    // The music is never the answer, and it was getting in as a candidate.
-    //
-    // A report showed the recorded link as `sf77-ies-music-sg.tiktokcdn.com/….mp3` -- the
-    // sound, not the video. Ordering by measured type catches it before the save, but a
-    // candidate that is audio by its own address should never have been on the list: it makes
-    // the diagnostics lie about what was resolved, and it is one HEAD request wasted proving
-    // what the URL already said.
+    // Audio by its own address never belongs on the list.
     NSString *extension = url.pathExtension.lowercaseString;
     if ([@[@"mp3", @"m4a", @"aac", @"wav"] containsObject:extension]) return NO;
     if ([url.host.lowercaseString containsString:@"-music-"]) return NO;
@@ -757,66 +541,13 @@ static BOOL SCITTURLLooksDownloadable(NSURL *url) {
     if (!model) return nil;
 
     @try {
-        // The aweme model's own chains, for the cases where `-video` is not populated yet when a video is first shown: they are asked again by
-        // `+settledItemForModel:` and by the retry timer below, once the app has filled the model in. (The video model itself used to be hooked at
-        // its construction to catch it early; that walked every model the feed parsed, shown or not, and is gone -- 0.32.0.)
-        //
-        // `-playURIString` and `-URLList` are **not** absent -- a live property dump from a
-        // device lists both. They were dropped for resolving the wrong thing, which is a
-        // different fact and worth stating correctly:
-        // `URLList` resolved 288 times of 706 and the file it produced was 972 KB of
-        // `audio/mp4` with no video track at all. It is the *sound's* URL list. Every
-        // one of those "successes" was the music, which is worse than resolving
-        // nothing. `-playURIString` was already rejected for answering a non-http(s)
-        // link. `-h264URL` and `-downloadURL` were invented here and are gone too:
-        // neither tweak sends them and neither binary carries them as strings.
+        // The aweme model's own chains, for a video whose `-video` is not populated yet when it is first shown: asked again by `+settledItemForModel:`
+        // once the app has filled the model in. Confirmed against TikTok's own metadata (`MusicallyCore`), not a reference tweak's list, whose
+        // `bestURLtoDownload`, `bitratePlayURL` and `downloadHDVideo:` are not in this build. `URLList` and `playURIString` are left out on purpose:
+        // the first is the *sound's* list (every "success" was an audio-only file), the second answers a non-http(s) identifier.
+        // Order of preference: `bitrateModels` (the HD ladder, read separately), `downloadNoWatermarkURL`, `downloadURL`, `h264DownloadURL`,
+        // `playURL` (the streaming copy).
         NSArray<NSArray<NSString *> *> *chains = @[
-            // What actually exists in TikTok 46.4.0, read from the app's own binary.
-            //
-            // Every selector below was confirmed by dumping __objc_methname out of
-            // MusicallyCore.framework -- 785 MB and 1,032,816 selectors, which is where
-            // TikTok's classes live; its main executable is 91 KB and holds none of them,
-            // the same way X's do not live in X's binary.
-            //
-            // **That dump also deleted three assumptions.** `bestURLtoDownload` is not in
-            // this build at all, and it was the first choice of nearly every chain here --
-            // so most of this list has been dead for as long as it has existed.
-            // `bitratePlayURL`, `bestURLtoDownloadFormat` and `downloadHDVideo:` are absent
-            // too; they came from NA9's binary, which was built against an older TikTok, and
-            // reading a working tweak's selectors is not the same as confirming they are in
-            // *your* build. That is the same trap the X tweak's dead immersive class was.
-            //
-            // The real quality ladder, in order:
-            //
-            //   `bitrateModels`  a list of variants, each with -bitRate, -gearName,
-            //                    -qualityType and its own -playAddr. This is where HD is.
-            //   `downloadAddr`   the *download* address, which is not `playAddr`: TikTok
-            //                    serves playback at a bitrate chosen for smooth streaming.
-            //                    "It saves SD" was this distinction all along.
-            //   `playAddrH264`   an explicit codec-named address, ahead of the generic one.
-            //
-            // Each ends in a URL model, whose confirmed accessors are `originURLList`,
-            // `urlList` and `URLList` -- not `bestURLtoDownload`, which does not exist.
-            // AWEVideoModel's real accessors, dumped from the device at last.
-            //
-            // `downloadAddr` -- guessed at twice, from NA9's binary and from a global
-            // selector dump -- **is not on this class**. A framework-wide selector list says
-            // a name exists somewhere in 785 MB; it never says on what. The device printed
-            // the class's own list and settled it in one line.
-            //
-            // What is there, in the order that matters:
-            //
-            //   downloadNoWatermarkURL   download quality, no watermark
-            //   downloadURL              download quality
-            //   h264DownloadURL          codec-named download
-            //   bitrateModels            the HD ladder (also HDR/SDR variants)
-            //   playURL                  the *streaming* URL -- what we had been using
-            //   playLowBitURL            named for exactly what it is
-            //
-            // And `audioBitrateModels` sits right beside them, which is the shape of the
-            // "972317 bytes of audio/mp4" this has been saving: the model carries separate
-            // audio lists, and a URL picked without regard to which list it came from can
-            // easily be the sound.
             @[@"video", @"downloadNoWatermarkURL", @"originURLList"],
             @[@"video", @"downloadNoWatermarkURL", @"urlList"],
             @[@"video", @"downloadNoWatermarkURL", @"URLList"],
@@ -832,24 +563,14 @@ static BOOL SCITTURLLooksDownloadable(NSURL *url) {
             @[@"video", @"playURLList", @"originURLList"],
             @[@"video", @"playURLList", @"urlList"],
             @[@"video", @"originURLList"],
-            // downloadInfoModel, with a capital I.
-            //
-            // These two read `downloadinfoModel` for as long as they have existed, and a
-            // live property dump from a device settles it: the accessor is
-            // `downloadInfoModel`. Selectors are case-sensitive, so both lines were dead --
-            // -respondsToSelector: answered NO every time and the chain moved on without
-            // ever asking the one object on the model whose entire purpose is download
-            // information.
+            // `downloadInfoModel` (capital I; the lower-case spelling never answered).
             @[@"downloadInfoModel", @"originURLList"],
         ];
 
         sciResolveAttempts++;
 
-        // **Every chain is run, not just up to the first that answers.** One chain
-        // resolving is not the same as it resolving the video: `originURLList` answered
-        // reliably for several releases and every file it produced was `audio/mp4` with
-        // no video track. Collecting all of them gives the downloader something to fall
-        // back to, and the file itself gets to pick the winner.
+        // Every chain is run, not just up to the first that answers: one resolving is not the same as it resolving the video (`originURLList`
+        // once answered reliably and every file it produced was audio only). The downloader gets all of them and the file picks the winner.
         NSMutableArray<NSURL *> *found = [NSMutableArray array];
         NSMutableArray<NSString *> *failures = [NSMutableArray array];
 
@@ -894,18 +615,11 @@ static BOOL SCITTURLLooksDownloadable(NSURL *url) {
 /// The post id belonging to the links about to be recorded.
 static NSString *sciPendingItemID = nil;
 
-/// The publish date, handed over the same way the id and the origins are.
-///
-/// **Set where the model is in scope, read where the item is built** -- this file already works
-/// that way, and the first attempt at this feature put the read in the builder instead, where
-/// `model` does not exist. The compiler said so immediately; inventing a second route for one
-/// value is what would have been worth avoiding.
+/// The publish date, set where the model is in scope and read where the item is built (like the id and the origins).
 static NSDate *sciPendingPosted = nil;
 static NSString *sciPendingStats = nil;
 
-/// Counted separately, because "no date appeared" was true for four different reasons and one
-/// number could not say which. Same shape as the stamp counters in Albrhi Watch, which turned a
-/// silent zero into a sentence naming the stage that stopped.
+/// Counted separately: "no date appeared" was true for four different reasons and one number could not say which.
 static NSUInteger sciDateReads = 0;
 static NSUInteger sciDateMisses = 0;
 
@@ -939,20 +653,10 @@ static void SCITTAddResolvedList(NSArray<NSURL *> *urls) {
     }
 }
 
-/// A photo post: its own entry, holding every picture.
+/// A photo post: its own entry, holding every picture. Not folded into `SCITTAddResolvedList`, which treats its array as alternative links to
+/// one file (a six-picture post would save one picture and record a success).
 ///
-/// Deliberately not folded into SCITTAddResolvedList. That function treats its array as
-/// *alternative links to one file* -- it takes `firstObject` as the primary and keeps the
-/// rest as fallbacks -- and a six-picture post handed to it would save one picture and record
-/// a success. Different meaning, different door.
-///
-/// The post's own sound, resolved the same guarded way every other chain here is.
-///
-/// `AWEAwemeModel.music : AWEMusicModel` and `AWEMusicModel.playURL : AWEURLModel` are both read
-/// from this build's own class metadata rather than from a name that appears somewhere in the
-/// framework -- the distinction that cost this project three releases. `addedSoundMusicInfo` is
-/// tried second because a post can carry a sound added after the fact, which is the one the app
-/// plays when it is there.
+/// The post's own sound: `AWEAwemeModel.music.playURL`, then `addedSoundMusicInfo` (a sound added after the fact, which the app plays when present).
 static NSURL *SCITTAudioURLFromModel(id model) {
     if (!model) return nil;
 
@@ -983,17 +687,6 @@ static NSURL *SCITTAudioURLFromModel(id model) {
     return nil;
 }
 
-//
-// **One reader, called from every entry that builds an item -- which is two, and only one of them
-// had it.**
-//
-// `+captureModel:` builds photo posts too, from the model's own `-init`, and it never set this at
-// all: a photo post arriving through that door would have taken whatever date the last *settled*
-// video left behind. Not a missing date -- a confidently wrong one, which is worse and is exactly
-// the failure mode a pending global has every time it is set in fewer places than it is read.
-//
-// Cleared first, so a model that cannot answer leaves nothing rather than the previous answer.
-//
 /// A two-letter country code as the flag it draws (regional-indicator letters), or the code itself when it is not two letters.
 static NSString *SCITTFlagFor(NSString *code) {
     if (code.length != 2) return code;
@@ -1059,17 +752,8 @@ static void SCITTAddPhotoPost(NSArray<NSArray<NSURL *> *> *photos, NSURL *audio)
     item.photoIndex = (sciPhotoIndex < photos.count) ? sciPhotoIndex : NSNotFound;
     item.audioURL = audio;
 
-    //
-    // **The same pending value, and this is the second door it had to be carried through.**
-    //
-    // 0.19.1 fixed a date written on one path and read on four. The fix was right and it was
-    // applied to `SCITTAddResolvedList` alone -- while a photo post deliberately does *not* go
-    // through that function, because a list of pictures and a list of alternative links to one
-    // file mean different things. Different meaning, different door, and the date was left at the
-    // first one: every photo post got an item with no date, and the label had nothing to show.
-    //
-    // A value set in one place and consumed in two is only fixed when both consumers are found.
-    //
+    // The same pending date and stats as `SCITTAddResolvedList`: a photo post does not go through that function (a list of pictures and a list of
+    // alternative links to one file mean different things), and a value set in one place and consumed in two is only right when both consume it.
     item.posted = sciPendingPosted;
     item.stats = sciPendingStats;
     item.seen = [NSDate date];
@@ -1088,29 +772,16 @@ static void SCITTAddResolved(NSURL *url) {
     if (url) SCITTAddResolvedList(@[url]);
 }
 
-///
-/// Every link this video model can offer, best guess first.
-///
-/// **The ladder was being preferred blind, and a device report showed why that is wrong**: on
-/// one video it held five gears topping out at 720, and on the next it held exactly one,
-/// `comet_lowest_540_1` — TikTok only populates the gears it is streaming. Preferring that over
-/// `downloadNoWatermarkURL`, which is the copy TikTok serves for *saving*, means taking the
-/// worse file whenever the app happens not to have fetched the better gears yet.
-///
-/// So nothing is preferred here. All of them are collected, and which one is actually largest
-/// is measured with a HEAD request before the save, by the downloader.
+/// Every link this video model can offer. Nothing is preferred here: the ladder holds only the gears TikTok is streaming (one video had five,
+/// the next exactly `comet_lowest_540_1`), so preferring it over `downloadNoWatermarkURL` would take the worse file. The downloader measures them.
 static NSArray<NSURL *> *SCITTAllLinksForVideoModel(id videoModel, NSString **outVia,
                                                     NSArray<NSString *> **outOrigins) {
     if (!videoModel) return nil;
 
     NSMutableArray<NSURL *> *links = [NSMutableArray array];
 
-    // Which accessor each link came from, kept alongside it.
-    //
-    // **Size alone cannot tell a watermarked copy from a clean one, and it reliably picks the
-    // wrong one**: `downloadURL` is TikTok's watermarked save copy and is usually the largest
-    // file on offer, so "take the biggest" stamps a watermark on every download. The name the
-    // link came from is the only thing that knows, so it travels with it.
+    // Which accessor each link came from, kept beside it: size alone cannot tell a watermarked copy from a clean one (`downloadURL` is the
+    // watermarked save copy and usually the largest file).
     NSMutableArray<NSString *> *origins = [NSMutableArray array];
 
     NSString *via = nil;
@@ -1120,8 +791,7 @@ static NSArray<NSURL *> *SCITTAllLinksForVideoModel(id videoModel, NSString **ou
         [origins addObject:@"bitrateModels"];
     }
 
-    // The app's own save copies come first among the plain accessors: `downloadNoWatermarkURL`
-    // is what TikTok itself hands out for a download, watermark-free.
+    // The app's own save copies first: `downloadNoWatermarkURL` is what TikTok hands out for a download.
     for (NSString *name in @[@"downloadNoWatermarkURL", @"downloadURL", @"h264DownloadURL",
                              @"playURL"]) {
         SEL selector = NSSelectorFromString(name);
@@ -1157,9 +827,7 @@ static NSArray<NSURL *> *SCITTAllLinksForVideoModel(id videoModel, NSString **ou
     // The item of the video this controller shows, handed in: "the newest capture" is whichever neighbour was seen last.
     if (!controller || !item.photoURLs.count) return;
 
-    // Every candidate is read through its own real type encoding rather than a cast chosen here:
-    // `currentIndex` is `Q` on the paging controller and `q` on the album model, and this project
-    // has already crashed an app by assuming the width of a property it had only seen the name of.
+    // Read through each candidate's own type encoding (`currentIndex` is `Q` on the paging controller, `q` on the album model).
     NSArray<NSArray<NSString *> *> *routes = @[
         @[@"activePhotoAlbumController", @"currentIndex"],
         @[@"cachedPhotoAlbumController", @"currentIndex"],
@@ -1227,11 +895,7 @@ static NSArray<NSURL *> *SCITTAllLinksForVideoModel(id videoModel, NSString **ou
         sciPhotoElement ?: @"empty",
         (unsigned long)sciPhotoResolved,
         (unsigned long)sciPhotoVariantCount,
-        // **Read off the item, not off the static, and the last report is why.** That line said
-        // `index unknown via activePhotoAlbumController.currentIndex (Q)` -- two halves of one
-        // sentence disagreeing, because the static is reset at the top of every resolution and the
-        // resolver runs constantly, while the *item* keeps the index the tap actually used. The
-        // saved picture was right; only the report was wrong, which is the more dangerous of the two.
+        // Read off the item, not the static: the static is reset at the top of every resolution, while the item keeps the index the tap used.
         item.photoIndex == NSNotFound ? @"unknown" : @(item.photoIndex),
         sciPhotoIndexVia ?: @"not asked",
         sciPhotoVVICAsked ? @"asked" : @"absent"];
@@ -1244,34 +908,18 @@ static NSArray<NSURL *> *SCITTAllLinksForVideoModel(id videoModel, NSString **ou
 + (void)captureSettledModel:(AWEAwemeModel *)model {
     if (!model) return;
 
-    //
-    // **Set here, at the one entry that has the model, and cleared first so it cannot leak.**
-    //
-    // The first version set this beside the item id, inside one of the four routes that build an
-    // item -- so the three other routes produced an item with no date, and the date never appeared.
-    // A pending value written on one path and read on four is a value that is either missing or
-    // stale, and this file already had the pattern right for the id: set it where the model is,
-    // once, before anything below can take a branch.
-    //
+    // The date, stats and id are set here, where the model is, once and before any branch: a pending value written on one path and read on
+    // several is either missing or stale.
     SCITTCapturePostedDate(model);
 
-    // The best gear, asked for only here.
-    //
-    // This entry point exists because the caller -- the feed cell's button, holding
-    // AWEFeedCellViewController.model -- has an object the app has finished building and is
-    // currently showing on screen. +captureModel: is called from -init hooks where the same
-    // walk crashed the app in 0.12.0, and no amount of care inside this function would make
-    // that safe.
+    // Only ever called for a model the app has finished building and is showing (the feed cell's button), never from its `-init`: the same walk
+    // there crashed the app in 0.12.0.
     @try {
         SEL videoSel = NSSelectorFromString(@"video");
         id videoModel = [model respondsToSelector:videoSel]
             ? ((id (*)(id, SEL))objc_msgSend)(model, videoSel) : nil;
 
-        // Pictures first, exactly as `+captureModel:` does -- and 0.14.0 lost this by trying
-        // the video links first and returning. A photo post *has* a video model here (TikTok
-        // renders the slideshow as one), so the video branch always won and a photo post saved
-        // a video. The ordering is the whole fix: a post that has pictures is a photo post,
-        // whatever else it also happens to carry.
+        // Pictures first: a photo post also has a video model (TikTok renders the slideshow as one), so a video-first order saved a video.
         if (SCIPrefEnabled(SCIPrefPhotoDownload)) {
             NSArray<NSArray<NSURL *> *> *photos = SCITTPhotoURLsFromModel(model);
             if (photos.count) {
@@ -1300,13 +948,13 @@ static NSArray<NSURL *> *SCITTAllLinksForVideoModel(id videoModel, NSString **ou
                 return;
             }
         }
+        // The model's own chains, for a video whose gears have not arrived yet.
+        NSURL *url = [self resolveURLForModel:model];
+        if (url) SCITTAddResolved(url);
     } @catch (NSException *exception) {
-        // Falls through to the ordinary path rather than giving up: the chains below already
-        // produce a working file, and losing quality is not a reason to lose the download.
-        SCILogV(@"bitrate: %@", exception.reason);
+        sciLastAttemptState = [NSString stringWithFormat:@"threw: %@", exception.reason ?: @"?"];
+        SCILogV(@"media resolve: %@", exception.reason);
     }
-
-    [self captureModel:model];
 }
 
 + (NSURL *)soundURLForModel:(id)model {
@@ -1320,12 +968,9 @@ static NSArray<NSURL *> *SCITTAllLinksForVideoModel(id videoModel, NSString **ou
 static NSMutableDictionary<NSString *, NSNumber *> *sciResolveStamp = nil;
 static NSMutableDictionary<NSString *, NSNumber *> *sciResolveTries = nil;
 
-/// **How a video is resolved, and why it is asked this way (0.32.0).** The app decides what to show per video when the video is *shown*, not when
-/// its data arrives. Before this, every model the feed parsed (dozens a second in a burst) was walked through fifteen getter chains the moment it
-/// existed, and the rail walked the on-screen one again at every layout pass -- work proportional to data the app controls, on the thread that draws.
-/// Now nothing is walked until a video is on screen, and then at most: once straight away; again after 0.4 s while it has produced nothing (the
-/// app fills a model in after it hands it over); and up to two more times, 2 s apart, while the gears it offers are still arriving. A tap always
-/// resolves afresh (`+captureSettledModel:`), so the file saved is never older than the tap.
+/// A video is resolved when it is *shown*, not when its data arrives: at most once straight away, again after 0.4 s while nothing came out
+/// (the app fills a model in after handing it over), and twice more, 2 s apart, while its gears are still arriving. Never once per layout pass.
+/// A tap resolves afresh (`+captureSettledModel:`). (Before 0.32.0 every model the feed parsed was walked the moment it existed.)
 + (SCITTMediaItem *)settledItemForModel:(id)model {
     if (!model) return nil;
 
@@ -1366,119 +1011,6 @@ static NSMutableDictionary<NSString *, NSNumber *> *sciResolveTries = nil;
     return nil;
 }
 
-+ (void)captureModel:(AWEAwemeModel *)model {
-    if (!model) return;
-
-    SCITTCapturePostedDate(model);
-
-    @try {
-        // Pictures first, because a photo post has no video to resolve and the chains below
-        // would all fail on it -- which is what "the button does nothing on photo posts"
-        // would have looked like, indistinguishable from every other resolution failure.
-        if (SCIPrefEnabled(SCIPrefPhotoDownload)) {
-            NSArray<NSArray<NSURL *> *> *photos = SCITTPhotoURLsFromModel(model);
-            if (photos.count) {
-                SCITTAddPhotoPost(photos, SCITTAudioURLFromModel(model));
-                sciLastAttemptState = [NSString stringWithFormat:@"photo post — %lu picture(s)",
-                    (unsigned long)photos.count];
-                return;
-            }
-        }
-
-        NSURL *url = [self resolveURLForModel:model];
-        if (url) {
-            SCITTAddResolved(url);
-            return;
-        }
-
-        // Nothing resolved yet -- possibly because none of the tried names are right,
-        // possibly because the right one simply has not been populated on this model
-        // this early. `+watchModel:` cannot tell those apart either, but retrying
-        // costs nothing a first attempt has not already spent, and is the only way to
-        // find out which one it is without guessing a third time.
-        [self watchModel:model];
-    } @catch (NSException *exception) {
-        // A capture is a convenience; TikTok's own feed is not. Anything thrown here
-        // costs this one row, never the app.
-        sciLastAttemptState = [NSString stringWithFormat:@"threw: %@", exception.reason ?: @"?"];
-        SCILogV(@"media capture: %@", exception.reason);
-    }
-}
-
-///
-/// A model whose first resolution attempt found nothing, watched weakly in case the
-/// answer was simply not populated yet at construction time -- `-video` itself
-/// existing on the live class but answering nil on every attempt so far is exactly
-/// the shape that would produce. Weak, so nothing here extends how long a feed cell's
-/// own model stays alive; a model that TikTok discards while still pending is simply
-/// dropped from the next retry pass rather than kept alive for it.
-///
-
-static NSHashTable<AWEAwemeModel *> *sciPending = nil;
-static NSMapTable<AWEAwemeModel *, NSNumber *> *sciRetryCounts = nil;
-static NSTimer *sciRetryTimer = nil;
-static NSUInteger const kSCIMaxRetries = 10;
-
-+ (void)watchModel:(AWEAwemeModel *)model {
-    if (!model) return;
-
-    if (!sciPending) {
-        sciPending = [NSHashTable weakObjectsHashTable];
-        sciRetryCounts = [NSMapTable weakToStrongObjectsMapTable];
-    }
-    [sciPending addObject:model];
-
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if (sciRetryTimer) return;
-        sciRetryTimer = [NSTimer scheduledTimerWithTimeInterval:2.0
-                                                          repeats:YES
-                                                            block:^(NSTimer *timer) {
-            [SCITTMedia retryPending];
-        }];
-    });
-}
-
-+ (void)retryPending {
-    NSArray<AWEAwemeModel *> *waiting = [sciPending allObjects];
-
-    // Nothing waits: the timer goes too, and the next model that needs one makes it again. It used to tick every two seconds for the rest of the session.
-    if (!waiting.count) {
-        [sciRetryTimer invalidate];
-        sciRetryTimer = nil;
-        return;
-    }
-
-    for (AWEAwemeModel *model in waiting) {
-        NSUInteger tries = [sciRetryCounts objectForKey:model].unsignedIntegerValue;
-
-        NSURL *url = [self resolveURLForModel:model];
-        if (url) {
-            SCITTAddResolved(url);
-            [sciPending removeObject:model];
-            [sciRetryCounts removeObjectForKey:model];
-            continue;
-        }
-
-        tries++;
-        if (tries >= kSCIMaxRetries) {
-            // Given up on this one -- almost certainly a photo post or something else
-            // with no video at all, not a resolution this project got wrong.
-            [sciPending removeObject:model];
-            [sciRetryCounts removeObjectForKey:model];
-        } else {
-            [sciRetryCounts setObject:@(tries) forKey:model];
-        }
-    }
-}
-
-+ (NSArray<SCITTMediaItem *> *)recent {
-    return SCITTRecentCopy();
-}
-
-+ (void)forgetAll {
-    @synchronized (SCITTRecentLock()) { [sciRecent removeAllObjects]; }
-}
-
 + (NSString *)lastAttemptState {
     if (!sciResolveAttempts) return @"nothing captured yet";
 
@@ -1510,12 +1042,7 @@ static NSUInteger const kSCIMaxRetries = 10;
                               matching:@[@"video", @"play", @"url", @"media",
                                          @"cover", @"download", @"aweme"]];
 }
-/// Does `name` pass the filter -- **and an empty filter passes everything.**
-///
-/// The loop this replaces iterated the keyword list and added a name only from inside it, so
-/// an empty list meant the body never ran and every class came back with nothing. Asking for
-/// "no filter" produced "no results", which is the opposite of what it reads as, and the call
-/// that wanted an unfiltered dump would have failed silently.
+/// Whether `name` passes the filter; an empty filter passes everything.
 static BOOL SCITTNameMatches(NSString *name, NSArray<NSString *> *keywords) {
     if (!keywords.count) return YES;
 
