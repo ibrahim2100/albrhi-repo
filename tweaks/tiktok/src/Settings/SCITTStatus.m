@@ -188,10 +188,9 @@
 
         UIListContentConfiguration *content = [UIListContentConfiguration cellConfiguration];
         content.text = section[kSCISectionTitle];
-        content.image = SCITTRowIcon(section[kSCISectionIcon] ?: @"square.grid.2x2");
-        content.imageProperties.tintColor = [UIColor labelColor];
+        content.image = SCITTTileIcon(section[kSCISectionIcon] ?: @"square.grid.2x2", section[kSCISectionColor]);
         content.imageProperties.reservedLayoutSize = CGSizeMake(30, 30);
-        content.imageProperties.maximumSize = CGSizeMake(24, 24);
+        content.imageProperties.maximumSize = CGSizeMake(30, 30);
         content.imageToTextPadding = 12;
         cell.contentConfiguration = content;
 
@@ -241,10 +240,9 @@
         content.secondaryTextProperties.color = [row[kSCIRowWarns] boolValue] ? [UIColor systemOrangeColor]
                                                                                 : [UIColor secondaryLabelColor];
         content.textToSecondaryTextVerticalPadding = 3;
-        content.image = SCITTRowIcon(row[kSCIRowIcon]);
-        content.imageProperties.tintColor = [UIColor labelColor];
+        content.image = SCITTTileIcon(row[kSCIRowIcon], self.focus[kSCISectionColor] ?: row[kSCIRowColor]);   // one colour per section: the page reads as that section
         content.imageProperties.reservedLayoutSize = CGSizeMake(30, 30);
-        content.imageProperties.maximumSize = CGSizeMake(24, 24);
+        content.imageProperties.maximumSize = CGSizeMake(30, 30);
         content.imageToTextPadding = 12;
         cell.contentConfiguration = content;
 

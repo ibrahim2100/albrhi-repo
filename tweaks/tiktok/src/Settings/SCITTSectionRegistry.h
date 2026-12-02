@@ -37,6 +37,9 @@ extern NSString *const kSCISectionIcon;
 extern NSString *const kSCISectionColor;
 extern NSString *const kSCISectionRows;
 
+/// One row by the key of its title (`row_…`), built fresh (its note can carry a live number), or nil.
+NSDictionary *_Nullable SCITTRowNamed(NSString *name);
+
 /// Registers one section.
 void SCITTRegisterSection(NSInteger order, NSDictionary *(^builder)(void));
 
