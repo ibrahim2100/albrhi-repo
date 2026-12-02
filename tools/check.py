@@ -816,7 +816,9 @@ if not os.path.isfile(LOC_PATH):
         # less clearly than a named failure among the others.
         report('no localization table at %s — every tweak here is bilingual' % LOC_PATH)
 else:
-    loc = open(LOC_PATH, encoding='utf-8').read()
+    # One file, or the table split by language (SCILocalizeEN.m, SCILocalizeAR.m beside SCILocalize.m): read as one text, English first.
+    loc = '\n'.join(open(p, encoding='utf-8').read()
+                    for p in (LOC_PATH, 'src/Localization/SCILocalizeEN.m', 'src/Localization/SCILocalizeAR.m') if os.path.isfile(p))
     en = loc[loc.index('_enTable = @{'):loc.index('_arTable = @{')]
     ar = loc[loc.index('_arTable = @{'):]
     key_re = re.compile(r'@"([a-z0-9_]+)":\s*@"')
@@ -842,7 +844,7 @@ else:
         # The table itself is not a use of its own keys, and forgetting that turns this
         # count into a constant zero -- which is worse than the over-count it replaced,
         # because a zero reads as "checked and clean".
-        if os.path.normpath(path) == os.path.normpath(LOC_PATH):
+        if os.path.normpath(path) in (os.path.normpath(LOC_PATH), os.path.normpath('src/Localization/SCILocalizeEN.m'), os.path.normpath('src/Localization/SCILocalizeAR.m')):
             continue
         text = open(path, encoding='utf-8').read()
         used |= set(re.findall(r'SCILocalized\(@"([a-z0-9_]+)"\)', text))
@@ -873,7 +875,7 @@ for number, line in enumerate(loc.splitlines(), 1):
 
     leftover = literal_re.sub('', stripped)
     if not re.fullmatch(r'[\s:,]*', leftover):
-        report('unescaped quote inside a localized value at SCILocalize.m:%d — %s'
+        report('unescaped quote inside a localized value (line %d of the joined tables) — %s'
                % (number, stripped[:70]))
 
 # 7. Version consistency across the files a release depends on.
