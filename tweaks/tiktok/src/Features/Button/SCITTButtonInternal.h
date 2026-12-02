@@ -69,6 +69,7 @@ NSString *SCITTButtonDesignReport(void);
 @property (nonatomic, weak) UIView *sciButton;        // the button it belongs to
 @property (nonatomic, weak) UIView *sciAuthor;        // TikTok's author row when it sits there; nil when it was not found
 @property (nonatomic, strong) SCITTMediaItem *sciItem; // what it was last bound to
+@property (nonatomic, copy) NSString *sciFullText;     // the whole date and time line; the label may show only the date when the row is crowded
 @property (nonatomic, assign) NSInteger sciRetries;
 @property (nonatomic, assign) CGFloat sciIconCenterX; // non-zero: centre on this x inside the item below (the flag)
 @property (nonatomic, assign) BOOL sciWanted;         // has something to show; whether it shows also depends on TikTok's icons
@@ -80,6 +81,9 @@ void SCITTPlaceDateLabel(UIView *host, UIView *button, SCITTMediaItem *item);
 
 /// Measures the label again: when it is laid out, enters a window, or the account name changes size.
 void SCITTLayoutDateLabel(UILabel *label, UIView *button);
+
+/// TikTok's author row was laid out: the date is measured again.
+void SCITTRelayoutDateInRow(UIView *row);
 
 /// The account name button changed size: its date is measured again.
 void SCITTRelayoutDateBesideName(UIView *nameButton);

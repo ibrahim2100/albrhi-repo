@@ -28,7 +28,6 @@ static NSUInteger sciDateAboveName;     // drawn in the author row
 static NSUInteger sciDateBeside;        // laid out beside the name
 static NSUInteger sciDateOnRail;        // no author row found, so no date
 static NSUInteger sciNameRelayouts;     // the name changed size and the date was measured again
-static NSUInteger sciDateNeighbours;    // layouts that stepped past another label TikTok draws in the row
 static NSUInteger sciStampAsked, sciStampWanted, sciStampHeld;
 static BOOL sciDateRetrying;            // inside a retry: its counter must not be reset by its own call
 static NSString *sciDateAuthorWhy;      // why the last search for the row found nothing
@@ -44,13 +43,13 @@ NSString *SCITTDateReport(void) {
     return [NSString stringWithFormat:
             @"%lu call(s) → %lu with no host yet → %lu off → %lu without a date → %lu drawn (%lu in the author row, %lu layouts beside the name, "
             @"%lu re-measured when the name resized, %lu with no author row found, so no date%@)%@ | TikTok's own timestamp: asked %lu, wanted %lu, "
-            @"held back for ours %lu; layouts that stepped past a neighbour %lu",
+            @"held back for ours %lu",
             (unsigned long)sciDateCalls, (unsigned long)sciDateNoHost, (unsigned long)sciDateOff, (unsigned long)sciDateNoDate,
             (unsigned long)sciDatePlaced, (unsigned long)sciDateAboveName, (unsigned long)sciDateBeside, (unsigned long)sciNameRelayouts,
             (unsigned long)sciDateOnRail,
             sciDateAuthorWhy.length ? [@"; last miss: " stringByAppendingString:sciDateAuthorWhy] : @"",
             sciDateLast.length ? [@" — last: " stringByAppendingString:sciDateLast] : @"",
-            (unsigned long)sciStampAsked, (unsigned long)sciStampWanted, (unsigned long)sciStampHeld, (unsigned long)sciDateNeighbours];
+            (unsigned long)sciStampAsked, (unsigned long)sciStampWanted, (unsigned long)sciStampHeld];
 }
 
 // MARK: - The label
@@ -116,22 +115,10 @@ static UIView *SCITTFindAuthorView(UIView *button) {
     return nil;
 }
 
-/// The first descendant of `root` whose class has this name, breadth first, bounded.
-static UIView *SCITTFindNamedDescendant(UIView *root, NSString *className) {
-    Class wanted = NSClassFromString(className);
-    if (!wanted || !root) return nil;
-    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
-    for (NSUInteger i = 0; i < queue.count && i < 60; i++) {
-        UIView *view = queue[i];
-        if ([view isKindOfClass:wanted]) return view;
-        [queue addObjectsFromArray:view.subviews];
-    }
-    return nil;
-}
-
-/// How far the visible leaves of the row reach, in the row's own coordinates: the outermost edges among labels that hold text and pictures that hold
-/// an image. Hidden views, and `skip` (our own label), do not count; a container is never a leaf.
-static void SCITTCollectRowExtent(UIView *view, UIView *skip, UIView *row, CGFloat *minX, CGFloat *maxX, NSUInteger *visited) {
+/// The frames, in the row's own coordinates, of everything visible in the row that draws something: labels that hold text and pictures that hold an
+/// image. Hidden views and `skip` (our own label) do not count, and a container is never a leaf (the row's inner stack spans the whole row and says
+/// nothing about what is in it). This is what the date is placed after: whatever the name is drawn with, it is in here.
+static void SCITTCollectRowLeaves(UIView *view, UIView *skip, UIView *row, NSMutableArray<NSValue *> *leaves, NSUInteger *visited) {
     if (!view || view == skip || view.hidden || view.alpha < 0.01 || ++(*visited) > 200) return;
 
     BOOL visibleChild = NO;
@@ -142,11 +129,35 @@ static void SCITTCollectRowExtent(UIView *view, UIView *skip, UIView *row, CGFlo
     BOOL shows = ([view isKindOfClass:[UILabel class]] && (((UILabel *)view).text.length || ((UILabel *)view).attributedText.length))
               || ([view isKindOfClass:[UIImageView class]] && ((UIImageView *)view).image);
     CGRect frame = [row convertRect:view.bounds fromView:view];
-    if (shows && !visibleChild && CGRectGetWidth(frame) > 1 && CGRectGetHeight(frame) > 1) {
-        *minX = MIN(*minX, CGRectGetMinX(frame));
-        *maxX = MAX(*maxX, CGRectGetMaxX(frame));
+    if (shows && !visibleChild && CGRectGetWidth(frame) > 1 && CGRectGetHeight(frame) > 1) [leaves addObject:[NSValue valueWithCGRect:frame]];
+    for (UIView *child in view.subviews) SCITTCollectRowLeaves(child, skip, row, leaves, visited);
+}
+
+/// Where the name cluster (name, badge, anything TikTok draws right after it) ends: from the outermost leaf on the side the name is on, leaves are
+/// absorbed while each starts within 120 points of the cluster so far. A far-off view is not part of the name. `onLeft` is the side the cluster is on.
+static CGFloat SCITTNameClusterEdge(NSArray<NSValue *> *leaves, CGFloat rowMidX, BOOL *onLeft) {
+    CGFloat lo = CGFLOAT_MAX, hi = -CGFLOAT_MAX;
+    for (NSValue *v in leaves) { lo = MIN(lo, CGRectGetMinX(v.CGRectValue)); hi = MAX(hi, CGRectGetMaxX(v.CGRectValue)); }
+    *onLeft = (lo + hi) / 2 <= rowMidX;
+
+    NSArray<NSValue *> *ordered = [leaves sortedArrayUsingComparator:^NSComparisonResult(NSValue *a, NSValue *b) {
+        CGFloat x = CGRectGetMinX(a.CGRectValue), y = CGRectGetMinX(b.CGRectValue);
+        return x < y ? NSOrderedAscending : (x > y ? NSOrderedDescending : NSOrderedSame);
+    }];
+    if (*onLeft) {
+        CGFloat edge = CGRectGetMaxX(ordered.firstObject.CGRectValue);
+        for (NSValue *v in ordered) {
+            CGRect f = v.CGRectValue;
+            if (CGRectGetMinX(f) <= edge + 120) edge = MAX(edge, CGRectGetMaxX(f)); else break;
+        }
+        return edge;
     }
-    for (UIView *child in view.subviews) SCITTCollectRowExtent(child, skip, row, minX, maxX, visited);
+    CGFloat edge = CGRectGetMinX(ordered.lastObject.CGRectValue);
+    for (NSValue *v in ordered.reverseObjectEnumerator) {
+        CGRect f = v.CGRectValue;
+        if (CGRectGetMaxX(f) >= edge - 120) edge = MIN(edge, CGRectGetMinX(f)); else break;
+    }
+    return edge;
 }
 
 // MARK: - Layout
@@ -161,46 +172,49 @@ void SCITTLayoutDateLabel(UILabel *label, UIView *button) {
         CGRect row = author.bounds;
         if (CGRectGetWidth(row) < 1 || CGRectGetHeight(row) < 1) return;   // not laid out yet: it calls back when it is
 
-        // Which side the name is on is measured, not assumed from the language: on an Arabic phone TikTok mirrors its tabs and lists but leaves
-        // this info column on the left, name first.
-        UIView *nameButton = SCITTFindNamedDescendant(author, @"AWEPlayInteractionAuthorUserNameButton");
-        CGRect name = nameButton ? [author convertRect:nameButton.bounds fromView:nameButton] : CGRectZero;
-        BOOL nameOnLeft = CGRectGetMidX(name) <= CGRectGetMidX(row);
-        const CGFloat gap = 8;
-
-        // Past whatever else TikTok draws beside the name too: in some feeds it draws its own timestamp right after the name, where this label
-        // starts. Only what is within 120 points of the name counts.
-        CGFloat lowest = CGFLOAT_MAX, highest = -CGFLOAT_MAX;
+        // The date goes after the name cluster, on the side the name is on (measured, not assumed from the language: on an Arabic phone TikTok
+        // mirrors its tabs and lists but leaves this info column on the left, name first). A row with nothing drawn in it yet, or none at all
+        // (a landscape video shows no name), has no place for a date: hidden, and measured again shortly while the row may still be filling.
+        NSMutableArray<NSValue *> *leaves = [NSMutableArray array];
         NSUInteger visited = 0;
-        SCITTCollectRowExtent(author, label, author, &lowest, &highest, &visited);
-        CGFloat nameEdge = nameOnLeft ? CGRectGetMaxX(name) : CGRectGetMinX(name);
-        if (CGRectGetWidth(name) > 1) {
-            if (nameOnLeft && highest > nameEdge && lowest < nameEdge + 120) { nameEdge = highest; sciDateNeighbours++; }
-            else if (!nameOnLeft && lowest < nameEdge && highest > nameEdge - 120) { nameEdge = lowest; sciDateNeighbours++; }
-        }
-        CGFloat x = nameOnLeft ? nameEdge + gap : CGRectGetMinX(row);
-        CGFloat room = nameOnLeft ? CGRectGetMaxX(row) - x : nameEdge - gap - CGRectGetMinX(row);
+        SCITTCollectRowLeaves(author, label, author, leaves, &visited);
 
-        if (CGRectGetWidth(name) > 1 && room >= 90) {
-            label.textAlignment = nameOnLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
-            CGRect frame = CGRectMake(x, 0, room, CGRectGetHeight(row));
-            if (!CGRectEqualToRect(label.frame, frame)) label.frame = frame;
-            label.hidden = NO;
-            dateLabel.sciLayoutTries = 0;
-            sciDateBeside++;
-        } else if (CGRectGetWidth(name) <= 1) {
-            // The name has no size yet (the first bind comes before TikTok lays the row out): hidden, measured again shortly, a few times at most.
+        if (!leaves.count) {
             label.hidden = YES;
-            if (dateLabel.sciLayoutTries < 6) {
+            if (dateLabel.sciLayoutTries < 12) {
                 dateLabel.sciLayoutTries++;
                 __weak SCITTDateLabel *weakLabel = dateLabel;
-                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * dateLabel.sciLayoutTries * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
                     SCITTDateLabel *current = weakLabel;
                     if (current && current.sciAuthor) SCITTLayoutDateLabel(current, current.sciButton);
                 });
             }
         } else {
-            label.hidden = YES;   // a long name leaves no room; a line over the row would be outside TikTok's own view
+            const CGFloat gap = 8;
+            BOOL nameOnLeft = YES;
+            CGFloat edge = SCITTNameClusterEdge(leaves, CGRectGetMidX(row), &nameOnLeft);
+            CGFloat x = nameOnLeft ? edge + gap : CGRectGetMinX(row);
+            CGFloat room = nameOnLeft ? CGRectGetMaxX(row) - x : edge - gap - CGRectGetMinX(row);
+            // The whole line when it fits; the date alone (no time) when the name and its badges leave less; nothing when not even that fits.
+            NSString *full = dateLabel.sciFullText ?: label.text;
+            NSRange dot = [full rangeOfString:@"\u00B7"];
+            NSString *compact = dot.location != NSNotFound
+                ? [[full substringToIndex:dot.location] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] : full;
+            if (room < 90 && room >= 52 && compact.length) {
+                if (![label.text isEqualToString:compact]) label.text = compact;
+            } else if (full.length && ![label.text isEqualToString:full]) {
+                label.text = full;
+            }
+            if (room >= 52) {
+                label.textAlignment = nameOnLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
+                CGRect frame = CGRectMake(x, 0, room, CGRectGetHeight(row));
+                if (!CGRectEqualToRect(label.frame, frame)) label.frame = frame;
+                label.hidden = NO;
+                dateLabel.sciLayoutTries = 0;
+                sciDateBeside++;
+            } else {
+                label.hidden = YES;   // a long name leaves no room; a line over the row would be outside TikTok's own view
+            }
         }
         if (author.subviews.lastObject != label) [author bringSubviewToFront:label];
         return;
@@ -238,16 +252,19 @@ void SCITTLayoutDateLabel(UILabel *label, UIView *button) {
     if (host.subviews.lastObject != label) [host bringSubviewToFront:label];
 }
 
+void SCITTRelayoutDateInRow(UIView *row) {
+    SCITTDateLabel *label = (SCITTDateLabel *)[row viewWithTag:kSCIDateTag];
+    if (![label isKindOfClass:[SCITTDateLabel class]] || label.sciAuthor != row) return;
+    sciNameRelayouts++;
+    SCITTLayoutDateLabel(label, label.sciButton);
+}
+
 void SCITTRelayoutDateBesideName(UIView *nameButton) {
     UIView *row = nameButton.superview;
     for (NSInteger i = 0; row && i < 6; i++, row = row.superview) {
         if ([row isKindOfClass:NSClassFromString(@"AWEPlayInteractionAuthorView")]) break;
     }
-    if (!row) return;
-    SCITTDateLabel *label = (SCITTDateLabel *)[row viewWithTag:kSCIDateTag];
-    if (![label isKindOfClass:[SCITTDateLabel class]] || !label.sciAuthor) return;
-    sciNameRelayouts++;
-    SCITTLayoutDateLabel(label, label.sciButton);
+    if (row) SCITTRelayoutDateInRow(row);
 }
 
 // MARK: - The country flag
@@ -315,6 +332,16 @@ static NSDateFormatter *SCITTFormatter(int part) {
     return part == 0 ? full : (part == 1 ? dateOnly : timeOnly);
 }
 
+/// Removes date labels under `root` that are not the one in `keep`. (`viewWithTag:` searches the whole subtree, so asking it from the row's parent
+/// found the label inside the row and removed that one: the date then never came back on any video that was bound twice.)
+static void SCITTRemoveStrayDateLabels(UIView *root, UIView *keep) {
+    for (UIView *child in [root.subviews copy]) {
+        if (child == keep) continue;
+        if (child.tag == kSCIDateTag && [child isKindOfClass:[SCITTDateLabel class]]) { [child removeFromSuperview]; continue; }
+        SCITTRemoveStrayDateLabels(child, keep);
+    }
+}
+
 void SCITTPlaceDateLabel(UIView *host, UIView *button, SCITTMediaItem *item) {
     sciDateCalls++;   // counted before any guard, so the number is calls and not successes
 
@@ -328,8 +355,8 @@ void SCITTPlaceDateLabel(UIView *host, UIView *button, SCITTMediaItem *item) {
     SCITTDateLabel *label = (SCITTDateLabel *)[labelHost viewWithTag:kSCIDateTag];
     if (author && host != labelHost) {
         // A date drawn elsewhere by an earlier bind of this cell would be a second one.
-        [[host viewWithTag:kSCIDateTag] removeFromSuperview];
-        [[author.superview viewWithTag:kSCIDateTag] removeFromSuperview];
+        SCITTRemoveStrayDateLabels(host, author);
+        SCITTRemoveStrayDateLabels(author.superview, author);
     }
 
     // The date and the stats line (the flag) share this label: a second one would be a second thing to place.
@@ -403,6 +430,7 @@ void SCITTPlaceDateLabel(UIView *host, UIView *button, SCITTMediaItem *item) {
         SCITTPlaceFlagLabel(button.superview, button, wantStats ? item.stats : nil);
     }
     label.text = text;
+    if (author) label.sciFullText = text;
     label.hidden = text.length == 0;
     sciDatePlaced++;
     sciDateLast = label.text;
@@ -411,6 +439,7 @@ void SCITTPlaceDateLabel(UIView *host, UIView *button, SCITTMediaItem *item) {
     label.sciButton = button;
     label.sciAuthor = author;
     label.sciItem = item;
+    label.sciLayoutTries = 0;   // a new bind gets its full number of waits for the row to fill
     SCITTLayoutDateLabel(label, button);
 
     // TikTok fills the author row after it hands the controller its model, so a first search can find it empty: asked again after 0.15, 0.5 and 1.2 s.

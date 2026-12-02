@@ -3,8 +3,8 @@
 //  Albrhi for TikTok
 //
 //  The two things the date needs from TikTok's author row (the account name line at the bottom left):
-//    * when the name button changes size (its text arrives after the row is first laid out) the date is measured again, or it would be drawn on
-//      top of the wider name;
+//    * when the row is laid out, or its name button changes size (the name arrives after the row is first laid out), the date is measured again,
+//      or it would be drawn on top of the wider name;
 //    * TikTok draws a date of its own in this row in some feeds; while this tweak draws one for a video, TikTok's is answered "not shown" for that
 //      video. The decision is answered, not a view hidden, and only when the video carries a date to draw.
 //
@@ -20,6 +20,9 @@
 @interface AWEPlayInteractionAuthorUserNameButton : UIButton
 @end
 
+@interface AWEPlayInteractionAuthorView : UIView
+@end
+
 @interface AWEPlayInteractionAuthorElement : NSObject
 @end
 
@@ -28,6 +31,15 @@
 - (void)layoutSubviews {
     %orig;
     SCITTRelayoutDateBesideName(self);
+}
+%end
+%end
+
+%group AuthorRow
+%hook AWEPlayInteractionAuthorView
+- (void)layoutSubviews {
+    %orig;
+    SCITTRelayoutDateInRow(self);
 }
 %end
 %end
@@ -53,6 +65,10 @@
 void SCITTAuthorRowInstall(void) {
     if (NSClassFromString(@"AWEPlayInteractionAuthorUserNameButton")) {
         %init(AuthorName);
+    }
+
+    if (NSClassFromString(@"AWEPlayInteractionAuthorView")) {
+        %init(AuthorRow);
     }
 
     Class element = NSClassFromString(@"AWEPlayInteractionAuthorElement");

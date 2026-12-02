@@ -31,7 +31,7 @@
 @end
 
 // A hooked class needs a real @interface for anything beyond %orig (check.py rule 3).
-@interface AWEFeedCellViewController : UIViewController
+@interface AWEAwemeBaseViewController : UIViewController
 @end
 
 /// The one rail class allowed to place a button. A build can carry both rail classes and one cell then carries both: only this one places.
@@ -320,14 +320,17 @@ static void SCITTRefreshRailsIn(UIViewController *controller, BOOL again) {
 }
 
 %group Rebind
-%hook AWEFeedCellViewController
-- (void)viewDidAppear:(BOOL)animated {
+%hook AWEAwemeBaseViewController
+- (void)setModel:(id)model {
     %orig;
 
-    // Twice: at once, and again after TikTok has written the account name and caption (the date is drawn beside the name).
+    // Every page rebinds to a new video when its cell is reused, visible or not, and each page has its own rail and author row: so each updates its
+    // own. Three visits (at once, and after TikTok has written the account name and caption), the later ones redrawing the date even if the first
+    // believed it had.
     __weak UIViewController *controller = (UIViewController *)self;
-    for (NSNumber *delay in @[@0, @0.6]) {
-        BOOL again = delay.doubleValue > 0;
+    int visit = 0;
+    for (NSNumber *delay in @[@0, @0.35, @1.0]) {
+        BOOL again = visit++ > 0;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             @try {
                 if (controller) SCITTRefreshRailsIn(controller, again);
@@ -362,10 +365,10 @@ BOOL SCITTRailInstall(void) {
     // The right-hand rail is preferred where both exist: it is the column TikTok draws beside the video.
     sciRailOwnerClass = NSClassFromString(@"TTKFeedRightInteractionStackView") ?: NSClassFromString(@"TTKFeedInteractionStackView");
 
-    Class page = NSClassFromString(@"AWEFeedCellViewController");
-    Method appear = page ? class_getInstanceMethod(page, @selector(viewDidAppear:)) : NULL;
-    const char *types = appear ? method_getTypeEncoding(appear) : NULL;
-    if (types && strcmp(types, "v20@0:8B16") == 0) {
+    Class base = NSClassFromString(@"AWEAwemeBaseViewController");
+    Method rebind = base ? class_getInstanceMethod(base, @selector(setModel:)) : NULL;
+    const char *types = rebind ? method_getTypeEncoding(rebind) : NULL;
+    if (types && strcmp(types, "v24@0:8@16") == 0) {
         %init(Rebind);
     }
 
