@@ -1065,10 +1065,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.tweak.roothide
 Replaces: com.albrhi.tweak.roothide
 Filename: debs/com.albrhi.tweak_4.9.4_iphoneos-arm64.deb
-Size: 532186
-MD5sum: e54ecd429f656fa624bc24a8d2fa7375
-SHA1: 091065754c090a459144aff10bddd2caaa16ba4d
-SHA256: 01fe87e0f15e75f5144e64e3cd2481bcd8a71c897db8414ceda8936618b2a607
+Size: 532136
+MD5sum: 690a1439fca52434995126eb552f001c
+SHA1: 353b78e758f910eb95fd0526615bbdef6a7969cd
+SHA256: 1f2afe5e0d95ba60ac5ccb200aada30f6cb4bfa8b3d1d506e1333cd2a0790d65
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download anything, hide the noise, browse invisibly — in Arabic or English.
  .
@@ -1213,10 +1213,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.tweak
 Replaces: com.albrhi.tweak
 Filename: debs/com.albrhi.tweak.roothide_4.9.4_iphoneos-arm64e.deb
-Size: 532470
-MD5sum: 098bcd7f543c8995f498871aca41f32c
-SHA1: c8d4a6973f50b9f19e03208b55c03dff888be7d3
-SHA256: 138ad3ab505232a7103b70286b0c0b78e984633429ff787ca9f280f8dc882ff6
+Size: 532456
+MD5sum: 3272367ad59577c39b9af4d753783619
+SHA1: 66dc6e7d949d5b1005b624413f6b6d2c3aa785d9
+SHA256: b78e1846b595323254890455e58975fe48a5b97a987981f7c0edadb703928b26
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download anything, hide the noise, browse invisibly — in Arabic or English.
  .
@@ -1287,10 +1287,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.twitter.roothide
 Replaces: com.albrhi.twitter.roothide
 Filename: debs/com.albrhi.twitter_0.23.0_iphoneos-arm64.deb
-Size: 112784
-MD5sum: 3e883c932feb78ab21cff113912ada4b
-SHA1: a7cfb38c5f2041a1e0712e7860e4f2b8560445b1
-SHA256: 1f21b5824ba3bd6512ca50675d6b5aeb610cb2ccb1aa3738b298cf01b5ea532e
+Size: 112886
+MD5sum: e0fceb3fda5c3c4563a9ea58678890d6
+SHA1: ad2236c48c22b981fdf8ec11fe558422634a616f
+SHA256: b8d218657b3d0c7d1b4d41101a8d045f71c2461e3817066083b698c7eda5f4fb
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Save any video, photo or GIF — no ads, no Grok, less tracking. Arabic or English.
  .
@@ -1362,10 +1362,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.twitter
 Replaces: com.albrhi.twitter
 Filename: debs/com.albrhi.twitter.roothide_0.23.0_iphoneos-arm64e.deb
-Size: 112704
-MD5sum: 6f2b4b3f7ecc723689a2dd6c6380d33a
-SHA1: 759d8870a2268a9f9c1ad018e902c5e022a84440
-SHA256: 8336c623b97e4063d35dea75555c9c6bfb6f5b0ee20691a8277a2c6fd5d5b169
+Size: 112648
+MD5sum: 4fe0858cdf46873c38fb3852c0c3b508
+SHA1: 28531d73d5dd7700cf6ed44d8078ada926d4fdc9
+SHA256: ad7e8b6977da4cdb2aad3eefc5a0e12d0ca6b6344a1df44481cc40d959816f45
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Save any video, photo or GIF — no ads, no Grok, less tracking. Arabic or English.
  .
@@ -1923,10 +1923,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.youtube.roothide
 Replaces: com.albrhi.youtube.roothide
 Filename: debs/com.albrhi.youtube_1.51.2_iphoneos-arm64.deb
-Size: 575580
-MD5sum: 24eedfd71df72f00bc04b6713f0cb838
-SHA1: 7d5a9b4c26390a090a519eedd880bf5703620372
-SHA256: 94865a3ea6c71e38aad168c2d4e5f4e7cfc814ec61f78597fc82243b092ff7d0
+Size: 575764
+MD5sum: f41fbc8eadda84adf9f6f4f26f70a504
+SHA1: 8eb216c8878ca10ef1f9707acd2fa8ac758f8dd3
+SHA256: a9ffa7d219c27d8f7030b45bb88ddd89c7f94d09277c43ae917eeeb5b7ad6321
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download videos, no ads, skip the sponsored parts, background playback — in Arabic or English.
  .
@@ -1986,10 +1986,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.youtube
 Replaces: com.albrhi.youtube
 Filename: debs/com.albrhi.youtube.roothide_1.51.2_iphoneos-arm64e.deb
-Size: 575602
-MD5sum: f5491bec3da3b464f9ec77b74209a94c
-SHA1: ccc7b488a2a1d676de24e6645602677242b64c16
-SHA256: e3c6b072b9108d3b78795c943a56ec555072c55bedc5d3e3614bc79d599a49de
+Size: 575456
+MD5sum: 54adb80ee260f20929db7802c3c7b50d
+SHA1: da420c916ba1826126c394d1eb738ee6b48aa06f
+SHA256: 93013e22d02acd08e67ef9632f5937c80143944620a20f0a9a97047d2ba86dbe
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download videos, no ads, skip the sponsored parts, background playback — in Arabic or English.
  .
