@@ -13,7 +13,6 @@ NS_ASSUME_NONNULL_BEGIN
 extern NSNotificationName const SCITTCacheDidChange;
 
 /// Reads the "clean at launch" choice and, when it asks for it, starts one cleaning pass in the background.
-/// Call once, from the constructor, after the per-app gate.
 void SCITTInstallCache(void);
 
 /// Measures `Library/Caches` and `tmp` off the main thread (at most once every ten seconds) and posts `SCITTCacheDidChange`.

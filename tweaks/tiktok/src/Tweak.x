@@ -1,3 +1,12 @@
+//
+//  Tweak.x
+//  Albrhi for TikTok
+//
+//  Entry point: installs every feature behind the panel gate.
+//
+//  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
+//
+
 #import "Tweak.h"
 #import "Prefs.h"
 #import "SCILog.h"
@@ -33,40 +42,21 @@
 
 NSString *SCIVersionString = @"v0.32.1";  // AlbrhiTT
 
-///
-/// TESTED ON TikTok 46.4.0. Every class here was confirmed present in that build's own
-/// MusicallyCore.framework binary before being hooked -- read directly, not carried
-/// over from BHTikTok's own source, which this was read for architecture only. See
-/// CLAUDE.md and this tweak's own CHANGELOG.md for what that reading found.
-///
-
 %ctor {
     [[NSUserDefaults standardUserDefaults] registerDefaults:@{
         SCIPrefHideAds: @YES,
         SCIPrefDownloadButton: @YES,
 
-        // The progress bar and photo saving, both on.
-        //
-        // Unlike the two YouTube overlay switches, these act on classes confirmed in TikTok
-        // 46.4.0's own binary rather than on names read from another tweak, so there is no
-        // "ask before assuming" reason to default them off -- and a progress bar nobody can
-        // find is a feature nobody has.
         SCIPrefProgressBar: @YES,
         SCIPrefPhotoDownload: @YES,
         SCIPrefPhotoAudio: @YES,
-        // Off, and it is the one default here that is a decision rather than a taste: turning
-        // it on sends the post id to a service outside TikTok.
         SCIPrefExternalHD: @NO,
-        // Off, both: a confirmation changes what a tap does, and nobody asked for a dialog in
-        // front of TikTok's own like button until they turn one on.
         SCIPrefConfirmLike: @NO,
         SCIPrefConfirmFollow: @NO,
         SCIPrefPrivacyStory: @YES,
         SCIPrefPrivacyMessages: @YES,
         SCIPrefPrivacyProfile: @YES,
         SCIPrefVerboseLogging: @NO,
-        // The lock is a question asked on every return: off until somebody wants it. The country and the speed have no
-        // default on disk at all -- absent means the real country and TikTok's own speed.
         SCIPrefAppLock: @NO,
         SCIPrefGestureOpen: @NO,
         SCIPrefHideLive: @NO,
@@ -88,8 +78,6 @@ NSString *SCIVersionString = @"v0.32.1";  // AlbrhiTT
         SCIPrefLongBio: @NO,
         SCIPrefCopyMenu: @NO,
         SCIPrefSaveAvatar: @NO,
-        // The ten things this release adds are all off: each refuses a question TikTok asks or turns on something TikTok keeps behind a flag,
-        // and nobody asked for any of it until they turn it on.
         SCIPrefNoSurveys: @NO,
         SCIPrefHideTako: @NO,
         SCIPrefHidePendants: @NO,
@@ -115,9 +103,6 @@ NSString *SCIVersionString = @"v0.32.1";  // AlbrhiTT
 
     SCILogV(@"%@ loaded into %@", SCIVersionString, [[NSBundle mainBundle] bundleIdentifier]);
 
-    // The gesture goes on even when every feature below it is off, so the status
-    // screen that explains why nothing is happening is always reachable -- the same
-    // rule the other tweaks in this repository follow.
     SCITTInstallGesture();
 
     if (!SCIPanelAllowsThisApp()) {

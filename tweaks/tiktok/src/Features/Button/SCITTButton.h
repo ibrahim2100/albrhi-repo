@@ -13,12 +13,10 @@
 /// Installs every hook of this feature. Safe to call unconditionally: a class or selector the build lacks is skipped and named in the report.
 void SCITTInstallButton(void);
 
-/// Whether a hold began on one of our download buttons, and if so opens the copy menu for the video it belongs to. Asked by the window's touch
-/// follower (`SCITTHold.x`). NO when the copy menu is off or the view is not ours.
+/// Whether a hold began on one of our download buttons, and if so opens the copy menu for the video it belongs to.
 BOOL SCITTCopyHoldOnDownloadButton(UIView *hit);
 
-/// Whether a touch beginning on this view begins on one of our download buttons while the copy menu is on. Asked at touch-down so TikTok's own
-/// long-press panel (the same hold) can be kept from opening under the menu.
+/// Whether a touch beginning on this view begins on one of our download buttons while the copy menu is on.
 BOOL SCITTTouchIsOnCopyButton(UIView *hit);
 
 /// For the Status screen: which rail attached, what was placed where, and the button's current design.

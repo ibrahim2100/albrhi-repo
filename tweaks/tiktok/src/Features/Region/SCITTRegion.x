@@ -2,6 +2,8 @@
 //  SCITTRegion.x
 //  Albrhi for TikTok
 //
+//  The country TikTok believes the phone is in, chosen by the person.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -11,23 +13,6 @@
 #import "SCITTRegionTable.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
-
-///
-/// **Which country TikTok believes the phone is in -- chosen by the person, never by default.**
-///
-/// The reference this was read from (BHTikTok's family) ships the switch on and a country picked for the person, to
-/// get recommendations from somewhere else. Here nothing is rewritten until somebody picks a country, the row says
-/// what it does, and picking the real one again puts every answer back: **only getters are answered**, so nothing
-/// TikTok stored is ever overwritten with a country the phone is not in (a hook on a setter would leave the lie in
-/// TikTok's own cache after the switch went off).
-///
-/// What it costs, stated where it is chosen: TikTok is told something untrue about the device. That can change what
-/// the app offers, and an account that is moved between regions can be asked to verify itself. It is a choice, not a
-/// repair.
-///
-/// Every class below was read from 46.4.0's MusicallyCore with tools/objc-classes.py before a hook was written
-/// (`TTKPassportAppStoreRegionModel`, which the reference hooks, is NOT in that binary and is left out).
-///
 
 static NSUInteger sciRegionAnswered = 0;
 static NSString *sciRegionState = nil;

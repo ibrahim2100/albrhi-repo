@@ -2,6 +2,8 @@
 //  SCITTClean.x
 //  Albrhi for TikTok
 //
+//  Switches that refuse the questions behind surveys, the AI assistant, promotions, cards and overlays.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -10,37 +12,6 @@
 #import "SCITTClean.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
-
-///
-/// **Six switches that each refuse one question TikTok's own code asks, and none of them hides a view after it was built.**
-///
-/// A closed, licensed reference tweak (OSTikTok 1.3.1, `docs/investigations/ostiktok.md`) showed that these places exist: its public
-/// settings list and the TikTok class names it asks the runtime for. Nothing was copied and none of its protected code was read. Every
-/// class, selector and type encoding below was then read from **TikTok 47.4.0's own `MusicallyCore`** (`tools/objc-classes.py --dump`),
-/// and who asks each gate was measured with `docs/investigations/na9-scripts/callers.py`. A reference tweak's selector is a map of its
-/// build, never a manifest of ours (CLAUDE.md §2), and this file is the second half of that sentence.
-///
-/// **Who asks** (caller scan, 47.4.0; the owner attribution is the nearest preceding method, a hint):
-///
-///   * Surveys: `-[TIKTOKFeedSurveyManager canShowSurvey:preModel:playInteractionContext:]` is read by `TTKFeedInteractionSurveyManager`
-///     (`containerWillDisplay`, `rootGestureShouldBegin:`), `TTKFeedSurveyBizComponent` and `TTKFeedDetailCommonSurveyComponent` -- the
-///     component that *inserts* a survey cell reads it, so refusing the answer prevents the cell rather than hiding one.
-///     `canShowSurveyForPreloadModel:playInteractionContext:` is the same question asked ahead of time. The three config classes answer
-///     the same question one level down (and `TTKABTest` asks one of them), and `TTKCommerceSurveyService -canShowSurvey:` is the shop's
-///     own survey, read by the survey container and the gesture controller.
-///   * Tako (TikTok's AI assistant): `-shouldShowTakoEntranceWithAwemeModel:referString:playlistPreviousPage:` is declared by **three**
-///     classes (grep every implementer: the Swift `FeedInteractionTakoEntryPluginImpl` is the one the layout code and
-///     `TTKFeedTikBotHelper` actually read), so all three are answered. `TTKSearchTabBar -p_isTakoAllow` is read by `p_takoStyle`;
-///     `TTKCommentTakoGateHelper +shouldShowTakoInCommentWithAweme:` by the comment mention ranking.
-///   * Floating promotions ("pendants"): every one of them -- the activity badge, the reward timer, the new-user tip -- is added to the
-///     screen through **one** place, `-[TTKPendantUIManager tryAddPendantWithController:inContainer:]`, called by
-///     `TTKNormalPendantController` and `TTKTimerPendantBaseController`. Refusing the add is the narrowest cut and leaves every
-///     controller's own decision logic alone.
-///   * Board cards: `TTKFeedBottomBarContainerView -updateWithData:` asks each bottom-bar manager `-shouldShowWithData:`.
-///   * The sensitive-content mask: `AWEPlayInteractionServerDerivedMaskViewManager` builds the overlay from the server's mask info.
-///
-/// **Not run on a device.** "Installed" beside "0 refused" on the Status screen is a hook on a path nothing takes (CLAUDE.md §4.2).
-///
 
 static NSString *sciCleanState = nil;
 
@@ -185,10 +156,6 @@ static BOOL SCITTCleanClassMethod(Class cls, const char *selector, const char *e
 %end
 %end
 
-// **47.8.0 moved the question to plugins that did not exist before** (`FeedTakoEntryPluginImpl`, `TabDataCenterTakoEntryPluginImpl`, and the
-// service object behind them, `TikTokTakoEntryInnerService`), each answering the same entrance question, plus `shouldShowFYPTabOrSearchInflow
-// TakoEntrance` for the Tako item in the tab corners. Measured by diffing the class dumps of 47.1.0 and 47.8.0. They are answered NO beside the
-// three that were already answered, so whichever the layout reads decides the same.
 %group SCITTCleanTakoFeedPlugin
 %hook _TtC17TikTokFeedImplExt23FeedTakoEntryPluginImpl
 
@@ -309,8 +276,6 @@ static BOOL SCITTCleanClassMethod(Class cls, const char *selector, const char *e
 
 #pragma mark - Floating promotions
 
-// Every pendant is added through here, so one refusal covers the activity badge, the reward timer and the new-user tip. The rectangle it
-// returns is the space the pendant took; zero is "none".
 %group SCITTCleanPendants
 %hook TTKPendantUIManager
 
@@ -357,8 +322,6 @@ static BOOL SCITTCleanClassMethod(Class cls, const char *selector, const char *e
 %end
 %end
 
-// The "create your own board" banner on a profile. The inbox variant of this question returns an object (`@16@0:8`), not a BOOL, and an
-// answer of the wrong kind is worse than no answer, so it is left alone.
 %group SCITTCleanBoardProfile
 %hook TTKInboxBulletinBoardManager
 
@@ -373,8 +336,6 @@ static BOOL SCITTCleanClassMethod(Class cls, const char *selector, const char *e
 
 #pragma mark - The sensitive-content mask
 
-// The overlay is built by this manager from the server's mask info and removed by the person tapping "watch video". Not building it is
-// the whole feature; nothing about the video, the model or the server's answer is touched.
 %group SCITTCleanMask
 %hook AWEPlayInteractionServerDerivedMaskViewManager
 
@@ -410,8 +371,6 @@ void SCITTInstallClean(void) {
     NSMutableArray<NSString *> *installed = [NSMutableArray array];
     NSMutableArray<NSString *> *skipped = [NSMutableArray array];
 
-    // Each gate waits for its own class, its own selector and the encoding it was written against: a hook on a selector the class does not
-    // declare would *add* it (CLAUDE.md §4.2), and one build missing a class must not cost the others.
     Class survey = NSClassFromString(@"TIKTOKFeedSurveyManager");
     if (SCITTCleanInstance(survey, "canShowSurvey:preModel:playInteractionContext:", "B40@0:8@16@24@32")
         && SCITTCleanInstance(survey, "canShowSurveyForPreloadModel:playInteractionContext:", "B32@0:8@16@24")) {

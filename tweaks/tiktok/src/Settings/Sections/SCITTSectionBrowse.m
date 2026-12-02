@@ -22,8 +22,6 @@
 
 + (void)load {
     SCITTRegisterSection(35, ^NSDictionary *{
-        // Nine switches, all off. None of them tells TikTok anything untrue -- each changes what the app does or draws on this phone only,
-        // which is why none carries a warning row.
         NSDictionary *(^row)(NSString *, NSString *, NSString *, NSString *, UIColor *) =
             ^NSDictionary *(NSString *pref, NSString *title, NSString *note, NSString *icon, UIColor *color) {
             return @{

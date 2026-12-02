@@ -2,12 +2,7 @@
 //  SCITTSectionConfirm.m
 //  Albrhi for TikTok
 //
-//  Actions that ask before they happen.
-//
-//  **One section, one file, registered by itself.** It was a block inside a 220-line array
-//  literal in SCITTStatus.m; adding a row meant editing the middle of that list and deleting
-//  a feature meant counting braces. Nothing outside this file knows the section exists --
-//  see SCITTSectionRegistry.h for why that is the point.
+//  Settings: confirmations.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
@@ -30,9 +25,6 @@
 + (void)load {
     SCITTRegisterSection(50, ^NSDictionary *{
         return @{
-            // Its own section rather than a row under Watching: these two do not change what TikTok
-            // shows, they change what a tap does -- the only feature here that stands between the
-            // user and an action they are already making.
             kSCISectionIcon: @"checkmark.shield.fill",
             kSCISectionColor: [UIColor systemGreenColor],
             kSCISectionTitle: SCILocalized(@"section_confirm"),

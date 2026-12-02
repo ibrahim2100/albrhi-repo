@@ -2,6 +2,8 @@
 //  SCITTCopyMenu.m
 //  Albrhi for TikTok
 //
+//  The menu the download button opens on a hold: one row per thing to copy.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -13,30 +15,8 @@
 #import "../../UI/SCITTToast.h"
 #import "../../Localization/SCILocalize.h"
 #import "../../Prefs.h"
-#import "../Download/SCITTMedia.h"
+#import "../Media/SCITTMedia.h"
 #import "../Audio/SCITTAudioSave.h"
-
-///
-/// **A dropdown from the download button, rows that each copy one thing.**
-///
-/// The first version was a bottom sheet of four rows, one of which glued the account, the caption and the link into a single block. It
-/// is replaced by six independent rows, drawn as a small menu that hangs from the button the hold began on (to its left when the button
-/// is on the right half of the screen, as TikTok's rail is). Each row shows what it will copy, truncated to a line, so the person checks it
-/// by reading rather than by trusting a label.
-///
-/// Where each value comes from (47.1.0 class metadata, every accessor returns an object):
-///
-///   video link   AWEAwemeModel -shareURL, else -shareInfo.shareUrl, else built from the account and the post id
-///                (`https://www.tiktok.com/@<name>/video/<id>`, the form TikTok itself resolves)
-///   caption      AWEAwemeModel -descriptionString
-///   sound link   AWEAwemeModel -music -> AWEMusicModel -shareInfo -> AWEShareInfoModel -shareUrl   (no built fallback: a guessed
-///                address for a sound would be a guess)
-///   username     AWEAwemeModel -author -> AWEUserModel -uniqueIDForShow, copied with its `@`
-///   bio          AWEUserModel -signature
-///   profile      built from the username: `https://www.tiktok.com/@<name>`
-///
-/// **Not run on a device.** The report names the source of the last video link, so a wrong one is traceable.
-///
 
 static NSUInteger sciCopyAsked = 0, sciCopyOffered = 0, sciCopyEmpty = 0, sciCopyCopied = 0;
 static NSString *sciCopyLastRows = nil;   // the titles on the last menu that was drawn: "offered 4" says a menu opened, not what was on it
@@ -62,9 +42,7 @@ static NSString *SCITTTextOf(id value) {
 
 static NSUInteger sciCopyLinksCleaned = 0;
 
-/// TikTok's share address with what the share added taken off: on a TikTok host the path alone names the post or the sound, and
-/// everything after the `?` is the sharer's (`_r`, `u_code`, `sharer_language`, `_d`, `share_item_id`, `source`, ...). Copying it
-/// would hand that to whoever receives the link. Any other host is left exactly as it came.
+/// TikTok's share address with what the share added taken off: on a TikTok host the path alone names the post or the sound.
 static NSString *SCITTCleanedLink(NSString *link) {
     NSURLComponents *parts = [NSURLComponents componentsWithString:link];
     NSString *host = parts.host.lowercaseString;
@@ -154,9 +132,6 @@ static NSArray<SCITTCopyRow *> *SCITTRowsForModel(id model) {
         add(SCITTMakeRow(@"copy_profile_link", @"person.crop.circle", profile, YES), NO);
     }
 
-    // **Not a copy row: it saves the sound** (SCITTAudioSave.m). One row, one meaning -- "save the audio of this post". The video's own track is taken
-    // when the video's link is known (the item captured for *this* model, `+itemForModel:`, never "the newest capture", CLAUDE.md §5.4); when it
-    // is not, the post's own sound is fetched instead, so the row never has nothing to do while the post has a sound.
     if (SCIPrefEnabled(SCIPrefAudioSave)) {
         SCITTCopyRow *audio = SCITTMakeRow(@"audio_row", @"waveform", SCILocalized(@"audio_row_note"), NO);
         audio.action = ^{
@@ -203,10 +178,7 @@ static __weak SCITTCopyDropdown *sciCopyShowing = nil;
     BOOL _chosen;
 }
 
-/// The look: one dark glass card with the tool's mark and name at the top, then one row per thing that can be copied -- an icon in a small
-/// rounded well, the name of the thing, and under it exactly the text that will be copied. A hairline between rows, a wider gap between the
-/// groups (the video / the account). Choosing a row turns its well green with a check and says "Copied" in place of the preview, and the card
-/// closes a moment later: the confirmation is on the row that was touched, not a banner somewhere else.
+/// The look: one dark glass card with the tool's mark and name at the top, then one row per thing that can be copied -- an icon in a small rounded well.
 - (instancetype)initWithRows:(NSArray<SCITTCopyRow *> *)rows anchor:(CGRect)anchor inWindow:(UIWindow *)window {
     if (!(self = [super initWithFrame:window.bounds])) return nil;
     self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -303,8 +275,6 @@ static __weak SCITTCopyDropdown *sciCopyShowing = nil;
         y += rowHeight;
     }
 
-    // To the left of the button when it is on the right half of the screen (TikTok's column), to the right otherwise; centred on the button
-    // and clamped inside the safe area so it never runs under the status bar or the home indicator.
     CGFloat height = y;
     BOOL buttonOnRight = CGRectGetMidX(anchor) > window.bounds.size.width / 2;
     CGFloat x = buttonOnRight ? CGRectGetMinX(anchor) - 10 - width : CGRectGetMaxX(anchor) + 10;

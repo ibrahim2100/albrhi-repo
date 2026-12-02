@@ -2,12 +2,7 @@
 //  SCITTSectionPrivacy.m
 //  Albrhi for TikTok
 //
-//  Reports withheld from leaving the device.
-//
-//  **One section, one file, registered by itself.** It was a block inside a 220-line array
-//  literal in SCITTStatus.m; adding a row meant editing the middle of that list and deleting
-//  a feature meant counting braces. Nothing outside this file knows the section exists --
-//  see SCITTSectionRegistry.h for why that is the point.
+//  Settings: privacy.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
@@ -30,9 +25,6 @@
 + (void)load {
     SCITTRegisterSection(30, ^NSDictionary *{
         return @{
-            // Three switches, not one. A story's seen mark, a message's read receipt and a profile
-            // view are three reports to three different places, and one switch bundling them could
-            // never be turned off for just one.
             kSCISectionIcon: @"hand.raised.fill",
             kSCISectionColor: [UIColor systemTealColor],
             kSCISectionTitle: SCILocalized(@"section_privacy"),

@@ -2,6 +2,8 @@
 //  SCITTBrowse.x
 //  Albrhi for TikTok
 //
+//  Browsing switches: start on Following, no TikBot, links, in-app browser, bio length.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -12,27 +14,6 @@
 #import "../Copy/SCITTCopyMenu.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
-
-///
-/// **Seven answers to questions TikTok's own code asks, each found by reading TikTok 47.1.0 and none copied from anywhere.**
-///
-/// A closed reference tweak (ASJTok, unlicensed) showed that these places exist; this file was written from what
-/// `tools/objc-classes.py` says the app declares, from `docs/investigations/na9-scripts/callers.py` for who asks, and from a
-/// reading of what the reference *does* with each answer (a decompiler pass, no code carried over). Where the two disagreed the
-/// binary won, and each hook below says what it is a decision of.
-///
-/// **Who asks** (caller scan over `MusicallyCore` 47.1.0):
-///
-///   * `-[TTKPlayInteractionTikBotElement p_shouldShowtikBotButton]` is read by `-containerDidFullyDisplayWithReason:` -- the element
-///     asks once per video whether it should exist, so refusing the answer removes the button instead of hiding a view that is built
-///     anyway. `p_shouldShowTikbotButtonStatic` is read by that method and by `…WithCompletion:`.
-///   * `-[AWEThirdWebModuleServiceImpl shouldOpenURLInIAB:]` is read by `-tryOpenURL:dataflowId:` of the same class and of
-///     `PHFDfidRouterServiceImpl`; `-tryOpenURL:dataflowId:` is read by `-tryOpenURLString:dataflowId:`, so the string door is covered by
-///     the URL door.
-///
-/// **Not run on a device.** Every class and encoding below was read from the 47.1.0 binary. What happens on a phone is what the
-/// Status screen's counters are for: "installed" beside "0 answered" would be a hook on a path nothing takes.
-///
 
 @interface AWEPlayInteractionWarningElementView : UIView
 @end
@@ -73,8 +54,7 @@ static NSInteger sciFollowLive = -2;   // what the live tab control said at the 
 static NSInteger sciFollowLastIndex = -1;
 static NSUInteger sciBioAsked = 0;
 
-/// How many `-muteMusicIfNeeded` calls are on this thread's stack. Thread-local: a mute asked on another thread while the main thread
-/// happens to be inside that method is not the question being answered.
+/// How many `-muteMusicIfNeeded` calls are on this thread's stack.
 static _Thread_local NSUInteger sciUnmuteDepth = 0;
 
 static NSString *const kSCITTFollowIndexKey = @"albrhi_tt_following_index";
@@ -128,11 +108,6 @@ static BOOL SCITTTikBotHidden(void) {
 %end
 %end
 
-// **The button itself, as well as the question.** 47.8.0 gave the element a Tako entry plugin and a relay component beside it
-// (`-takoEntryPlugin`, `-relayComponent`, `-searchTikBotCapability`), and a phone on 47.8.0 showed the TikBot button at the bottom left of the
-// screen: the two "should this be shown" answers above no longer decide whether the button is *built and added*, and a button the rail does
-// not lay out lands at the origin of the view it was added to. So the view is refused as well -- hidden when it reaches a window and kept hidden
-// against any later `-setHidden:NO` or fade-in -- and its touches go nowhere. This is the second door, not a replacement of the first.
 %group SCITTBrowseTikBotView
 %hook AWEFeedTikBotButton
 
@@ -179,8 +154,6 @@ static BOOL SCITTTikBotHidden(void) {
 %hook TTKMediaPlayerRuntime
 
 - (void)setMute:(BOOL)mute {
-    // Only a mute asked *while* the component decides whether music should be muted is turned into "not muted". A mute the user asked
-    // for -- the speaker button, a muted autoplay -- comes from another path and passes through.
     if (sciUnmuteDepth > 0 && mute) {
         sciUnmuteAnswered++;
         %orig(NO);
@@ -194,8 +167,7 @@ static BOOL SCITTTikBotHidden(void) {
 
 #pragma mark - Scroll on at the end of a video
 
-/// The feed that is on screen, or nil. Weak, set when the feed appears and cleared when it goes: a video that loops under a profile the
-/// user has opened must not scroll the feed beneath it.
+/// The feed that is on screen, or nil.
 static __weak AWENewFeedTableViewController *sciFeedOnScreen = nil;
 static CFAbsoluteTime sciLastAdvance = 0;
 
@@ -257,8 +229,7 @@ static CFAbsoluteTime sciLastAdvance = 0;
 
 #pragma mark - Starting on Following
 
-/// Where the Following tab is among a tab control's items, found by the item's class and not by its title (titles are translated, and
-/// this repository ships to an Arabic phone). -1 when there is no tab control yet or no such item.
+/// Where the Following tab is among a tab control's items, found by the item's class and not by its title (titles are translated.
 static NSInteger SCITTFollowingIndexIn(id container) {
     if (![container respondsToSelector:@selector(tabControl)]) return -1;
     id control = [container tabControl];
@@ -279,11 +250,9 @@ static NSInteger SCITTFollowingIndexIn(id container) {
 
 /// Set at install: whether the previous launch applied an index and never reached the feed's first appearance (see the hook below).
 static BOOL sciFollowStale = NO;
-/// The feed has appeared in this launch. Until it has, the initial index is ours to answer; after it, the app's own answer stands,
-/// so a later regeneration of the tab bar (a login, a language change) never throws the user back to a tab they left.
+/// The feed has appeared in this launch.
 static BOOL sciFollowFeedAppeared = NO;
-/// Stood down after an unfinished launch, and stays down until the switch has been seen off once -- a switch that resets itself is a
-/// switch that lies, and a launch that fails every other time is worse than a feature that waits to be turned on again.
+/// Stood down after an unfinished launch, and stays down until the switch has been seen off once -- a switch that resets itself is a switch that lies.
 static NSString *const kSCITTFollowTrippedKey = @"albrhi_tt_following_tripped";
 
 %group SCITTBrowseFollowing
@@ -307,10 +276,6 @@ static NSString *const kSCITTFollowTrippedKey = @"albrhi_tt_following_tripped";
         return original;
     }
 
-    // **Where it was last seen, once the feed had drawn its whole tab row, beats what the control says while it is still being built.**
-    // A cold start asks this question with Following as the first item and puts Community in front of it afterwards, so the live answer
-    // was 0 -- Community -- and the app opened there (simulator, 2026-10-29, after a fresh install; the launch before had it right only
-    // because Community was already in). The stored index is written at the feed's first appearance, from the complete row.
     NSInteger live = SCITTFollowingIndexIn(self);
     sciFollowLive = live;
     id stored = [defaults objectForKey:kSCITTFollowIndexKey];
@@ -384,8 +349,6 @@ void SCITTInstallBrowse(void) {
     NSMutableArray<NSString *> *installed = [NSMutableArray array];
     NSMutableArray<NSString *> *skipped = [NSMutableArray array];
 
-    // Each decides for itself: a build missing one class must not cost the others, and a hook on a selector the class does not declare
-    // would *add* it. Every one waits for its own type encoding.
     if (SCITTBrowseHas(NSClassFromString(@"AWEPlayInteractionWarningElementView"), "updateContent:", "v24@0:8@16")) {
         %init(SCITTBrowseWarnings);
         [installed addObject:@"warnings"];

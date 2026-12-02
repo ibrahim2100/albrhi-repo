@@ -2,6 +2,8 @@
 //  SCITTMessages.x
 //  Albrhi for TikTok
 //
+//  Direct messages: no typing indicator, confirm before delete, undo.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -16,21 +18,6 @@
 #import "../../UI/SCITTSheet.h"
 #import "../../Diagnostics/SCITTDiagnostics.h"
 #import "shared/src/SCIKVC.h"
-
-///
-/// **Three direct-message switches, from VibeTok's table and re-measured against TikTok 47.1.0's own class metadata.** VibeTok is unlicensed and
-/// is read for architecture only (CLAUDE.md §2): what was taken is the list of places to look. The owner allowed copying; a licence is the
-/// author's to give, so nothing was copied and every body below is written here.
-///
-///   TIMInputStatusManager          -sendInputStatusWithConversationID:inputStatus:   v28@0:8@16i24
-///   AWEIMMessageDeletionComponent  -deleteMessageForMe:                                v24@0:8@16
-///   AWEIMMessageDeletionComponent  -recallMessageForEveryone:                          v24@0:8@16
-///   AWEIMMessageDataController     -undoDeleteMessage:completion:                     v32@0:8@16@?24
-///
-/// **A different door from the reference's, on purpose.** VibeTok asks before `AWEIMMessageDataController -recallMessage:completion:`, a data-layer
-/// call (a caller scan of 47.1.0 shows it reached from `-deleteMessageForMe:` among others). The two methods of the *component* are what a tap on
-/// "Delete for me" and on "Unsend" run, so the question is asked where the person acted and cannot be put by anything that is not a tap.
-///
 
 @interface TIMInputStatusManager : NSObject
 @end
@@ -71,8 +58,7 @@ static NSString *SCITTPreview(id message) {
     return text.length > 120 ? [[text substringToIndex:120] stringByAppendingString:@"…"] : text;
 }
 
-/// Asks, and calls `proceed` on yes. **When there is nowhere to ask, the action happens** -- a confirmation that cannot be presented must not become
-/// a silent refusal (the same rule as the like and follow questions): the tap the person made is the best answer left.
+/// Asks, and calls `proceed` on yes.
 static void SCITTAskBeforeDelete(NSString *titleKey, id message, BOOL unsend, void (^proceed)(void)) {
     if (![SCITTSheet canPresent]) {
         proceed();
@@ -95,16 +81,10 @@ static void SCITTAskBeforeDelete(NSString *titleKey, id message, BOOL unsend, vo
                    cancel:SCILocalized(@"photos_cancel")];
 }
 
-/// After a message was deleted for the person, offers to take it back through TikTok's own `-undoDeleteMessage:completion:` -- the call TikTok
-/// itself reaches from this component. **Whether TikTok restores a message it just deleted for me is not known from this machine** (no account in
-/// the simulator copy): the sheet says "asked", never "restored", and the report counts offers and taps.
+/// After a message was deleted for the person, offers to take it back through TikTok's own `-undoDeleteMessage:completion:` -- the call TikTok itself.
 static void SCITTOfferUndo(id component, id argument) {
     if (!SCIPrefEnabled(SCIPrefUndoDelete) || !argument || ![SCITTSheet canPresent]) return;
 
-    // **What `-undoDeleteMessage:completion:` is handed must be an `AWEIMMessage`, and the argument of the component's method is not known to be
-    // one** (it is typed `id`, and an object of another class sent into the data controller is a crash, not a refusal). Taken as is when it is
-    // one, else through the two accessors a cell view model declares for its message (`-message`, `-getUnderlyingMessage`, both `@16@0:8`);
-    // anything else offers nothing and is counted.
     Class messageClass = NSClassFromString(@"AWEIMMessage");
     id message = [argument isKindOfClass:messageClass] ? argument : nil;
     if (!message) {

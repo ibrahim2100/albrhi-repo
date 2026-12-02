@@ -46,8 +46,7 @@ static void SCITTRoundedRect(CGContextRef c, CGRect r, CGFloat radius) {
 
 // -- the designs ---------------------------------------------------------------------------------------------------
 
-/// The tool's own mark: the letter A as one thin line whose crossbar bends down into the head of a download arrow (what the button always wore;
-/// the same proportions as `SCITTMark.h`, at the weight the rail needs).
+/// The tool's own mark: the letter A as one thin line whose crossbar bends down into the head of a download arrow (what the button always wore.
 static void SCITTDrawMark(CGContextRef c, CGFloat u) {
     SCITTStrokeStyle(c, u * 0.115);
     CGContextBeginPath(c);

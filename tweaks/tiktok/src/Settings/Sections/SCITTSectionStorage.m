@@ -30,9 +30,6 @@
             kSCISectionTitle: SCILocalized(@"section_storage"),
             kSCISectionRows: @[
                 @{
-                    // A threshold, not a switch. Cleaning at every launch also throws away what TikTok has just preloaded for the first swipes, so the
-                    // first scrolls of every session are slower and use the mobile network again; "when over" keeps what a cache is for and still
-                    // stops it growing without end.
                     kSCIRowKind: kSCIKindChoice,
                     kSCIRowPref: SCIPrefCacheAuto,
                     kSCIRowOptions: @[

@@ -7,6 +7,5 @@
 
 #import <Foundation/Foundation.h>
 
-/// A two-finger hold anywhere in TikTok opens the status screen. Safe to call
-/// unconditionally.
+/// A two-finger hold anywhere in TikTok opens the status screen.
 void SCITTInstallGesture(void);

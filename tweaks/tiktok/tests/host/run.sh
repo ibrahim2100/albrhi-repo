@@ -3,7 +3,7 @@
 # TikTok's download ranking, the parts that are pure: what *kind* a link is (audio, video, unknown)
 # and which origins are demoted. Every wrong-file report in this tweak's history was a different
 # property that size cannot see, so these two decide before size does. Copied out of
-# SCITTDownload.m by marker -- not retyped -- so what passes is what ships.
+# SCITTDownloadRanking.m by marker -- not retyped -- so what passes is what ships.
 #
 # NOT covered, on purpose and stated: the comparator that orders measured links (it sits inside a
 # method that makes network requests, and moving it would be a change to shipping code for the sake
@@ -18,7 +18,7 @@ trap 'rm -rf "$OUT"' EXIT
 
 python3 - "$OUT" <<'PY'
 import sys
-src = open('../../src/Features/Download/SCITTDownload.m').read()
+src = open('../../src/Features/Download/SCITTDownloadRanking.m').read()
 def region(name):
     a = src.index('// host-test:begin ' + name)
     b = src.index('// host-test:end ' + name)
@@ -26,14 +26,14 @@ def region(name):
     return src[a:b]
 open(sys.argv[1] + '/region.inc', 'w').write(region('kindrank') + '\n' + region('demoted'))
 
-# The animated-WebP-to-GIF converter (in the same file) and the copy-without-the-name cut (in the comments file).
+# The animated-WebP-to-GIF converter (in SCITTPhotoFile.m) and the copy-without-the-name cut (in the comments file).
 def region_of(path, name):
     text = open(path).read()
     a = text.index('// host-test:begin ' + name)
     b = text.index('// host-test:end ' + name)
     assert a < b
     return text[a:b]
-open(sys.argv[1] + '/gif.inc', 'w').write(region_of('../../src/Features/Download/SCITTDownload.m', 'animatedgif'))
+open(sys.argv[1] + '/gif.inc', 'w').write(region_of('../../src/Features/Download/SCITTPhotoFile.m', 'animatedgif'))
 open(sys.argv[1] + '/copyname.inc', 'w').write(region_of('../../src/Features/Comments/SCITTComments.x', 'copyname'))
 PY
 

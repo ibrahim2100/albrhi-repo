@@ -2,9 +2,6 @@
 //  SCITTDiagnostics.h
 //  Albrhi for TikTok
 //
-//  What actually attached, read from the running app rather than assumed from a class
-//  dump made on a different machine. Settings → Diagnostics exists precisely because a
-//  class dump says what exists and nothing about what actually runs.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
@@ -19,14 +16,11 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)recordModelsSeen:(NSUInteger)seen droppedAsAds:(NSUInteger)dropped;
 + (NSString *)adFilterState;
 
-/// One line per bypass hook, the first time each answers a real caller — not every
-/// call, or a check asked hundreds of times a session would drown out everything else.
+/// One line per bypass hook, the first time each answers a real caller — not every call.
 + (void)recordBypassAnswer:(NSString *)which;
 + (NSString *)bypassState;
 
-/// Same idea, its own set -- so a report about the jailbreak checks and a report about
-/// what was withheld from TikTok's own servers never get mixed into one undifferentiated
-/// list.
+/// Same idea, its own set -- so a report about the jailbreak checks and a report about what was withheld from TikTok's own servers never get mixed into.
 + (void)recordPrivacyAnswer:(NSString *)which;
 + (NSString *)privacyState;
 

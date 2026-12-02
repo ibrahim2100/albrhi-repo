@@ -1,21 +1,19 @@
+//
+//  SCITTWelcome.m
+//  Albrhi for TikTok
+//
+//  The screen shown once after an update that has something to say.
+//
+//  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
+//
+
 #import "SCITTMark.h"
 #import "SCITTWelcome.h"
 #import "../Tweak.h"
 #import "../Prefs.h"
 #import "../Localization/SCILocalize.h"
 
-///
-/// Built from the same material as everything else this tweak draws: a dark blurred card with a hairline edge, the accent
-/// mark, the same corner curve. The saving banner, the feed button, the confirmation sheet and this screen are one family,
-/// which is the whole reason the tweak looks deliberate rather than assembled.
-///
-/// **A view in the key window rather than a presented view controller**, for the reason `SCITTSheet` documents: TikTok often
-/// has something presented already, and presenting onto a controller mid-transition either fails silently or throws. Here it
-/// matters more than usual -- this runs seconds after launch, which is exactly when TikTok is putting its own things up.
-///
-/// **The edition.** Raise this when a release has something worth telling people; leave it alone when it only mends things.
-/// Everyone whose stored edition is lower sees the screen once on their next launch.
-///
+/// Built from the same material as everything else this tweak draws: a dark blurred card with a hairline edge, the accent mark, the same corner curve.
 static const NSInteger kSCIWelcomeEdition = 2;
 
 /// The one welcome on screen, if any.
@@ -49,19 +47,14 @@ static BOOL sciWelcomeWaiting = NO;
     [self attempt:0];
 }
 
-/// Up to twelve tries, two and a half seconds apart. It gives up silently after that and tries again at the next launch,
-/// because the edition is only recorded when the card is really drawn.
+/// Up to twelve tries, two and a half seconds apart.
 + (void)attempt:(NSInteger)count {
     UIWindow *window = [self window];
     BOOL ready = window && [UIApplication sharedApplication].applicationState == UIApplicationStateActive;
 
     if (ready) {
         sciWelcomeWaiting = NO;
-        // Recorded at the moment it is drawn: a launch that is killed a second later would otherwise show it again forever
-        // on a device that keeps doing that, and a launch with no window would have used it up for nothing.
         [[NSUserDefaults standardUserDefaults] setInteger:kSCIWelcomeEdition forKey:SCIPrefWelcomeEdition];
-        // Pushed to disk now: a launch that is killed within seconds of the card appearing must not lose the record (seen in the
-        // simulator, where a relaunch two seconds later showed the card again).
         [[NSUserDefaults standardUserDefaults] synchronize];
         [self show];
         return;
@@ -140,8 +133,7 @@ static BOOL sciWelcomeWaiting = NO;
     return row;
 }
 
-/// A short burst of confetti behind the card, once. Small rounded pieces in the tweak's own colours; it ends by itself, and
-/// it is skipped entirely when the phone asks for reduced motion.
+/// A short burst of confetti behind the card, once.
 + (void)burstConfettiOver:(UIView *)overlay {
     if (UIAccessibilityIsReduceMotionEnabled()) return;
 
@@ -237,8 +229,6 @@ static BOOL sciWelcomeWaiting = NO;
     title.numberOfLines = 0;
 
     UILabel *subtitle = [[UILabel alloc] init];
-    // The version number is isolated left-to-right (U+2066 ... U+2069): inside an Arabic sentence the bidi algorithm would
-    // otherwise move the "v" and the dots around the line.
     subtitle.text = [NSString stringWithFormat:SCILocalized(@"welcome_subtitle"),
                      [NSString stringWithFormat:@"\u2066%@\u2069", SCIVersionString]];
     subtitle.font = [UIFont systemFontOfSize:13.5 weight:UIFontWeightMedium];
@@ -277,9 +267,6 @@ static BOOL sciWelcomeWaiting = NO;
     [stack addArrangedSubview:rows];
     [card.contentView addSubview:stack];
 
-    // **The panel gate, said here or nowhere.** A fresh install of the suite patches nothing until the app is switched on in
-    // Settings › Albrhi -- that is deliberate, since one install carries four tweaks -- and somebody meeting this screen for
-    // the first time is exactly the person who would otherwise conclude the tweak is broken. Shown only when it is off.
     UIView *last = rows;
     if (!SCIPanelAllowsThisApp()) {
         UILabel *gate = [[UILabel alloc] init];
@@ -328,8 +315,6 @@ static BOOL sciWelcomeWaiting = NO;
         [card.widthAnchor constraintLessThanOrEqualToConstant:360],
         [card.leadingAnchor constraintGreaterThanOrEqualToAnchor:overlay.leadingAnchor constant:20],
         [card.trailingAnchor constraintLessThanOrEqualToAnchor:overlay.trailingAnchor constant:-20],
-        // Never taller than the screen it is drawn on: the card grows with its text, and a long translation on a small phone
-        // would otherwise run off both ends with no way to reach the button.
         [card.topAnchor constraintGreaterThanOrEqualToAnchor:overlay.safeAreaLayoutGuide.topAnchor constant:12],
         [card.bottomAnchor constraintLessThanOrEqualToAnchor:overlay.safeAreaLayoutGuide.bottomAnchor constant:-12],
 

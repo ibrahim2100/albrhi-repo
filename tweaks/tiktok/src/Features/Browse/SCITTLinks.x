@@ -2,6 +2,8 @@
 //  SCITTLinks.x
 //  Albrhi for TikTok
 //
+//  Opens outbound links in Safari instead of TikTok's in-app browser.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -12,33 +14,6 @@
 #import "SCITTLinks.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
-
-///
-/// **Links in Safari, rebuilt from where the reference actually intercepts.**
-///
-/// The first version (0.26.0) hooked two selectors of one class, `AWEThirdWebModuleServiceImpl`, and did nothing on a phone. Reading what
-/// ASJTok does with REA showed why, and showed three things the first version did not have:
-///
-///   1. **The doors.** It does not wait for TikTok to ask "browser or system?". It intercepts where the address enters: the four
-///      `-[GBLRouterImpl openURLString:…]`, the three `-[AWE3rdWebContainerService openURL:…]`, and -- as a net under both -- every
-///      `-[WKWebView loadRequest:]` of an external host. When the address is an http(s) one it opens it with `UIApplication` and
-///      **swallows the call** (the original never runs).
-///   2. **The wrapper.** A link TikTok shows people is often not the address itself but TikTok's link-safety redirect: a host containing
-///      `tiktoklinksafety`, or a path beginning `/link/`, with the real address in a query item (percent-encoded, starting `http`).
-///      That is a tiktok.com address, so a test of "is this foreign" on the wrapper says no and the page stays in TikTok -- which is
-///      exactly what 0.26.0's `-isThirdHttpURL:` gate would have done. The wrapper is opened and the target taken.
-///   3. **Who is foreign.** Nine hosts the reference treats as TikTok's own (`tiktokv.com`, `tiktokcdn.com`, `byteoversea.com`,
-///      `bytedance.com`, `musical.ly`, `ttwstatic.com`, `ibytedtos.com`, `tiktokglobalshop.com`, `capcut.com`); this file adds
-///      `tiktok.com`, because an address inside TikTok must stay inside TikTok -- the reference sends even those to Safari.
-///
-/// Read in the 47.1.0 binary: `PHFDfidRouterServiceImpl` declares its **own** `-shouldOpenURLInIAB:`, `-tryOpenURL:dataflowId:` and
-/// `-tryOpenURLString:dataflowId:` (the same decision as `AWEThirdWebModuleServiceImpl`'s, and `-shouldOpenURLInIAB:` is called from its
-/// `-tryOpenURL:dataflowId:`), which 0.26.0 never touched. Both are hooked now.
-///
-/// **What this machine cannot say** is which door a link in a bio or a comment really takes (the caller scan of the router names live-room
-/// components and `TPPieceParser handleClickableStringPiece:…`, which is where clickable text is built). So every door counts, and a foreign
-/// address that a web view loads without any door having caught it is recorded with its class chain. **Not run on a device.**
-///
 
 static NSString *sciLinksState = nil;
 static NSMutableDictionary<NSString *, NSNumber *> *sciLinkDoors = nil;
@@ -113,8 +88,6 @@ static void SCITTSendToSafari(NSURL *url, NSString *door) {
     sciLinkLastDoor = door;
     sciLinkLastHost = url.host;
 
-    // Two doors can be walked by one tap (a router that calls a container); the first swallows, but a service that decides and then asks
-    // again would open the page twice. The same address within a second is one request.
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
     if ([sciLinkRecentURL isEqualToString:url.absoluteString] && now - sciLinkRecentAt < 1.0) return;
     sciLinkRecentURL = url.absoluteString;
@@ -144,8 +117,7 @@ static void SCITTCloseBrowser(UIViewController *controller) {
     }
 }
 
-/// Whether a controller is TikTok's browser for foreign pages, by its class name. Payment, wallet, sign-in and similar pages load foreign
-/// hosts on purpose and are never redirected.
+/// Whether a controller is TikTok's browser for foreign pages, by its class name.
 static BOOL SCITTIsBrowserController(UIViewController *controller) {
     if (!controller) return NO;
     NSString *name = NSStringFromClass([controller class]);

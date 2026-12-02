@@ -2,6 +2,8 @@
 //  SCITTRecalledStore.m
 //  Albrhi for TikTok
 //
+//  Remembers messages the sender took back, across launches.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 

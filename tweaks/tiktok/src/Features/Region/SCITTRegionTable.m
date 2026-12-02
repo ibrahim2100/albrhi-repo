@@ -2,17 +2,12 @@
 //  SCITTRegionTable.m
 //  Albrhi for TikTok
 //
+//  The country table behind the region choice.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
 #import "SCITTRegionTable.h"
-
-///
-/// Written for this tweak from public country and operator codes (ITU E.212), not taken from any
-/// reference tweak's list. One operator per country, chosen because it is a large national one --
-/// the pair is read by TikTok as a carrier, so it has to be a carrier that exists. **Best effort:**
-/// nothing here was checked against a live network, and an operator's own code can change.
-///
 
 NSArray<NSDictionary<NSString *, NSString *> *> *SCITTRegionTable(void) {
     static NSArray *table;

@@ -2,11 +2,7 @@
 //  SCITTRailButton.m
 //  Albrhi for TikTok
 //
-//  The download button: what it looks like, what a tap does, what a hold does.
-//
-//  It is shaped like one of TikTok's own rail items (80 x 66 with a 32-point glyph at the top and a short caption under it, white, no disc),
-//  because a button that reads as an addition looked like one. The glyph and caption are subviews pinned by constraints of our own, not the
-//  button's image or title: `UIButton` reinterprets image placement through its configuration and the glyph read tilted every time.
+//  The download button: its look, its tap and its hold.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
@@ -97,8 +93,6 @@ NSString *SCITTButtonDesignReport(void) {
         objc_setAssociatedObject(button, kHeldKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
-    // Resolved again here rather than trusting the item stored when the button was bound: a cell is recycled and a photo album is swiped after
-    // placement, so the stored item can be a video ago. The stored one is only the fallback for a button whose chain no longer reaches a controller.
     SCITTMediaItem *item = SCITTItemForRail(button) ?: objc_getAssociatedObject(button, kSCIItemKey);
     if (!item) {
         SCILogV(@"in-feed download button: nothing captured yet");
@@ -166,8 +160,6 @@ UIButton *SCITTMakeRailButton(SCITTMediaItem *item) {
 
 // MARK: - Hold
 
-// The hold is not followed by a recogniser on the button (it loses to TikTok's own feed long-press, which recognises at the same half second):
-// the window follows the touch itself (`SCITTHold.x`) and asks these two.
 
 BOOL SCITTTouchIsOnCopyButton(UIView *hit) {
     if (!SCITTHoldMenuWanted()) return NO;

@@ -2,6 +2,8 @@
 //  SCITTHold.x
 //  Albrhi for TikTok
 //
+//  Follows a hold from the window, so it works where TikTok's own long-press wins.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -15,26 +17,6 @@
 #import "../../Prefs.h"
 #import "../../SCILog.h"
 
-///
-/// **The hold is followed by the window, not by a recogniser on the thing held.**
-///
-/// The first version put a long-press recogniser on the download button and copied nothing: TikTok's feed has its own long-press (the
-/// panel), a gesture that recognises first fails the others, and a recogniser added below it loses that race. Instagram's copy feature in
-/// this repository met the same wall and was fixed the same way (CLAUDE.md §5.1, 4.7.9): `-[UIWindow sendEvent:]` sees the raw touch
-/// before any recogniser, so a half-second timer started at touch-down, stopped by a lift, a move of more than 12 points, a second finger or a
-/// cancel, does not depend on who else is listening. The touch is never consumed -- `%orig` always runs -- so everything underneath
-/// behaves exactly as before.
-///
-/// What the hold was on:
-///
-///   * one of the tweak's download buttons -> the copy menu for that video (`SCITTCopyHoldOnDownloadButton`);
-///   * text on a profile -> that text is copied. "A profile" is a responder chain that passes through a controller whose class name holds
-///     `Profile`; the text is the first label, text view or text-bearing view at or above the finger, within five superviews. A control
-///     in the way (a button, a tab) means no copy: a hold on a button is not a request to copy its title.
-///
-/// **Not run on a device.** The report keeps the class chain under the last hold that matched nothing: a miss will name the view.
-///
-
 static NSUInteger sciHoldToken = 0;
 static CGPoint sciHoldStart;
 static __weak UIView *sciHoldView = nil;
@@ -44,17 +26,13 @@ static NSUInteger sciHoldBegan = 0, sciHoldFired = 0, sciHoldOnButton = 0, sciHo
 static NSString *sciHoldLastChain = nil;
 static NSString *sciHoldState = nil;
 
-/// **Why a hold did not reach half a second** (0.29.2). A phone's report said `holds begun 22, reached half a second 0`: the timer was started and never
-/// survived, and a single counter could not say who stopped it. Every way the timer can be cancelled is counted apart, while one is pending, plus the
-/// longest a finger stayed down and the farthest it drifted -- the stage before the one that failed (CLAUDE.md §5.1, the copy-by-press lesson).
+/// Why a hold did not reach half a second (0.29.2).
 static BOOL sciHoldPending = NO;
 static NSTimeInterval sciHoldBeganAt = 0, sciHoldLongestDown = 0;
 static CGFloat sciHoldFarthest = 0;
 static NSUInteger sciHoldByMove = 0, sciHoldByLift = 0, sciHoldByFingers = 0, sciHoldBySystem = 0, sciHoldNoView = 0, sciHoldNotWanted = 0;
 
 /// Long-press recognisers switched off for the length of one touch that began on a download button, and how many touches that was.
-/// TikTok's own long-press (the panel with Report, Download and Clear display) recognises at the same half second as ours and opened
-/// under the copy menu; it is not asked to listen while a finger is on our button, and is given its ears back the moment the finger lifts.
 static NSHashTable<UIGestureRecognizer *> *sciSilenced = nil;
 static NSUInteger sciHoldSilenced = 0;
 static NSString *sciHoldRecognisers = nil;   // the gesture recognisers found on the chain at the last touch that began on our button
@@ -81,8 +59,6 @@ static void SCITTSilenceForeignHolds(UIView *hit) {
     for (UIView *view = hit; view; view = view.superview) {
         for (UIGestureRecognizer *recogniser in view.gestureRecognizers) {
             BOOL hold = SCITTIsHoldRecogniser(recogniser);
-            // Every recogniser on the chain is named in the report, silenced or not: if TikTok's panel still opens on a phone, the class that
-            // opens it is in that line and nowhere else.
             if (seen.count < 24) [seen addObject:[NSString stringWithFormat:@"%@%@@%@", NSStringFromClass([recogniser class]), hold ? @"*" : @"", NSStringFromClass([view class])]];
             if (!hold || !recogniser.enabled) continue;
             recogniser.enabled = NO;
@@ -191,7 +167,7 @@ static void SCITTHoldObserve(UIWindow *window, UIEvent *event) {
         case UITouchPhaseBegan: {
             if (!SCITTHoldMenuWanted()) return;
             CGPoint point = [touch locationInView:window];
-            UIView *hit = [window hitTest:point withEvent:nil];
+            UIView *hit = touch.view;
             if (!hit) return;
 
             SCITTRestoreRecognisers();

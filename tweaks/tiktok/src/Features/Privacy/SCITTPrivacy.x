@@ -1,29 +1,18 @@
+//
+//  SCITTPrivacy.x
+//  Albrhi for TikTok
+//
+//  Withholds the three reports that tell TikTok's servers what was seen.
+//
+//  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
+//
+
 #import <objc/runtime.h>
 #import <string.h>
 #import "SCITTPrivacy.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
 #import "../../Diagnostics/SCITTDiagnostics.h"
-
-///
-/// Three confirmed points where the app tells TikTok's own servers what was seen,
-/// cross-validated between NA9 For TikTok and VibeTok -- both independently hook the
-/// same three selectors, which is the same "two references agree" bar the rest of
-/// this project holds a finding to before hooking it.
-///
-///   TTKStoryNetworkService +reportStoryViewedWithStoryID:uid:… a story was opened
-///   AWEIMMessageReadComponent -p_markReadSyncToServerWithMessage:
-///                                                       a DM was read
-///   TTKProfileViewsVisitor -reportProfileView /
-///                          -p_shouldReportProfileView   a profile was visited
-///
-/// The message case is the one worth being careful about: TikTok keeps a *local*
-/// mark-as-read selector, `-p_markMessageAsReadLocally:`, entirely separate from the
-/// one that syncs it outward. Only the sync method is hooked here, left untouched
-/// otherwise, so the conversation's own unread badge still clears normally on this
-/// device -- the same distinction Instagram's own story-seen feature draws between a
-/// local record and the receipt built from it.
-///
 
 @interface TTKStoryNetworkService : NSObject
 @end
@@ -35,17 +24,7 @@
 @end
 
 
-///
-/// **The story report is a class method of the network service, and it was hooked on the wrong class for
-/// as long as this file existed.** `TTKStoryMarkReadService` is a Swift class: the runtime sees `-init`,
-/// `-initWithContext:`, `-readItemIDs` and `-setReadItemIDs:` and nothing else, so a hook on `-markAsRead:`
-/// *added* a method nobody sends, in 46.4.0 and in 47.1.0 alike -- "installed" in the log and silent in the
-/// app. What actually goes to the server is `+[TTKStoryNetworkService reportStoryViewedWithStoryID:uid:completion:]`
-/// and its `unlocked:` sibling (both declared, class methods, encodings read from the dumps). The local mark
-/// that greys a story's ring (`-[TTKStoryManager markStoryReaded:]`) is a different selector and is left alone,
-/// so the story still looks watched on this phone. The completion is not called: nothing was sent, and TikTok's
-/// own in-flight set keeps the id for the session, which only stops it asking twice.
-///
+/// The story report is a class method of the network service, and it was hooked on the wrong class for as long as this file existed.
 %group PrivacyStory
 %hook TTKStoryNetworkService
 
@@ -99,12 +78,6 @@
     return NO;
 }
 
-// Two more of this same class's own selectors, found in the same NA9/VibeTok symbol
-// tables the three above came from and confirmed present in TikTok 46.4.0's own
-// binary the same way -- -visit: is the entry point both references hook alongside
-// -reportProfileView, and this gate answers a second, separate "has this already been
-// reported" question the other two do not. (47.1.0 added a report cooldown beside them,
-// `-p_hitReportCooldown`; every path to it goes through these four.)
 - (void)visit:(id)profile {
     if (!SCIPrefEnabled(SCIPrefPrivacyProfile)) {
         %orig;

@@ -2,20 +2,12 @@
 //  SCITTButtonInternal.h
 //  Albrhi for TikTok
 //
-//  What the modules of Features/Button share. Nothing outside this folder imports it.
-//
-//    SCITTButton.m       install and reports
-//    SCITTRail.x         the rail: finds the video a rail shows, places and follows the button
-//    SCITTRailButton.m   the button itself: its look, its tap, its hold
-//    SCITTDateLabel.m    the date (and country flag) drawn beside the account name
-//    SCITTAuthorRow.x    the two hooks the date needs on TikTok's author row
-//    SCITTButtonStyle.m  the eight designs the button can wear
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
 #import <UIKit/UIKit.h>
-#import "../Download/SCITTMedia.h"
+#import "../Media/SCITTMedia.h"
 
 // MARK: - Tags and keys
 
@@ -63,8 +55,7 @@ NSString *SCITTButtonDesignReport(void);
 
 // MARK: - Date label (SCITTDateLabel.m)
 
-/// The label that draws the date, and the flag. It re-measures itself whenever it is laid out, because the numbers it needs are not true yet when
-/// it is bound.
+/// The label that draws the date, and the flag.
 @interface SCITTDateLabel : UILabel
 @property (nonatomic, weak) UIView *sciButton;        // the button it belongs to
 @property (nonatomic, weak) UIView *sciAuthor;        // TikTok's author row when it sits there; nil when it was not found

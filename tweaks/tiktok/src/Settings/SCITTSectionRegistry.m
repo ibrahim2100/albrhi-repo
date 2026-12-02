@@ -1,3 +1,12 @@
+//
+//  SCITTSectionRegistry.m
+//  Albrhi for TikTok
+//
+//  The registry settings sections add themselves to.
+//
+//  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
+//
+
 #import "SCITTSectionRegistry.h"
 
 NSString *const kSCIKindSwitch = @"switch";
@@ -54,8 +63,6 @@ NSArray<NSDictionary *> *SCITTSections(void) {
 
     NSMutableArray<NSDictionary *> *sections = [NSMutableArray array];
     for (SCITTSectionEntry *entry in ordered) {
-        // **A section that builds nothing is not drawn rather than drawn empty.** A file whose
-        // feature is unavailable on this build should disappear, not leave a titled blank.
         NSDictionary *section = entry.builder();
         if (section.count) [sections addObject:section];
     }

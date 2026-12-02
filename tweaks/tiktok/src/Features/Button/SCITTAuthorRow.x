@@ -2,11 +2,7 @@
 //  SCITTAuthorRow.x
 //  Albrhi for TikTok
 //
-//  The two things the date needs from TikTok's author row (the account name line at the bottom left):
-//    * when the row is laid out, or its name button changes size (the name arrives after the row is first laid out), the date is measured again,
-//      or it would be drawn on top of the wider name;
-//    * TikTok draws a date of its own in this row in some feeds; while this tweak draws one for a video, TikTok's is answered "not shown" for that
-//      video. The decision is answered, not a view hidden, and only when the video carries a date to draw.
+//  The hooks the date needs on TikTok's author row.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //

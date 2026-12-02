@@ -2,6 +2,8 @@
 //  SCITTBudget.x
 //  Albrhi for TikTok
 //
+//  Counts videos and minutes watched per day and shows the card when the limit is reached.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -14,15 +16,6 @@
 #import "../../SCILog.h"
 #import "shared/src/SCIWatchBudget.h"
 #import "shared/src/SCIKVC.h"
-
-///
-/// **What counts as "a video watched".** `AWEFeedCellViewController` is the controller TikTok keeps for each page of the feed; its `-viewDidAppear:`
-/// fires when that page becomes the one on screen (the hierarchy shows the others as "disappeared"). The video's own id is the key, so a page that
-/// appears twice in a row (a pull, a rotation, coming back from a comment sheet) is one video, and the same video seen again after another is a new look.
-/// A page TikTok only *prepares* ahead of the swipe does not appear, so the neighbours are not counted.
-///
-/// The limits live in two ordinary choices in Settings (videos, minutes), 0 = off. With both off this installs nothing and counts nothing.
-///
 
 static NSUInteger sciBudgetAppeared = 0, sciBudgetCounted = 0, sciBudgetNoKey = 0;
 static NSString *sciBudgetState = nil;

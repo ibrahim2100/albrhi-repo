@@ -2,6 +2,8 @@
 //  SCITTExactCounts.x
 //  Albrhi for TikTok
 //
+//  Profile counts written out in full.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -11,36 +13,6 @@
 #import "SCITTExactCounts.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
-
-///
-/// **The exact number, from TikTok's own getter on the component that draws it -- not from a model reached around it.**
-///
-/// VibeTok (unlicensed; architecture only, CLAUDE.md §2) reads `context.currentPageUser.followerCount` and rewrites the label after `-updateUI`.
-/// 47.1.0's metadata shows the component answers the question itself, so this asks the component:
-///
-///   TTKProfileExternalUserRelationInfoFollowerComponent  -getFollowerCount        q16@0:8
-///                                                        -p_shouldShowFollowerCount B16@0:8   -countLabel @16@0:8   -updateUI v16@0:8
-///   TTKProfileExternalUserRelationInfoLikeComponent      -p_getLikeCount           q16@0:8
-///                                                        -p_shouldShowLikeCount     B16@0:8   -countLabel @16@0:8   -updateUI v16@0:8
-///
-/// **When it writes, and when it does not -- the rule that makes this right for any account:**
-///   * only after TikTok's own `-updateUI` has run, so everything TikTok decided (private counts, a loading state, a hidden list) is already on
-///     the label;
-///   * only when TikTok's own gate (`p_shouldShow…Count`) says the count is shown. A profile that hides its likes, a private follower list: the
-///     gate answers NO and the label is left exactly as TikTok drew it;
-///   * only for a count above zero. Zero is also what a getter answers before the data has arrived, and "0" is what TikTok draws for a real zero
-///     anyway, so writing it could only ever replace a right answer with a wrong one;
-///   * the number is a `long long` from the component, grouped in thousands with a comma and Latin digits whatever the phone's language. Below a
-///     thousand it equals what TikTok drew, so nothing visibly changes.
-///
-/// **What this does not cover, and the report says which layout appeared.** TikTok has a second profile layout built from
-/// `TTKProfileUserRelationInfoComponent` and one `TTKProfileUserRelationInfoItemComponent` per number (`socialStatisticFormatWithType:enterFrom:`,
-/// `p_isInPersonalPageOptimize`). Which layout an account sees is TikTok's experiment, not a setting. It is not rewritten here (its count is
-/// not exposed by a getter), and a hook that only *counts* its `-updateUI` calls is installed so that a report names it: "the other layout drawn N
-/// times" is the signal that a person is seeing abbreviated numbers this switch cannot reach.
-///
-/// **Not seen on a screen**: the simulator copy has no account, and a guest's profile header arrives empty.
-///
 
 @interface TTKProfileExternalUserRelationInfoFollowerComponent : NSObject
 - (long long)getFollowerCount;

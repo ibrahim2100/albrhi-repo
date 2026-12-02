@@ -2,6 +2,8 @@
 //  SCITTStatus.m
 //  Albrhi for TikTok
 //
+//  The Status screen.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -20,15 +22,7 @@
 
 // MARK: - The identity header
 
-///
-/// **The only custom cell on the screen.** Everything else is a plain list cell, so it draws, highlights, separates and
-/// mirrors in right-to-left exactly the way TikTok's own Settings does -- that was the point of the redesign, and the
-/// reason the cards, the two-column grid and the coloured icon wells are gone.
-///
-/// The header is centred and sits on the page rather than in a card: the mark, the name, the versions and one line that
-/// says how much is switched on. When the panel has the tweak switched off for TikTok the line says that instead, in
-/// orange, because a screen of switches that are being ignored is worse than an empty one.
-///
+/// The only custom cell on the screen.
 @interface SCITTHeader : UICollectionViewCell
 @property (nonatomic, strong) UILabel *name;
 @property (nonatomic, strong) UILabel *versions;
@@ -40,8 +34,6 @@
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
 
-    // The mark: a thin ring with a down arrow, drawn in the accent and with no tile behind it (`SCITTMark.h`). The heavy filled tile it
-    // replaced carried all the weight and used the system's own arrow, which is why it read as a placeholder.
     UIImageView *mark = [[UIImageView alloc] initWithImage:SCITTMarkImage(64, SCIAccent())];
     mark.contentMode = UIViewContentModeScaleAspectFit;
     mark.isAccessibilityElement = NO;
@@ -89,8 +81,7 @@
 @property (nonatomic, strong) UICollectionView *collection;
 @property (nonatomic, strong) NSArray<NSDictionary *> *sections;
 
-/// The section this page is showing, or nil for the root. One controller does both: the list, the switches and the
-/// navigation are the same either way.
+/// The section this page is showing, or nil for the root.
 @property (nonatomic, strong, nullable) NSDictionary *focus;
 
 @property (nonatomic, strong) UICollectionViewCellRegistration *headerRegistration;
@@ -108,9 +99,6 @@
     host.modalPresentationStyle = UIModalPresentationPageSheet;
     host.view.tintColor = SCIAccent();
 
-    // The foreground scene's key window first: 47.1.0 runs on UIScene, where `-[UIApplication windows]` lists
-    // every scene's windows and its key one need not be the one on screen. The application-wide list stays as
-    // the fallback for a build or a moment (launch, a scene being torn down) with no active scene.
     UIWindow *key = nil;
     for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
         if (![scene isKindOfClass:[UIWindowScene class]] || scene.activationState != UISceneActivationStateForegroundActive) continue;
@@ -129,8 +117,6 @@
     while (top.presentedViewController) top = top.presentedViewController;
     if (!top) return;
 
-    // Opened from the row in TikTok's Settings while already open from the hold, or the other way round:
-    // present once.
     if ([top isKindOfClass:[UINavigationController class]] &&
         [((UINavigationController *)top).viewControllers.firstObject isKindOfClass:[SCITTStatus class]]) return;
 
@@ -139,8 +125,7 @@
 
 // MARK: Layout
 
-/// A plain full-width item for the header, and the system's inset-grouped list for everything else. The list layout is
-/// the system's own, which is the whole reason this screen looks like a Settings screen.
+/// A plain full-width item for the header, and the system's inset-grouped list for everything else.
 - (UICollectionViewLayout *)buildLayout {
     __weak typeof(self) weakSelf = self;
     return [[UICollectionViewCompositionalLayout alloc] initWithSectionProvider:
@@ -220,8 +205,6 @@
         cell.versions.text = [NSString stringWithFormat:@"%@ · TikTok %@", SCIVersionString,
             [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?"];
 
-        // The gate has the last word over every switch below, so when it is closed the header says so rather than
-        // leaving a screen full of switches that are being ignored.
         if (SCIPanelAllowsThisApp()) {
             NSInteger on = 0, total = 0;
             for (NSDictionary *section in self.sections) {
@@ -269,8 +252,6 @@
                 only = row; choices++;
             }
             NSString *current = choices == 1 ? SCITTChoiceCurrentTitle(only[kSCIRowOptions], only[kSCIRowPref]) : nil;
-            // Short values only: a long one ("My real country (nothing changed)") took the row's width and squeezed the title into
-            // "Re-gio-n" (seen in the simulator); the page behind the row shows it in full.
             if (current.length && current.length <= 16) {
                 UICellAccessoryLabel *value = [[UICellAccessoryLabel alloc] initWithText:current];
                 value.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
@@ -314,8 +295,6 @@
             cell.contentConfiguration = content;
             cell.accessories = @[];
         } else if (isChoice) {
-            // The current value leads the second line, in the label colour: what is chosen is the first thing anybody
-            // opening this row wants to know. (As a trailing label it squeezed the text beside it into a narrow column.)
             NSString *current = SCITTChoiceCurrentTitle(row[kSCIRowOptions], row[kSCIRowPref]);
             if (current.length) {
                 UIFont *noteFont = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
@@ -336,8 +315,6 @@
         } else if (isLink) {
             cell.accessories = @[[[UICellAccessoryDisclosureIndicator alloc] init]];
         } else {
-            // A new switch each time the cell is configured, so a recycled cell never carries the previous row's
-            // handler (the old screen kept one switch per cell and re-pointed it by tag).
             NSString *pref = row[kSCIRowPref];
             UISwitch *toggle = [[UISwitch alloc] init];
             toggle.onTintColor = SCIAccent();
@@ -358,12 +335,8 @@
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
 
-    // TikTok's own pages hide the navigation bar and the setting can outlive them: opened after a profile, this sheet had no title, no
-    // "Done" and no back chevron (seen in the simulator). It is ours, and it is shown.
     [self.navigationController setNavigationBarHidden:NO animated:NO];
 
-    // Rebuilt on return rather than cached: a switch changed on a section page must be reflected by the count on the
-    // row that opened it.
     self.sections = SCITTSections();
     [self.collection reloadData];
     SCITTCacheRefreshSize();
@@ -458,8 +431,6 @@
 
     if ([kind isEqualToString:kSCIKindLink]) {
         if ([row[kSCIRowDestination] isEqualToString:kSCIDestinationWelcome]) {
-            // Dismissed first: the welcome screen draws into the key window, so leaving this sheet up would put it
-            // behind the settings it was asked for from.
             [self dismissViewControllerAnimated:YES completion:^{ [SCITTWelcome show]; }];
         } else if ([row[kSCIRowDestination] isEqualToString:kSCIDestinationReport]) {
             [self.navigationController pushViewController:[[SCITTReport alloc] init] animated:YES];

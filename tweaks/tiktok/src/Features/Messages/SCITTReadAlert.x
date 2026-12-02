@@ -2,6 +2,8 @@
 //  SCITTReadAlert.x
 //  Albrhi for TikTok
 //
+//  Tells you when somebody has read what you sent.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -13,23 +15,6 @@
 #import "../../SCILog.h"
 #import "../../Localization/SCILocalize.h"
 #import "../../UI/SCITTToast.h"
-
-///
-/// **"Somebody read what you sent."**
-///
-/// TikTok keeps, per conversation, where each other person has read up to (`AWEIMMessageConversation -uidParticipantReadIndexDict`, a dictionary of
-/// user id to read position) and says so when it changes (`-p_notifyParticipantReadIndexDidUpdate`, `v16@0:8`) -- both confirmed in 46.4.0's own
-/// binary. This compares each person's position with the one it held last time and tells you when somebody's moved *forward*.
-///
-/// **The first look at a conversation is a baseline and says nothing.** The same notification fires when a chat is loaded and when old state is
-/// replayed; an alert for each of those would be a banner every time an old chat opened. Only a position that rises after it was first seen counts.
-///
-/// **The dictionary is read from its ivar, not through its getter.** The getter has a dispatch queue beside it (`_uidParticipantReadIndexQueue`);
-/// if this notification is delivered from inside that queue, a getter that synchronises on it would wait for itself. An ivar read waits for
-/// nothing. The comparison itself then runs on the main queue, away from whoever called.
-///
-/// Your own position is left out (`-currentUserID`): reading a chat moves yours, and that is not news.
-///
 
 @interface AWEIMMessageConversation : NSObject
 @end

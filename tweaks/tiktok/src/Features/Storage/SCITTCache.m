@@ -2,41 +2,14 @@
 //  SCITTCache.m
 //  Albrhi for TikTok
 //
+//  Cleans TikTok's cache on request or past a size.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
 #import "SCITTCache.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
-
-///
-/// **What a cache clean should and should not do, written from what NA9 for TikTok does and from where it goes wrong.**
-///
-/// NA9 (closed, unlicensed; its binary was read with REA on 2026-10-29, nothing copied) has a switch "Clear cache at startup" and a button
-/// "Clear cache". The read, in what it actually does:
-///
-///   * The switch's constructor runs when the dylib loads -- before TikTok's own code -- and, when `na9_autoclear_cache` is on, dispatches
-///     `+[TTKHelperTools clearCache:NO]` to a global queue. **On a background thread, concurrently with TikTok starting up.**
-///   * `+cachePaths` is three folders: `Library/Caches`, `Library/Application Support/gurd_cache` and `tmp`.
-///   * `clearCache:` lists each folder and removes every entry in it (`contentsOfDirectoryAtPath:`, `removeItemAtPath:`). With the flag NO
-///     (the launch pass) it skips the folder named `gurd_cache`; with YES (the button) it does not.
-///
-/// Three things this file does differently, each for a reason:
-///
-///   1. **It does not delete in place.** Removing a gigabyte of small files takes seconds, and every file TikTok reaches for in that time is
-///      a race. Each top-level entry is *renamed* into one trash folder inside `tmp` (instant, on the same volume) and the trash is emptied
-///      afterwards, on a utility queue. A rename is also what makes a pass that dies half-way harmless: the next one empties what is left.
-///   2. **It leaves alone what was written after it began.** The launch pass skips an entry modified since the process started; the button
-///      skips one written in the last twenty seconds. Whatever TikTok is writing *now* is not "cache that has been sitting there".
-///   3. **It can wait until the cache is worth cleaning.** A cleaning at every launch also throws away the videos TikTok has just preloaded
-///      for the first swipes, so the first scrolls of every session are slower and use the mobile network again. "Only when over N MB" keeps
-///      what the cache is for and still ends the growth that fills a phone.
-///
-/// `gurd_cache` is not touched at all: what it holds is not known from here, and a folder somebody else owns is not cleaned on a guess.
-/// Its size is in the report so that the next decision is made on a number.
-///
-/// **Not run on a device.**
-///
 
 NSNotificationName const SCITTCacheDidChange = @"AlbrhiTTCacheDidChange";
 
@@ -137,7 +110,6 @@ static void SCITTEmptyTrash(void) {
 }
 
 /// One pass: renames every top-level entry of `Library/Caches` and `tmp` that was not modified after `cutoff` into the trash, then empties it.
-/// Returns the bytes moved. Runs on the cache queue.
 static unsigned long long SCITTSweep(NSDate *cutoff, NSUInteger *outEntries) {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *trash = SCITTTrashPath();

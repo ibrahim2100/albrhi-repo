@@ -2,16 +2,7 @@
 //  SCITTRail.x
 //  Albrhi for TikTok
 //
-//  The download button's place in TikTok's interaction rail (the column of avatar, like, comment, bookmark, share, music disc).
-//
-//  The button is an arranged subview of the rail, in front of the share item, so the stack lays it out and it rides with the column like one of
-//  TikTok's own. Which video a rail shows is asked of the rail (its responder chain reaches the controller that holds the model), never guessed
-//  from "the newest capture".
-//
-//  Two facts about TikTok shape everything below:
-//    * the rail is reused for the next video without being laid out again, so `-layoutSubviews` alone never hears about a swipe; the page that
-//      comes on screen (`AWEFeedCellViewController -viewDidAppear:`) does, and asks the rail to place itself again;
-//    * the column is filled after its first layout, so a button placed on a half-built rail lands in the wrong slot: it waits for the music disc.
+//  The rail: finds the video each rail shows, places the download button and follows it as rails are reused.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
@@ -44,15 +35,30 @@ static NSString *sciRailContents;         // what the rail held when the button 
 
 // MARK: - Which video
 
+/// Whether a view controller class answers `-model`. Asked once per class: a miss is not cached by the runtime, so asking again on every
+/// layout pass of a rail walks the class's whole method-list chain under the runtime lock each time.
+static BOOL SCITTClassAnswersModel(Class cls) {
+    static NSMapTable<Class, NSNumber *> *answers;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ answers = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsOpaquePersonality valueOptions:NSPointerFunctionsStrongMemory]; });
+
+    NSNumber *known = [answers objectForKey:cls];
+    if (known) return known.boolValue;
+    BOOL answers_ = [cls instancesRespondToSelector:NSSelectorFromString(@"model")];
+    [answers setObject:@(answers_) forKey:cls];
+    return answers_;
+}
+
 UIViewController *SCITTOwningController(UIView *view) {
+    static Class awemeClass;
+    if (!awemeClass) awemeClass = NSClassFromString(@"AWEAwemeModel");
     SEL modelSel = NSSelectorFromString(@"model");
-    Class awemeClass = NSClassFromString(@"AWEAwemeModel");
 
     UIResponder *responder = view;
     for (NSInteger step = 0; step < 12 && responder; step++) {
         responder = responder.nextResponder;
         if (![responder isKindOfClass:[UIViewController class]]) continue;
-        if (![responder respondsToSelector:modelSel]) continue;
+        if (!SCITTClassAnswersModel([responder class])) continue;
 
         // `model` is declared AWEAwemeModel on a base class and a subclass may return something else (the direct-message screen does).
         id model = ((id (*)(id, SEL))objc_msgSend)(responder, modelSel);
@@ -74,17 +80,14 @@ SCITTMediaItem *SCITTItemForRail(UIView *rail) {
 
 // MARK: - Following TikTok's own icons
 
-/// Our button sits above the avatar in z-order: the avatar's follow badge and live ring draw outside its box and would paint over it. Done only
-/// when needed; reordering subviews is not free even when nothing moves.
+/// Our button sits above the avatar in z-order: the avatar's follow badge and live ring draw outside its box and would paint over it.
 static void SCITTRaiseRailButton(UIStackView *stack, UIView *button) {
     if (!button || button.superview != stack) return;
     if (stack.subviews.lastObject != button) [stack bringSubviewToFront:button];
     if (button.layer.zPosition < 100) button.layer.zPosition = 100;
 }
 
-/// Ours shows when TikTok's icons show. TikTok hides its rail items one by one (`hidden = YES` on each, in the zoomed state and in "Clear display"),
-/// not the rail, so an item that only followed the rail stayed on screen and sank as the stack collapsed. The truth is read from the neighbours:
-/// visible when at least one other arranged item is, at the opacity it has.
+/// Ours shows when TikTok's icons show.
 void SCITTApplyRailVisibility(UIStackView *stack) {
     UIButton *button = (UIButton *)[stack viewWithTag:kSCIRailButtonTag];
     SCITTDateLabel *flag = (SCITTDateLabel *)[stack viewWithTag:kSCIFlagTag];
@@ -135,10 +138,9 @@ static const void *kDiscKey = &kDiscKey;
 static const void *kRetryKey = &kRetryKey;
 
 /// The slot for the button: in front of the item before the music disc (the share item), or NSNotFound while the disc is not in the rail yet.
-/// The item holding the disc is remembered per rail and confirmed by identity, so the breadth-first search through it runs only when the rail was
-/// rebuilt, not twice at every layout pass.
 static NSUInteger SCITTDesiredRailIndex(UIStackView *stack, UIView *button) {
-    Class musicClass = NSClassFromString(@"AWEPlayInteractionMusicView");
+    static Class musicClass;
+    if (!musicClass) musicClass = NSClassFromString(@"AWEPlayInteractionMusicView");
     if (!musicClass) return NSNotFound;
 
     SCITTWeakView *box = objc_getAssociatedObject(stack, kDiscKey);
@@ -188,8 +190,6 @@ static void SCITTPlaceRailButton(UIStackView *stack) {
     else SCITTAskRailAgain(stack);
 
     if (existing) {
-        // Follow the video: the rail is reused without a layout, so the item, and the date drawn for it, are rebound when the video changed.
-        // A nil item hides the button (nothing to save).
         objc_setAssociatedObject(existing, kSCIItemKey, item, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         NSString *datedFor = objc_getAssociatedObject(existing, kSCIDatedItemKey);
         NSString *itemIdentifier = item.itemID ?: @"";
@@ -214,8 +214,6 @@ static void SCITTPlaceRailButton(UIStackView *stack) {
 
     if (!item) return;
 
-    // Not until the column is complete: placed on a half-built rail the button dropped and came back on every swipe. It is complete when the music
-    // disc is in it; a rail with six or more items and no disc is a build that draws none, and is let through.
     if (SCITTDesiredRailIndex(stack, nil) == NSNotFound && stack.arrangedSubviews.count < 6) {
         sciRailWaiting++;
         return;
@@ -300,8 +298,7 @@ static void SCITTPlaceRailButton(UIStackView *stack) {
 %end
 %end
 
-/// Asks the rail inside a page to place itself again. The page's controller is the one that hears a swipe (`-viewDidAppear:` fires once per video
-/// shown); the rail, being reused, does not.
+/// Asks the rail inside a page to place itself again.
 static void SCITTRefreshRailsIn(UIViewController *controller, BOOL again) {
     UIView *root = controller.viewIfLoaded;
     if (!root || !sciRailOwnerClass) return;
@@ -324,9 +321,6 @@ static void SCITTRefreshRailsIn(UIViewController *controller, BOOL again) {
 - (void)setModel:(id)model {
     %orig;
 
-    // Every page rebinds to a new video when its cell is reused, visible or not, and each page has its own rail and author row: so each updates its
-    // own. Three visits (at once, and after TikTok has written the account name and caption), the later ones redrawing the date even if the first
-    // believed it had.
     __weak UIViewController *controller = (UIViewController *)self;
     int visit = 0;
     for (NSNumber *delay in @[@0, @0.35, @1.0]) {

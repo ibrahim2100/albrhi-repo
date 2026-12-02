@@ -2,6 +2,8 @@
 //  SCITTAppLock.m
 //  Albrhi for TikTok
 //
+//  Asks for Face ID or the passcode when TikTok comes back to the screen.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -11,19 +13,6 @@
 #import "../../Prefs.h"
 #import "../../SCILog.h"
 #import "../../Localization/SCILocalize.h"
-
-///
-/// **A question asked when TikTok comes back to the screen.** Face ID, Touch ID or the passcode.
-///
-/// No TikTok class is involved: the app leaving and returning is announced by the system, so a build of TikTok that
-/// renames everything still has the lock. The cover is raised while the app is resigning -- the app switcher's card is
-/// photographed then, so a cover added afterwards would show in the app and not in the card.
-///
-/// Passcode is accepted, not only biometry: a phone whose owner has Face ID switched off must not be locked out of an
-/// app on their own device by this. A device that can evaluate neither is let through, and the report says so. A
-/// refusal keeps the cover and nothing else: closing TikTok because a check failed would be deciding something
-/// nobody asked for.
-///
 
 static BOOL sciUnlocked = NO, sciAsking = NO, sciInstalled = NO;
 static NSUInteger sciAsked = 0, sciPassed = 0, sciRefused = 0, sciLetThrough = 0;

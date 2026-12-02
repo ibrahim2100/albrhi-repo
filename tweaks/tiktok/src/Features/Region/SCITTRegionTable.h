@@ -9,8 +9,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// The countries a person may tell TikTok they are in. Each entry: `code` (ISO 3166 alpha-2, upper case), `en`, `ar`, `mcc`, `mnc`
-/// (a real operator of that country, because TikTok reads the pair as a carrier and a made-up one is a tell).
+/// The countries a person may tell TikTok they are in.
 NSArray<NSDictionary<NSString *, NSString *> *> *SCITTRegionTable(void);
 
 /// The entry for `code` (any case), or nil.

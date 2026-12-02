@@ -2,12 +2,7 @@
 //  SCITTSectionDownload.m
 //  Albrhi for TikTok
 //
-//  The download button, quality and where a file goes.
-//
-//  **One section, one file, registered by itself.** It was a block inside a 220-line array
-//  literal in SCITTStatus.m; adding a row meant editing the middle of that list and deleting
-//  a feature meant counting braces. Nothing outside this file knows the section exists --
-//  see SCITTSectionRegistry.h for why that is the point.
+//  Settings: the download button and saving.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
@@ -103,13 +98,6 @@ static NSArray<NSDictionary *> *SCITTButtonStyleOptions(void) {
                     kSCIRowNote: SCILocalized(@"row_external_hd_note"),
                     kSCIRowIcon: @"antenna.radiowaves.left.and.right",
                     kSCIRowColor: [UIColor systemOrangeColor],
-                    // **The one row on this screen whose note is drawn in a warning colour, and it
-                    // is not decoration.** Turning it on tells a service outside TikTok which video
-                    // is being watched -- the exact thing the three privacy switches below exist to
-                    // stop. A cost paid by the person using this is a cost they have to be able to
-                    // see before they pay it, and a grey note under a switch does not read as a
-                    // cost. Nothing else here earns this treatment; if a second row ever does, that
-                    // is a reason to re-read what it does, not to reuse the styling.
                     kSCIRowWarns: @YES,
                 },
             ],

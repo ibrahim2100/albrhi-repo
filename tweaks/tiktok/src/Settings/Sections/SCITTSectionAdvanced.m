@@ -2,12 +2,7 @@
 //  SCITTSectionAdvanced.m
 //  Albrhi for TikTok
 //
-//  Diagnostics, and the numbers behind them.
-//
-//  **One section, one file, registered by itself.** It was a block inside a 220-line array
-//  literal in SCITTStatus.m; adding a row meant editing the middle of that list and deleting
-//  a feature meant counting braces. Nothing outside this file knows the section exists --
-//  see SCITTSectionRegistry.h for why that is the point.
+//  Settings: advanced switches.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
@@ -43,9 +38,6 @@
                     kSCIRowColor: [UIColor systemGrayColor],
                 },
                 @{
-                    // The welcome screen is shown once ever, which makes it easy to lose. This is
-                    // the way back to it -- and the only reason it is under Advanced rather than at
-                    // the top is that somebody who wants it has already seen it once.
                     kSCIRowKind: kSCIKindLink,
                     kSCIRowDestination: kSCIDestinationWelcome,
                     kSCIRowTitle: SCILocalized(@"row_welcome"),

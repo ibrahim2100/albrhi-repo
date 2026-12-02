@@ -2,6 +2,8 @@
 //  SCITTToast.m
 //  Albrhi for TikTok
 //
+//  The banner shown while a download runs.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -21,9 +23,7 @@ static BOOL sciCancellable = NO;   // whether the banner on screen is showing it
 static const CGFloat kSCITTCancelDiameter = 30;
 static const CGFloat kSCITTCancelSlop = 8;
 
-/// **The banner takes a touch in one place only.** Everything else on it answers "not me" so the feed's scroll and taps go through to
-/// where they were aimed; the cancel button answers inside its circle plus a thumb's worth of slop, because a 30-point target is
-/// precise to hit and a download started by mistake is a moment to be forgiving about.
+/// The banner takes a touch in one place only.
 @interface SCITTBannerView : UIVisualEffectView
 @end
 
@@ -37,11 +37,7 @@ static const CGFloat kSCITTCancelSlop = 8;
 
 @implementation SCITTToast
 
-///
 /// The window to hang it on.
-///
-/// Taken from the foreground scene rather than from `-keyWindow`, which is deprecated and, in an
-/// app with more than one window, answers whichever one asked last.
 + (UIWindow *)window {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (scene.activationState != UISceneActivationStateForegroundActive) continue;
@@ -56,9 +52,6 @@ static const CGFloat kSCITTCancelSlop = 8;
 }
 
 + (void)build:(UIWindow *)window {
-    // Dark blur rather than a flat colour: the thing behind it is an arbitrary video frame, and
-    // a material keeps the text legible over a white one without painting a black slab over the
-    // picture.
     UIBlurEffect *effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterialDark];
     sciBanner = [[SCITTBannerView alloc] initWithEffect:effect];
 
@@ -67,9 +60,6 @@ static const CGFloat kSCITTCancelSlop = 8;
     sciBanner.clipsToBounds = YES;
     sciBanner.alpha = 0;
 
-    // **The whole point.** Nothing on the banner takes a touch except the cancel button, and the
-    // banner's hit test makes sure of that (see SCITTBannerView), so the feed keeps scrolling under
-    // it while a download runs.
     sciBanner.userInteractionEnabled = YES;
 
     UIView *content = sciBanner.contentView;
@@ -87,8 +77,6 @@ static const CGFloat kSCITTCancelSlop = 8;
     sciLabel.adjustsFontSizeToFitWidth = YES;
     sciLabel.minimumScaleFactor = 0.8;
 
-    // Follows the phone's own language direction rather than assuming a side, since every string
-    // in this tweak exists in Arabic and English.
     sciLabel.textAlignment = NSTextAlignmentNatural;
     [content addSubview:sciLabel];
 
@@ -104,8 +92,6 @@ static const CGFloat kSCITTCancelSlop = 8;
     sciFill.userInteractionEnabled = NO;
     [sciTrack addSubview:sciFill];
 
-    // The cancel button: a small glass disc with an x, the same material as the banner one step lighter, so it reads as part of it and
-    // as the one thing on it that answers a finger.
     sciCancel = [UIButton buttonWithType:UIButtonTypeCustom];
     sciCancel.frame = CGRectMake(0, 0, kSCITTCancelDiameter, kSCITTCancelDiameter);
     sciCancel.backgroundColor = [UIColor colorWithWhite:1 alpha:0.18];
@@ -129,8 +115,6 @@ static const CGFloat kSCITTCancelSlop = 8;
     CGFloat width = MIN(320, window.bounds.size.width - 32);
     CGFloat height = 44;
 
-    // Under the safe area at the top, which is where a notification belongs and where it covers
-    // none of the video's subject.
     CGFloat top = window.safeAreaInsets.top + 8;
 
     sciBanner.frame = CGRectMake((window.bounds.size.width - width) / 2, top, width, height);
@@ -184,8 +168,6 @@ static const CGFloat kSCITTCancelSlop = 8;
         CGFloat full = sciTrack.bounds.size.width;
 
         if (progress < 0) {
-            // Nothing measurable yet — a quarter-width bar sliding across says "working" without
-            // claiming a fraction it does not have. A bar frozen at 0% reads as stuck.
             sciFill.frame = CGRectMake(0, 0, full * 0.25, 3);
 
             [UIView animateWithDuration:0.9
@@ -255,8 +237,6 @@ static const CGFloat kSCITTCancelSlop = 8;
     [self present:text symbol:@"xmark.circle.fill" progress:0 cancellable:NO];
 
     dispatch_async(dispatch_get_main_queue(), ^{
-        // Neutral: the person asked for this, so it is neither the green of a save nor the orange of a failure, and there is no bar to
-        // fill because nothing is left running.
         sciIcon.tintColor = [UIColor colorWithWhite:1 alpha:0.7];
         sciTrack.hidden = YES;
         if (sciBanner) {

@@ -12,6 +12,5 @@ void SCITTInstallSettingsEntry(void);
 
 NSString *SCITTSettingsEntryReport(void);
 
-/// YES once the row hook is attached. The two-finger hold opens the settings regardless of its switch while this is NO,
-/// so a build where the row cannot be installed still has a way in.
+/// YES once the row hook is attached.
 BOOL SCITTSettingsEntryInstalled(void);

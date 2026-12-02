@@ -1,3 +1,12 @@
+//
+//  SCITTSheet.m
+//  Albrhi for TikTok
+//
+//  A sheet drawn in the key window, so a question looks like part of TikTok.
+//
+//  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
+//
+
 #import "SCITTSheet.h"
 #import "../Tweak.h"
 
@@ -18,15 +27,10 @@
 @end
 
 
-/// The one sheet on screen, if any. A second question asked while the first is still up would stack
-/// two dimmed backdrops and leave the darker one behind when the top one closed.
+/// The one sheet on screen, if any.
 static UIView *sciSheetOverlay = nil;
 
 /// The handlers, kept alive for as long as the buttons that call them exist.
-///
-/// A `UIButton` target-action carries no block, and this file has no view controller to hang
-/// properties on -- so the actions are held here, keyed by the tag on the button that runs them, and
-/// dropped the moment the sheet goes away.
 static NSMutableDictionary<NSNumber *, SCITTSheetAction *> *sciSheetActions = nil;
 
 @implementation SCITTSheet
@@ -70,9 +74,6 @@ static NSMutableDictionary<NSNumber *, SCITTSheetAction *> *sciSheetActions = ni
     SCITTSheetAction *action = sciSheetActions[@(button.tag)];
     void (^handler)(void) = action.handler;
 
-    // Dismissed first, then run: a handler that presents anything of its own -- and the photo
-    // question's own answer leads straight to a second sheet -- would otherwise be putting it up
-    // behind a backdrop that is about to be torn down.
     [self dismiss];
     if (handler) handler();
 }
@@ -98,8 +99,6 @@ static NSMutableDictionary<NSNumber *, SCITTSheetAction *> *sciSheetActions = ni
                                                            weight:UIImageSymbolWeightSemibold]];
         [button setImage:glyph forState:UIControlStateNormal];
         button.tintColor = [UIColor whiteColor];
-        // A little air between glyph and text, and the same on the other side so the pair stays
-        // centred rather than drifting by the width of the gap.
         button.imageEdgeInsets = UIEdgeInsetsMake(0, -5, 0, 5);
     }
 
@@ -225,9 +224,6 @@ static NSMutableDictionary<NSNumber *, SCITTSheetAction *> *sciSheetActions = ni
 
         [card.centerXAnchor constraintEqualToAnchor:overlay.centerXAnchor],
         [card.centerYAnchor constraintEqualToAnchor:overlay.centerYAnchor],
-        // Wide enough to read, never wider than the phone: a card pinned to both margins on a
-        // small screen and centred on a large one, which is one constraint pair rather than two
-        // layouts.
         [card.widthAnchor constraintLessThanOrEqualToConstant:340],
         [card.leadingAnchor constraintGreaterThanOrEqualToAnchor:overlay.leadingAnchor constant:24],
         [card.trailingAnchor constraintLessThanOrEqualToAnchor:overlay.trailingAnchor constant:-24],

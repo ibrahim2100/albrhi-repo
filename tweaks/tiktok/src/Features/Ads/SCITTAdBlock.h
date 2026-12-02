@@ -7,6 +7,5 @@
 
 #import <Foundation/Foundation.h>
 
-/// Hooks AWEAwemeModel so a feed item the server itself marked as an ad never becomes an
-/// object at all. Safe to call unconditionally.
+/// Hooks AWEAwemeModel so a feed item the server itself marked as an ad never becomes an object at all.
 void SCITTInstallAdBlock(void);

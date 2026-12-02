@@ -2,12 +2,7 @@
 //  SCITTSectionWatching.m
 //  Albrhi for TikTok
 //
-//  What the feed does while it is being watched.
-//
-//  **One section, one file, registered by itself.** It was a block inside a 220-line array
-//  literal in SCITTStatus.m; adding a row meant editing the middle of that list and deleting
-//  a feature meant counting braces. Nothing outside this file knows the section exists --
-//  see SCITTSectionRegistry.h for why that is the point.
+//  Settings: watching limits.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //

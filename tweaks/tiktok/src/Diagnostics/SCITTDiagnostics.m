@@ -1,3 +1,12 @@
+//
+//  SCITTDiagnostics.m
+//  Albrhi for TikTok
+//
+//  Launch-time counters and the hook-install records the Status screen reads.
+//
+//  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
+//
+
 #import "SCITTDiagnostics.h"
 #import "../Tweak.h"
 #import "../Localization/SCILocalize.h"
@@ -18,10 +27,7 @@ static NSUInteger sciModelsDropped = 0;
             (unsigned long)sciModelsDropped, (unsigned long)sciModelsSeen];
 }
 
-/// Which hooks have answered at least once, in the order they first did. A set rather
-/// than a running tally: TikTok's own checks run continuously in the background, and a
-/// number that climbs into the thousands says nothing a single "yes, this ran" does not
-/// already say better.
+/// Which hooks have answered at least once, in the order they first did.
 static NSMutableOrderedSet<NSString *> *sciBypassAnswered = nil;
 
 + (void)recordBypassAnswer:(NSString *)which {

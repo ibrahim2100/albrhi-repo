@@ -2,6 +2,8 @@
 //  SCITTAudioSave.m
 //  Albrhi for TikTok
 //
+//  Saves a video's sound, or the post's own sound, as an audio file.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -13,17 +15,6 @@
 #import "../../SCILog.h"
 #import "shared/src/SCIFileName.h"
 #import "../../UI/SCITTToast.h"
-
-///
-/// **Saving sound, not sending it.** 0.29.0 built "use a video's sound as a voice message" (a swap at `AVAudioRecorder -stop`), which is not what was asked
-/// for; this is. Two rows in the menu the download button opens when held:
-///
-///   * **the video as audio** -- the video's own track (voice and music as TikTok mixed them) taken out as an `.m4a`, the whole length;
-///   * **the post's sound on its own** -- `AWEAwemeModel.music.playURL`, the music or recording the post uses, as the file TikTok serves it.
-///
-/// **Neither goes to Photos, which does not take audio**: the file is handed to the share sheet, so it can go to Files, AirDrop, Voice Memos' share targets or any
-/// app. Not run on a device -- the simulator copy is used to look at the menu and the sheet -- and the report counts each step.
-///
 
 /// The controller to present from: declared here as a category because it is a class method of the downloader that its header does not list.
 @interface SCITTDownload (SCITTAudioPresenting)
@@ -42,9 +33,7 @@ static void SCITTAudioFail(NSString *key, NSString *detail) {
     [SCITTToast finishWithText:SCILocalized(key) ok:NO];
 }
 
-/// The controller to present from. `+[SCITTDownload topViewController]` answers through the banner's host view, which is nil whenever no banner is
-/// on screen (found by running it: the sheet had "nowhere to present"), so this asks the scenes' windows itself: the key window's root, else the
-/// first window that has one, followed up through whatever is presented.
+/// The controller to present from.
 static UIViewController *SCITTAudioPresenter(void) {
     UIViewController *controller = nil;
     for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
@@ -81,8 +70,7 @@ static void SCITTAudioShare(NSURL *file, NSString *label) {
     SCILogV(@"[Audio] share sheet opened: %@ (%@)", label, file.lastPathComponent);
 }
 
-/// A file name a person can recognise in Files: `@account - the start of the caption - id.m4a` (SCIFileName, host-tested), and when the post says
-/// nothing about itself, "TikTok audio <id>" as before.
+/// A file name a person can recognise in Files: `@account - the start of the caption - id.m4a` (SCIFileName, host-tested).
 static NSURL *SCITTAudioTarget(NSString *account, NSString *caption, NSString *itemID, NSString *kind, NSString *extension) {
     NSString *id8 = itemID.length ? itemID : [[NSUUID UUID].UUIDString substringToIndex:8];
     NSString *name = SCIFileNameBuild(account, caption, id8, extension, [NSString stringWithFormat:@"TikTok %@", kind]);

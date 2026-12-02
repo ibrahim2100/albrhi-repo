@@ -1,12 +1,13 @@
-#import "SCILocalize.h"
+//
+//  SCILocalize.m
+//  Albrhi for TikTok
+//
+//  Every user-facing string, in English and Arabic.
+//
+//  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
+//
 
-///
-/// Every user-facing string, in both languages.
-///
-/// The two tables must hold the same keys; tools/check.py fails the build if they drift, if
-/// a key is used but never defined, or if a stray quote inside a value leaves Objective-C
-/// reading prose as code.
-///
+#import "SCILocalize.h"
 
 static NSDictionary *_enTable = nil;
 static NSDictionary *_arTable = nil;
@@ -74,8 +75,6 @@ static void SCIBuildTables(void) {
 
         @"section_privacy": @"Privacy",
 
-        // The settings screen's own sections, named by what a person came here to change
-        // rather than by which part of the code owns them.
         @"recalled_badge": @"🗑 taken back · ",
         @"section_extras": @"Extras",
         @"row_accounts": @"More logged-in accounts",

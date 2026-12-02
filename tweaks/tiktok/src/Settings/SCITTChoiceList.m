@@ -2,6 +2,8 @@
 //  SCITTChoiceList.m
 //  Albrhi for TikTok
 //
+//  The list a choice row opens.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 

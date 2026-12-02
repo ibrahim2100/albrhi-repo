@@ -11,5 +11,4 @@
 #import <Foundation/Foundation.h>
 
 /// Hooks every confirmed report-to-server point, each guarded by its own class check.
-/// Safe to call unconditionally.
 void SCITTInstallPrivacy(void);

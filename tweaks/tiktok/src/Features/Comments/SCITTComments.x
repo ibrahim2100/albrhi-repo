@@ -2,6 +2,8 @@
 //  SCITTComments.x
 //  Albrhi for TikTok
 //
+//  Comment search and translation, copying without the author's name, saving a sticker.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -14,26 +16,6 @@
 #import "../Download/SCITTDownload.h"
 #import "../../UI/SCITTToast.h"
 #import "shared/src/SCIKVC.h"
-
-///
-/// **Search and translate the comments with TikTok's own code, not a copy of it.**
-///
-/// The comment panel of TikTok 47.4.0 already contains both. Search: `TTKCommentSearchEntranceComponent` (with
-/// `TTKCommentSearchEntranceButton` and the result views `TTKSearchComment…`), shown when `+[TTKABTest searchCommentIconEnabled]` answers
-/// yes -- a server-side experiment flag, read by `-[TTKPlayInteractionCommentManager presenterDidBuildCommentVC:]` when the panel is built.
-/// Translate: `AWECommentsTranslationController` (batch translation, inline translation, the "show original" label) draws its translate-all
-/// button when `-isTranslationButtonDisplayEnabled` is yes.
-///
-/// Both are the **decision**, so the app builds nothing it was not going to build and the person gets TikTok's own interface, in the right
-/// place, in the right language and mirrored on an Arabic phone. The alternative -- a search box and a translator of our own over the loaded
-/// comment list -- is a second implementation of something the app does, and was not written for that reason.
-///
-/// **What this cannot promise, and does not pretend to.** A flag forced here changes the client's question only. If TikTok's server does
-/// not serve comment search or translation for the account, the icon can appear and then show nothing, and no tweak can change that. The
-/// Status screen counts how many times each question was asked and how many answers this changed (a question that is never asked is a
-/// gate on a path nothing takes; an answer that was already yes is a switch that did nothing). **Not run on a device**, and not runnable
-/// in the simulator: a signed-out TikTok has no comment panel features to ask for.
-///
 
 @interface TTKABTest : NSObject
 @end
@@ -58,20 +40,13 @@ static NSString *sciCopyLastKept = nil;
 
 // MARK: - The comment under the finger
 
-///
-/// **The comment a long-press row acts on is `context.selectedComment`**, on the handler the row belongs to (`TTKCommentListRowActionItemHandler
-/// -context`, `TTKCommentListRowActionContext -selectedComment`; `-comment` is the same object for a top-level comment and the *reply* is
-/// `selectedComment` when a reply was pressed). Read through the safe accessors: these are the app's own models and a half-built one must
-/// answer nil, not trap.
-///
+/// The comment a long-press row acts on is `context.selectedComment`, on the handler the row belongs to (`TTKCommentListRowActionItemHandler -context`.
 static id SCITTCommentOf(id handler) {
     id context = SCISafeValueForKey(handler, @"context");
     return SCISafeValueForKey(context, @"selectedComment") ?: SCISafeValueForKey(context, @"comment");
 }
 
-/// The comment being copied right now, set for exactly the length of the Copy row's own action. The Copy handler calls
-/// `+[TTKCommentCopyOperation copyContent:tokenText:identifier:]` synchronously from `-handleAction` (seen in the disassembly and in the call
-/// trace), so a plain static is a correct scope, not a hope.
+/// The comment being copied right now, set for exactly the length of the Copy row's own action.
 static __weak id sciCopyingComment = nil;
 
 // MARK: - Copy a comment without the name in front
@@ -165,25 +140,7 @@ static NSString *SCITTCopyWithoutName(NSString *copied, id comment, BOOL *outByT
 
 // MARK: - Save a comment's sticker
 
-///
-/// **TikTok's long-press panel already has a row for a comment's picture, and it is the right place for ours.** The panel is a list of row
-/// handlers (`TTKCommentListRowAction…Handler`, one class each: Report, Translate, Copy, and the Swift `…SavePhotoHandler`,
-/// `…SaveStickerHandler`, `…PhotoToStickerHandler`); each answers three gates (`isBasicRequirementEnabled`, `isInteractionEnabled`,
-/// `isManagementEnabled`) and the panel then draws a cell from the handler's own `longPressTitle` and `longPressIconImage` and calls
-/// `didSelectedCell` on a tap (measured with a call trace on 47.1.0). **The `TUXActionSheetAction` a handler also builds
-/// (`makeActionItem`, through `TTKCommentListRowActionItemFactory`) is the older action-sheet style, which this panel does not draw:** the
-/// first version of this hooked that and the row appeared with TikTok's title and a tap that reached nothing of ours.
-///
-/// **What TikTok offers for a sticker is "Save sticker", which adds it to the account's sticker favourites and saves nothing to Photos.** "Save
-/// photo" is for a comment that carries a *photo* (`imageList`) and only when its author allows it (`allowDownloadPhoto`). A sticker is a
-/// library item (a model `hasSticker`, `stickerData`), not somebody's own picture, so the Save-photo handler is answered YES for a sticker
-/// comment and its title, icon and action are replaced for that comment alone. Nothing is bypassed: a *photo* comment is not touched, and
-/// its author's choice still decides.
-///
-/// The links are the sticker's own (`stickerData.animatedUrl` and `.staticUrl`, each in three sizes, each an `AWEURLModel` with an
-/// `originURLList`), handed to the same saver as a photo post -- which measures them, takes the largest that decodes, and keeps an animated
-/// WebP moving as a GIF.
-///
+/// TikTok's long-press panel already has a row for a comment's picture, and it is the right place for ours.
 static BOOL SCITTIsStickerComment(id comment) {
     if (!comment) return NO;
     return SCISafeBoolForKey(comment, @"hasSticker")
@@ -197,8 +154,6 @@ static NSArray<NSURL *> *SCITTStickerLinks(id comment) {
 
     NSMutableArray<NSURL *> *links = [NSMutableArray array];
     NSMutableSet<NSString *> *seen = [NSMutableSet set];
-    // Largest size first, the animated one before the still of the same size; the saver measures them anyway and this is only the order it
-    // meets ties in.
     for (NSString *size in @[@"highResolutionURL", @"midResolutionURL", @"lowResolutionURL"]) {
         for (NSString *kind in @[@"animatedUrl", @"staticUrl"]) {
             id model = SCISafeValueForKey(SCISafeValueForKey(data, kind), size);
@@ -216,9 +171,7 @@ static NSArray<NSURL *> *SCITTStickerLinks(id comment) {
     return links;
 }
 
-/// The row's icon: the system's "save" arrow, in the colour of the other rows' icons (black on the light panel, white on the dark one), **not a
-/// template image** -- a template takes the app's tint, which is blue here, and every neighbouring icon is plain. Built once, with a dark variant
-/// registered on it so the right one is drawn whichever way the phone is set.
+/// The row's icon: the system's "save" arrow, in the colour of the other rows' icons (black on the light panel, white on the dark one).
 static UIImage *SCITTStickerRowIcon(void) {
     static UIImage *icon = nil;
     static dispatch_once_t once;

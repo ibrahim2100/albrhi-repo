@@ -2,12 +2,7 @@
 //  SCITTSectionExtras.m
 //  Albrhi for TikTok
 //
-//  Things that belong to no other section.
-//
-//  **One section, one file, registered by itself.** It was a block inside a 220-line array
-//  literal in SCITTStatus.m; adding a row meant editing the middle of that list and deleting
-//  a feature meant counting braces. Nothing outside this file knows the section exists --
-//  see SCITTSectionRegistry.h for why that is the point.
+//  Settings: smaller features.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
@@ -30,9 +25,6 @@
 + (void)load {
     SCITTRegisterSection(40, ^NSDictionary *{
         return @{
-            // **Three features that share nothing but where they were found.** Each was confirmed
-            // against the real 46.4.0 binary before a hook was written, and each installs on its
-            // own -- a build missing one class must not cost the other two.
             kSCISectionIcon: @"sparkles",
             kSCISectionColor: [UIColor systemPurpleColor],
             kSCISectionTitle: SCILocalized(@"section_extras"),

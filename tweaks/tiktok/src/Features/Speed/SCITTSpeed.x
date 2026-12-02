@@ -2,6 +2,8 @@
 //  SCITTSpeed.x
 //  Albrhi for TikTok
 //
+//  Plays every video at the speed the person chose.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -10,20 +12,6 @@
 #import "SCITTSpeed.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
-
-///
-/// **A video plays at the speed the person chose, unless TikTok asked for another on purpose.**
-///
-/// `TTKMediaSpeedControlService` is the one object that holds a video's rate. Three of its calls carry a rate in:
-/// `-setPlaybackRate:`, `-changeToSpeed:` and `-changeSpeed:logExtraDict:`. When any of them is handed 1.0 -- TikTok
-/// asking for normal -- the chosen rate goes in instead; every other rate passes untouched, so TikTok's own
-/// hold-to-speed-up still works and still lets go back to the chosen speed. Mapping is idempotent (a chosen rate is
-/// never 1.0), which is why answering all three cannot compound.
-///
-/// Confirmed on 46.4.0 with tools/objc-classes.py: `v24@0:8d16`, `v24@0:8d16`, `v32@0:8d16@24`. **Not confirmed on a
-/// device**: which of the three actually moves the player is not read from the binary, so the report says how often each
-/// one was asked.
-///
 
 static NSUInteger sciSpeedSet = 0, sciSpeedTo = 0, sciSpeedChange = 0;
 static NSString *sciSpeedState = nil;

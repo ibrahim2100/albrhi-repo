@@ -1,21 +1,22 @@
+//
+//  SCITTStillVideo.m
+//  Albrhi for TikTok
+//
+//  A picture and a sound written as one video.
+//
+//  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
+//
+
 #import "SCITTStillVideo.h"
 #import "../../SCILog.h"
 #import <AVFoundation/AVFoundation.h>
 
 /// 15 frames a second for a picture that never moves.
-///
-/// Nothing in the frame changes, so every frame after the first is the same pixel buffer -- but a
-/// video track still needs frames spread across its duration or players show a black screen after
-/// the first instant. Fifteen is enough for that and keeps a 60-second export at 900 appends of an
-/// already-rendered buffer, which costs nothing measurable.
 static const int32_t kSCIStillFPS = 15;
 
 @implementation SCITTStillVideo
 
 /// The image drawn into a pixel buffer once, at even dimensions.
-///
-/// H.264 requires even width and height, and a photo whose size is odd by one pixel fails the
-/// encoder rather than being rounded for you.
 static CVPixelBufferRef SCITTPixelBufferForImage(UIImage *image, CGSize size) {
     NSDictionary *attributes = @{
         (id)kCVPixelBufferCGImageCompatibilityKey: @YES,
@@ -37,19 +38,8 @@ static CVPixelBufferRef SCITTPixelBufferForImage(UIImage *image, CGSize size) {
                                                  (size_t)size.width, (size_t)size.height,
                                                  8, CVPixelBufferGetBytesPerRow(buffer),
                                                  space,
-                                                 // Cast written out, because the parameter is a
-                                                 // `CGBitmapInfo` and the constant is a
-                                                 // `CGImageAlphaInfo` -- two enums that share a bit
-                                                 // field by design. **CI's clang rejects the implicit
-                                                 // conversion under `-Wimplicit-enum-enum-cast` and
-                                                 // the local one does not**, which is the first time
-                                                 // this project has hit a warning that exists on one
-                                                 // toolchain and not the other: a clean local build
-                                                 // is not proof of a clean CI build.
                                                  (CGBitmapInfo)kCGImageAlphaNoneSkipFirst);
     if (context) {
-        // Filled black first: a picture with transparency or one that does not fill an even-sized
-        // canvas would otherwise carry whatever was in the buffer's memory.
         CGContextSetFillColorWithColor(context, [UIColor blackColor].CGColor);
         CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
         CGContextDrawImage(context, CGRectMake(0, 0, size.width, size.height), image.CGImage);
@@ -112,8 +102,6 @@ static NSURL *SCITTWriteSilentVideo(UIImage *image, NSTimeInterval seconds, NSSt
 
     int32_t frames = (int32_t)ceil(seconds * kSCIStillFPS);
     for (int32_t frame = 0; frame < frames; frame++) {
-        // Waiting rather than dropping: `-appendPixelBuffer:` refuses while the input is not ready
-        // and a dropped frame here is a gap in the middle of the clip.
         int spins = 0;
         while (!input.isReadyForMoreMediaData && spins++ < 2000) {
             [NSThread sleepForTimeInterval:0.005];
@@ -179,10 +167,6 @@ static NSURL *SCITTWriteSilentVideo(UIImage *image, NSTimeInterval seconds, NSSt
             return;
         }
 
-        // **Audio is optional here, deliberately.** A post whose sound could not be resolved or
-        // downloaded still produces a saveable clip of the picture; refusing the whole export
-        // because the music is missing would be the "correct principle in the wrong place" mistake
-        // this project has already made once, when a button was hidden because a lookup failed.
         AVAssetTrack *audioTrack = nil;
         if (audioURL) {
             AVURLAsset *audio = [AVURLAsset URLAssetWithURL:audioURL options:nil];
@@ -193,8 +177,6 @@ static NSURL *SCITTWriteSilentVideo(UIImage *image, NSTimeInterval seconds, NSSt
                     [composition addMutableTrackWithMediaType:AVMediaTypeAudio
                                              preferredTrackID:kCMPersistentTrackID_Invalid];
 
-                // Trimmed to whichever is shorter: asking for ten seconds of a seven-second sound
-                // is not an error, it is seven seconds of sound.
                 CMTime take = CMTimeMinimum(length, audioTrack.timeRange.duration);
                 [audioSlot insertTimeRange:CMTimeRangeMake(kCMTimeZero, take)
                                    ofTrack:audioTrack

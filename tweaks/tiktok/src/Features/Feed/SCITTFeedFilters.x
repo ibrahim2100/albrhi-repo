@@ -2,6 +2,8 @@
 //  SCITTFeedFilters.x
 //  Albrhi for TikTok
 //
+//  Four decisions TikTok takes about what to show, answered where it takes them.
+//
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
 
@@ -13,17 +15,6 @@
 #import "../../SCILog.h"
 #import "../../Localization/SCILocalize.h"
 #import "../../UI/SCITTToast.h"
-
-///
-/// **Four decisions TikTok takes about what to show, answered where it takes them.**
-///
-/// The idea of each came from a published feature list (ASJTok, unlicensed, read for its list of features only -- it has no source in its
-/// repository); every class and selector below was then read out of 46.4.0's own `MusicallyCore` with tools/objc-classes.py before a line was
-/// written, and each group installs only where the build declares the selector with the encoding it was written against.
-///
-/// Nothing here is a view hidden after the fact: a suggestion is refused at the decision that inserts it, a LIVE item at the model's
-/// construction, a label at the flag that decides it, a length at the getter the input asks.
-///
 
 static NSUInteger sciSuggestedRefused = 0, sciLongCommentLifted = 0, sciCommentsOpened = 0;
 static NSUInteger sciModelsLive = 0, sciModelsSuggested = 0, sciLiveSurfaces = 0;
@@ -99,8 +90,6 @@ static BOOL SCITTHasInstance(Class cls, const char *selector, const char *encodi
     unsigned long long limit = %orig;
     if (!SCIPrefEnabled(SCIPrefLongComments)) return limit;
 
-    // Only a limit of comment size is lifted: a field limited to a handful of characters (a name, a tag) is not a comment box, and the server
-    // would refuse a long one.
     if (limit >= 100 && limit < 500) {
         sciLongCommentLifted++;
         return 500;
@@ -168,11 +157,7 @@ static BOOL SCITTHasInstance(Class cls, const char *selector, const char *encodi
 
 %group SCITTLiveSurfacesGroup
 
-/// **The LIVE the eye sees is not the LIVE item in the list.** Dropping a LIVE `AWEAwemeModel` where it is built
-/// (above) removes the video that is a live room, and leaves the other places TikTok puts LIVE: the badge in the
-/// feed's top bar (`AWEFeedContainerViewController`'s `MTLiveEntranceView`, with a left and a right placement) and the
-/// "someone you follow is live" bubble (`AWETopLiveBubbleManager`). Both are decided by a BOOL the app already asks
-/// before it draws anything, so answering NO is the app's own "not now" path rather than a view hidden after.
+/// The LIVE the eye sees is not the LIVE item in the list.
 %hook AWEFeedContainerViewController
 
 - (BOOL)_shouldShowMTLiveEntranceView {

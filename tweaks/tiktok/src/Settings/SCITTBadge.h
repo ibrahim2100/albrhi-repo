@@ -7,15 +7,7 @@
 
 #import <UIKit/UIKit.h>
 
-///
 /// The small rounded colour badge Settings.app draws beside its own rows.
-///
-/// It lived as a `static` inside the settings screen until the diagnostics moved onto a screen
-/// of their own, at which point one of the two would have had to draw its icons a second way --
-/// and two badge drawers is how two screens in one tweak stop looking like one tweak. Declared
-/// `static inline` in a header rather than compiled once, because that is what every other
-/// shared helper in this project does and there is no state to share.
-///
 static inline UIImage *SCITTBadgeImage(NSString *symbolName, UIColor *color) {
     CGSize size = CGSizeMake(29, 29);
 
