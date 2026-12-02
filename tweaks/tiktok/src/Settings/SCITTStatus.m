@@ -150,51 +150,7 @@
     }];
 }
 
-- (void)viewDidLoad {
-    [super viewDidLoad];
-
-    // A live number in a row's note (the cache size) arrives after the page is drawn; the sections are rebuilt and the list redrawn when it does.
-    __weak typeof(self) weakCache = self;
-    [[NSNotificationCenter defaultCenter] addObserverForName:SCITTCacheDidChange object:nil queue:[NSOperationQueue mainQueue]
-                                                  usingBlock:^(NSNotification *note) {
-        typeof(self) strong = weakCache;
-        if (!strong || !strong.isViewLoaded) return;
-        strong.sections = SCITTSections();
-        [strong.collection reloadData];
-    }];
-
-    self.sections = SCITTSections();
-    self.title = self.focus ? self.focus[kSCISectionTitle] : SCILocalized(@"title");
-    self.view.backgroundColor = [UIColor systemGroupedBackgroundColor];
-    self.haptic = [[UISelectionFeedbackGenerator alloc] init];
-
-    // Inline on both: the large title repeated the name the header already shows, and TikTok's own pages are inline.
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
-    self.navigationController.navigationBar.prefersLargeTitles = NO;
-
-    // Only the root closes the sheet; a pushed page has a back chevron already.
-    if (!self.focus) {
-        self.navigationItem.rightBarButtonItem =
-            [[UIBarButtonItem alloc] initWithTitle:SCILocalized(@"done")
-                                             style:UIBarButtonItemStyleDone
-                                            target:self
-                                            action:@selector(dismissSelf)];
-    }
-
-    self.collection = [[UICollectionView alloc] initWithFrame:self.view.bounds collectionViewLayout:[self buildLayout]];
-    self.collection.backgroundColor = [UIColor clearColor];
-    self.collection.alwaysBounceVertical = YES;
-    self.collection.dataSource = self;
-    self.collection.delegate = self;
-    self.collection.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:self.collection];
-    [NSLayoutConstraint activateConstraints:@[
-        [self.collection.topAnchor constraintEqualToAnchor:self.view.topAnchor],
-        [self.collection.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
-        [self.collection.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [self.collection.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-    ]];
-
+- (void)registerHeaderCell {
     __weak typeof(self) weakSelf = self;
 
     self.headerRegistration = [UICollectionViewCellRegistration registrationWithCellClass:[SCITTHeader class]
@@ -219,6 +175,10 @@
             cell.state.textColor = [UIColor systemOrangeColor];
         }
     }];
+}
+
+- (void)registerCategoryCells {
+    __weak typeof(self) weakSelf = self;
 
     // One row per registered section: icon, name, "3/5", and the chevron.
     self.categoryRegistration = [UICollectionViewCellRegistration registrationWithCellClass:[UICollectionViewListCell class]
@@ -261,6 +221,10 @@
         [accessories addObject:[[UICellAccessoryDisclosureIndicator alloc] init]];
         cell.accessories = accessories;
     }];
+}
+
+- (void)registerOptionCells {
+    __weak typeof(self) weakSelf = self;
 
     // One option: icon, name, what it does underneath, and the switch / the current value / the chevron.
     self.optionRegistration = [UICollectionViewCellRegistration registrationWithCellClass:[UICollectionViewListCell class]
@@ -330,6 +294,56 @@
             cell.accessories = @[accessory];
         }
     }];
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+
+    // A live number in a row's note (the cache size) arrives after the page is drawn; the sections are rebuilt and the list redrawn when it does.
+    __weak typeof(self) weakCache = self;
+    [[NSNotificationCenter defaultCenter] addObserverForName:SCITTCacheDidChange object:nil queue:[NSOperationQueue mainQueue]
+                                                  usingBlock:^(NSNotification *note) {
+        typeof(self) strong = weakCache;
+        if (!strong || !strong.isViewLoaded) return;
+        strong.sections = SCITTSections();
+        [strong.collection reloadData];
+    }];
+
+    self.sections = SCITTSections();
+    self.title = self.focus ? self.focus[kSCISectionTitle] : SCILocalized(@"title");
+    self.view.backgroundColor = [UIColor systemGroupedBackgroundColor];
+    self.haptic = [[UISelectionFeedbackGenerator alloc] init];
+
+    // Inline on both: the large title repeated the name the header already shows, and TikTok's own pages are inline.
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
+    self.navigationController.navigationBar.prefersLargeTitles = NO;
+
+    // Only the root closes the sheet; a pushed page has a back chevron already.
+    if (!self.focus) {
+        self.navigationItem.rightBarButtonItem =
+            [[UIBarButtonItem alloc] initWithTitle:SCILocalized(@"done")
+                                             style:UIBarButtonItemStyleDone
+                                            target:self
+                                            action:@selector(dismissSelf)];
+    }
+
+    self.collection = [[UICollectionView alloc] initWithFrame:self.view.bounds collectionViewLayout:[self buildLayout]];
+    self.collection.backgroundColor = [UIColor clearColor];
+    self.collection.alwaysBounceVertical = YES;
+    self.collection.dataSource = self;
+    self.collection.delegate = self;
+    self.collection.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.collection];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.collection.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [self.collection.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [self.collection.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.collection.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+    ]];
+
+    [self registerHeaderCell];
+    [self registerCategoryCells];
+    [self registerOptionCells];
 }
 
 - (void)viewWillAppear:(BOOL)animated {

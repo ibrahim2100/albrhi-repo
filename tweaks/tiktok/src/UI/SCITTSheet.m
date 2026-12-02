@@ -8,6 +8,7 @@
 //
 
 #import "SCITTSheet.h"
+#import "SCITTCardChrome.h"
 #import "../Tweak.h"
 
 @implementation SCITTSheetAction
@@ -126,26 +127,9 @@ static NSMutableDictionary<NSNumber *, SCITTSheetAction *> *sciSheetActions = ni
 
     [self dismiss];
 
-    UIView *overlay = [[UIView alloc] initWithFrame:window.bounds];
-    overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    overlay.backgroundColor = [UIColor colorWithWhite:0 alpha:0.45];
-    overlay.alpha = 0;
-    [window addSubview:overlay];
-
-    UITapGestureRecognizer *tap =
-        [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(backdropTapped)];
-    [overlay addGestureRecognizer:tap];
-
-    UIVisualEffectView *card = [[UIVisualEffectView alloc] initWithEffect:
-        [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThickMaterialDark]];
-    card.tag = 1;
-    card.layer.cornerRadius = 28;
-    card.layer.cornerCurve = kCACornerCurveContinuous;
-    card.clipsToBounds = YES;
-    card.layer.borderWidth = 0.5;
-    card.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.14].CGColor;
-    card.translatesAutoresizingMaskIntoConstraints = NO;
-    [overlay addSubview:card];
+    UIView *overlay = SCITTAddBackdrop(window, 0.45);
+    [overlay addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(backdropTapped)]];
+    UIVisualEffectView *card = SCITTAddBlurCard(overlay, 28);
 
     // The icon disc: the same accent disc the settings header and the feed button use.
     UIView *disc = [[UIView alloc] init];
@@ -240,16 +224,7 @@ static NSMutableDictionary<NSNumber *, SCITTSheetAction *> *sciSheetActions = ni
 
     sciSheetOverlay = overlay;
 
-    card.transform = CGAffineTransformMakeScale(0.92, 0.92);
-    [UIView animateWithDuration:0.32
-                          delay:0
-         usingSpringWithDamping:0.78
-          initialSpringVelocity:0
-                        options:UIViewAnimationOptionAllowUserInteraction
-                     animations:^{
-        overlay.alpha = 1;
-        card.transform = CGAffineTransformIdentity;
-    } completion:nil];
+    SCITTPopIn(overlay, card, 0.92, 0.32, 0.78);
 }
 
 @end

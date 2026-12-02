@@ -9,6 +9,7 @@
 
 #import "SCITTMark.h"
 #import "SCITTWelcome.h"
+#import "SCITTCardChrome.h"
 #import "../Tweak.h"
 #import "../Prefs.h"
 #import "../Localization/SCILocalize.h"
@@ -182,6 +183,66 @@ static BOOL sciWelcomeWaiting = NO;
     });
 }
 
++ (UIView *)gateBanner {
+    UILabel *gate = [[UILabel alloc] init];
+    gate.text = SCILocalized(@"gate_off");
+    gate.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightSemibold];
+    gate.textColor = [UIColor systemOrangeColor];
+    gate.textAlignment = NSTextAlignmentCenter;
+    gate.numberOfLines = 0;
+
+    UIView *banner = [[UIView alloc] init];
+    banner.backgroundColor = [[UIColor systemOrangeColor] colorWithAlphaComponent:0.14];
+    banner.layer.cornerRadius = 12;
+    banner.layer.cornerCurve = kCACornerCurveContinuous;
+    gate.translatesAutoresizingMaskIntoConstraints = NO;
+    [banner addSubview:gate];
+    [NSLayoutConstraint activateConstraints:@[
+        [gate.topAnchor constraintEqualToAnchor:banner.topAnchor constant:10],
+        [gate.bottomAnchor constraintEqualToAnchor:banner.bottomAnchor constant:-10],
+        [gate.leadingAnchor constraintEqualToAnchor:banner.leadingAnchor constant:12],
+        [gate.trailingAnchor constraintEqualToAnchor:banner.trailingAnchor constant:-12],
+    ]];
+    return banner;
+}
+
++ (void)animateIn:(UIView *)overlay card:(UIView *)card mark:(UIView *)mark entries:(NSArray<UIView *> *)entries joke:(UIView *)joke {
+    BOOL still = UIAccessibilityIsReduceMotionEnabled();
+
+    if (!still) {
+        // The rows come in one after another, and the mark pops: the screen is read top to bottom and it should feel like it.
+        mark.transform = CGAffineTransformMakeScale(0.4, 0.4);
+        mark.alpha = 0;
+        [entries enumerateObjectsUsingBlock:^(UIView *entry, NSUInteger i, BOOL *stop) {
+            entry.alpha = 0;
+            entry.transform = CGAffineTransformMakeTranslation(0, 14);
+        }];
+        joke.alpha = 0;
+    }
+
+    SCITTPopIn(overlay, card, 0.94, 0.42, 0.82);
+
+    if (still) return;
+
+    [UIView animateWithDuration:0.55 delay:0.12 usingSpringWithDamping:0.5 initialSpringVelocity:0.8
+                        options:UIViewAnimationOptionAllowUserInteraction animations:^{
+        mark.transform = CGAffineTransformIdentity;
+        mark.alpha = 1;
+    } completion:nil];
+
+    [entries enumerateObjectsUsingBlock:^(UIView *entry, NSUInteger i, BOOL *stop) {
+        [UIView animateWithDuration:0.45 delay:0.35 + 0.13 * (double)i usingSpringWithDamping:0.86 initialSpringVelocity:0
+                            options:UIViewAnimationOptionAllowUserInteraction animations:^{
+            entry.alpha = 1;
+            entry.transform = CGAffineTransformIdentity;
+        } completion:nil];
+    }];
+    [UIView animateWithDuration:0.5 delay:0.35 + 0.13 * (double)entries.count + 0.1 options:UIViewAnimationOptionAllowUserInteraction
+                     animations:^{ joke.alpha = 1; } completion:nil];
+
+    [self burstConfettiOver:overlay];
+}
+
 + (void)show {
     if (![NSThread isMainThread]) {
         dispatch_async(dispatch_get_main_queue(), ^{ [self show]; });
@@ -193,22 +254,8 @@ static BOOL sciWelcomeWaiting = NO;
 
     [self dismiss];
 
-    UIView *overlay = [[UIView alloc] initWithFrame:window.bounds];
-    overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    overlay.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
-    overlay.alpha = 0;
-    [window addSubview:overlay];
-
-    UIVisualEffectView *card = [[UIVisualEffectView alloc] initWithEffect:
-        [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThickMaterialDark]];
-    card.tag = 1;
-    card.layer.cornerRadius = 30;
-    card.layer.cornerCurve = kCACornerCurveContinuous;
-    card.clipsToBounds = YES;
-    card.layer.borderWidth = 0.5;
-    card.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.14].CGColor;
-    card.translatesAutoresizingMaskIntoConstraints = NO;
-    [overlay addSubview:card];
+    UIView *overlay = SCITTAddBackdrop(window, 0.55);
+    UIVisualEffectView *card = SCITTAddBlurCard(overlay, 30);
 
     // The mark: the thin ring and arrow (`SCITTMark.h`), in the accent, straight on the card: no tile under it.
     UIImageView *mark = [[UIImageView alloc] initWithImage:SCITTMarkImage(72, SCIAccent())];
@@ -269,25 +316,7 @@ static BOOL sciWelcomeWaiting = NO;
 
     UIView *last = rows;
     if (!SCIPanelAllowsThisApp()) {
-        UILabel *gate = [[UILabel alloc] init];
-        gate.text = SCILocalized(@"gate_off");
-        gate.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightSemibold];
-        gate.textColor = [UIColor systemOrangeColor];
-        gate.textAlignment = NSTextAlignmentCenter;
-        gate.numberOfLines = 0;
-
-        UIView *banner = [[UIView alloc] init];
-        banner.backgroundColor = [[UIColor systemOrangeColor] colorWithAlphaComponent:0.14];
-        banner.layer.cornerRadius = 12;
-        banner.layer.cornerCurve = kCACornerCurveContinuous;
-        gate.translatesAutoresizingMaskIntoConstraints = NO;
-        [banner addSubview:gate];
-        [NSLayoutConstraint activateConstraints:@[
-            [gate.topAnchor constraintEqualToAnchor:banner.topAnchor constant:10],
-            [gate.bottomAnchor constraintEqualToAnchor:banner.bottomAnchor constant:-10],
-            [gate.leadingAnchor constraintEqualToAnchor:banner.leadingAnchor constant:12],
-            [gate.trailingAnchor constraintEqualToAnchor:banner.trailingAnchor constant:-12],
-        ]];
+        UIView *banner = [self gateBanner];
         [stack setCustomSpacing:18 afterView:last];
         [stack addArrangedSubview:banner];
         last = banner;
@@ -330,49 +359,7 @@ static BOOL sciWelcomeWaiting = NO;
 
     sciWelcomeOverlay = overlay;
 
-    BOOL still = UIAccessibilityIsReduceMotionEnabled();
-
-    card.transform = CGAffineTransformMakeScale(0.94, 0.94);
-    if (!still) {
-        // The rows come in one after another, and the mark pops: the screen is read top to bottom and it should feel like it.
-        mark.transform = CGAffineTransformMakeScale(0.4, 0.4);
-        mark.alpha = 0;
-        [entries enumerateObjectsUsingBlock:^(UIView *entry, NSUInteger i, BOOL *stop) {
-            entry.alpha = 0;
-            entry.transform = CGAffineTransformMakeTranslation(0, 14);
-        }];
-        joke.alpha = 0;
-    }
-
-    [UIView animateWithDuration:0.42
-                          delay:0
-         usingSpringWithDamping:0.82
-          initialSpringVelocity:0
-                        options:UIViewAnimationOptionAllowUserInteraction
-                     animations:^{
-        overlay.alpha = 1;
-        card.transform = CGAffineTransformIdentity;
-    } completion:nil];
-
-    if (still) return;
-
-    [UIView animateWithDuration:0.55 delay:0.12 usingSpringWithDamping:0.5 initialSpringVelocity:0.8
-                        options:UIViewAnimationOptionAllowUserInteraction animations:^{
-        mark.transform = CGAffineTransformIdentity;
-        mark.alpha = 1;
-    } completion:nil];
-
-    [entries enumerateObjectsUsingBlock:^(UIView *entry, NSUInteger i, BOOL *stop) {
-        [UIView animateWithDuration:0.45 delay:0.35 + 0.13 * (double)i usingSpringWithDamping:0.86 initialSpringVelocity:0
-                            options:UIViewAnimationOptionAllowUserInteraction animations:^{
-            entry.alpha = 1;
-            entry.transform = CGAffineTransformIdentity;
-        } completion:nil];
-    }];
-    [UIView animateWithDuration:0.5 delay:0.35 + 0.13 * (double)entries.count + 0.1 options:UIViewAnimationOptionAllowUserInteraction
-                     animations:^{ joke.alpha = 1; } completion:nil];
-
-    [self burstConfettiOver:overlay];
+    [self animateIn:overlay card:card mark:mark entries:entries joke:joke];
 }
 
 @end
