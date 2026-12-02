@@ -25,9 +25,7 @@
 /// lower confirmation bar than `isAds` itself, and why any one of the four is enough
 /// to drop the model rather than requiring all four to exist.
 ///
-/// A kept, non-ad model is handed to SCITTMedia so its download URL can be resolved
-/// while the model is still alive -- the only point in this whole pipeline that ever
-/// sees the real object.
+/// A kept model is left alone: its download link is resolved when it is shown (see below), not when it is built.
 ///
 
 static BOOL SCITTModelIsAd(id built) {
@@ -55,32 +53,14 @@ static BOOL SCITTModelIsAd(id built) {
     }
     if (SCITTModelIsFilteredOut(built)) return nil;
 
-    // **Not walked here (0.31.4).** This used to resolve the model's download links on the thread TikTok was building it on -- the feed parses on
-    // background queues, a few dozen models a second -- and the walk wrote to lists the main thread reads, with no lock between them. The finished
-    // model is handed to the main thread instead, where every reader of that state already is.
-    if (built) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [SCITTMedia captureModel:built];
-        });
-    }
+    // **Nothing is resolved here (0.32.0).** This used to walk the model's download links the moment it was built -- dozens of models a second in a feed
+    // burst, on whichever thread the app parses on (and then, from 0.31.4, on the main thread) -- for videos that mostly are never shown. A video is
+    // resolved when it is on screen (`+[SCITTMedia settledItemForModel:]`), which is when the answer is needed.
     return built;
 }
 
-- (instancetype)init {
-    id built = %orig;
-
-    // The ad switch, then the two filters that drop a model at this same moment (LIVE items, suggested-account cards): one place that
-    // decides what a feed model is allowed to be.
-    if (SCIPrefEnabled(SCIPrefHideAds) && SCITTModelIsAd(built)) {
-        [SCITTDiagnostics recordModelsSeen:0 droppedAsAds:1];
-        return nil;
-    }
-    if (SCITTModelIsFilteredOut(built)) return nil;
-
-    // No capture here any more: a model fresh out of `-init` has nothing in it to resolve (and `-initWithDictionary:error:` above calls this on
-    // its way, so every model was walked once empty, failed, and was queued for ten retries on a timer).
-    return built;
-}
+// (There is no `-init` hook: a model fresh out of `-init` has nothing in it to ask, so every answer was NO -- two checks and two preference reads for every
+// model, to refuse nothing. `-initWithDictionary:error:` is where a model holds what the server sent.)
 
 %end
 

@@ -908,11 +908,12 @@ static SCITTMediaItem *SCITTItemForRail(UIView *rail) {
 
     id model = ((id (*)(id, SEL))objc_msgSend)(owner, NSSelectorFromString(@"model"));
 
-    // Settled: this controller is on screen showing this video, so the deeper questions --
-    // the bitrate ladder, the URL models -- are safe to ask here.
-    [SCITTMedia captureSettledModel:(AWEAwemeModel *)model];
-    [SCITTMedia refreshPhotoIndexFromController:owner];
-    return [SCITTMedia recent].firstObject;
+    // Settled: this controller is on screen showing this video, so the deeper questions -- the bitrate ladder, the URL models -- are safe to ask. **Asked
+    // of the video's own item, once, not at every layout pass** (0.32.0): the rail lays out whenever TikTok shows, hides or moves one of its items, which
+    // is constantly during a swipe, and every pass used to walk the whole model again and return the newest capture of anything.
+    SCITTMediaItem *item = [SCITTMedia settledItemForModel:model];
+    [SCITTMedia refreshPhotoIndexFromController:owner item:item];
+    return item;
 }
 
 /// **Keeps the button above the profile picture in z-order.**
@@ -977,15 +978,62 @@ static BOOL SCITTHoldsClass(UIView *view, Class wanted) {
 /// disc is not in the rail yet. **TikTok fills the rail after the first layout** (seen in the simulator: the button placed on a half-built rail
 /// stayed at index 0, above the avatar, for the whole video), so this is asked on every layout and the button is moved when it is wrong.
 static NSUInteger sciRailWaiting = 0;   // layouts that found the column still being built and placed nothing
+
+/// A weak reference held by a rail: the item that holds the music disc.
+@interface SCITTWeakView : NSObject
+@property (nonatomic, weak) UIView *view;
+@end
+@implementation SCITTWeakView
+@end
+
+static const void *kSCIDiscKey = &kSCIDiscKey;
+
+/// **The disc's item is remembered per rail (0.32.0).** Finding it is a breadth-first search through up to forty views of every item, and it ran twice
+/// at every layout pass of the rail -- which TikTok triggers whenever it shows, hides or moves one of its items, constantly during a swipe -- to
+/// find the same item each time. The item found is kept (weakly) and confirmed by identity: one comparison per item when nothing changed, the
+/// search only when the rail was rebuilt.
 static NSUInteger SCITTDesiredRailIndex(UIStackView *stack, UIView *button) {
     Class musicClass = NSClassFromString(@"AWEPlayInteractionMusicView");
     if (!musicClass) return NSNotFound;
-    NSMutableArray<UIView *> *others = [NSMutableArray array];
-    for (UIView *item in stack.arrangedSubviews) if (item != button) [others addObject:item];
-    for (NSUInteger i = 0; i < others.count; i++) {
-        if (SCITTHoldsClass(others[i], musicClass)) return i >= 1 ? i - 1 : 0;
+
+    SCITTWeakView *box = objc_getAssociatedObject(stack, kSCIDiscKey);
+    UIView *cached = box.view;
+    NSArray<UIView *> *items = stack.arrangedSubviews;
+
+    NSUInteger found = NSNotFound, index = 0;
+    UIView *holder = nil;
+    if (cached) {
+        for (UIView *item in items) {
+            if (item == button) continue;
+            if (item == cached) { found = index; holder = item; break; }
+            index++;
+        }
     }
-    return NSNotFound;
+    if (found == NSNotFound) {
+        index = 0;
+        for (UIView *item in items) {
+            if (item == button) continue;
+            if (SCITTHoldsClass(item, musicClass)) { found = index; holder = item; break; }
+            index++;
+        }
+    }
+
+    if (!box && holder) { box = [[SCITTWeakView alloc] init]; objc_setAssociatedObject(stack, kSCIDiscKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+    box.view = holder;
+    if (found == NSNotFound) return NSNotFound;
+    return found >= 1 ? found - 1 : 0;
+}
+
+static const void *kSCIRailRetryKey = &kSCIRailRetryKey;
+
+/// A rail whose video has no item yet is laid out again in half a second, six times at most: the app fills a model in after it hands it over, and a
+/// rail that is not touched again would otherwise never ask a second time. Reset the moment an item is found.
+static void SCITTAskRailAgain(UIStackView *stack) {
+    NSInteger n = [objc_getAssociatedObject(stack, kSCIRailRetryKey) integerValue];
+    if (n >= 6) return;
+    objc_setAssociatedObject(stack, kSCIRailRetryKey, @(n + 1), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    __weak UIStackView *weak = stack;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [weak setNeedsLayout]; });
 }
 
 static void SCITTPlaceRailButton(UIStackView *stack) {
@@ -1027,6 +1075,8 @@ static void SCITTPlaceRailButton(UIStackView *stack) {
     // correct button, an offscreen rail's button is offscreen because its rail is, and no
     // geometric threshold decides anything.
     SCITTMediaItem *item = SCITTItemForRail(stack);
+    if (item) { if (objc_getAssociatedObject(stack, kSCIRailRetryKey)) objc_setAssociatedObject(stack, kSCIRailRetryKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+    else SCITTAskRailAgain(stack);
 
     if (existing) {
         // Visibility follows the rail itself, which is synced separately. Hidden here only when
@@ -1567,8 +1617,7 @@ static BOOL sciCellItemFromCell = NO;
         if (model) {
             // The settled entry point: this model came from the cell's own view controller,
             // so it is finished and on screen, and may be asked for the bitrate ladder.
-            [SCITTMedia captureSettledModel:(AWEAwemeModel *)model];
-            item = [SCITTMedia itemForModel:model] ?: [SCITTMedia recent].firstObject;
+            item = [SCITTMedia settledItemForModel:model];
         }
 
         // Falls back, and **never hides the button** -- 0.10.0 did both the other way round

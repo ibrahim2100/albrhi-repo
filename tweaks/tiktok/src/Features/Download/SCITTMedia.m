@@ -20,8 +20,7 @@
 
 
 /// Private: a model whose resolution is still pending, retried on a timer. Not part
-/// of the public interface -- SCITTAdBlock.x only ever calls +captureModel:, which
-/// calls this itself when the first attempt finds nothing.
+/// of the public interface -- `+captureModel:` calls this itself when the first attempt finds nothing.
 @interface SCITTMedia ()
 + (void)watchModel:(AWEAwemeModel *)model;
 + (void)retryPending;
@@ -756,12 +755,9 @@ static BOOL SCITTURLLooksDownloadable(NSURL *url) {
     if (!model) return nil;
 
     @try {
-        // The aweme model is now only a fallback -- `SCITTCapture.x` hooks
-        // `AWEVideoModel` directly, because `-video` here is nil for nearly every
-        // model at construction time. What is left are the same confirmed-sent
-        // selectors `+captureVideoModel:` uses, reached one hop further out through
-        // `-video` (sent by both reference tweaks) for the cases where it *is*
-        // populated by the time a retry runs.
+        // The aweme model's own chains, for the cases where `-video` is not populated yet when a video is first shown: they are asked again by
+        // `+settledItemForModel:` and by the retry timer below, once the app has filled the model in. (The video model itself used to be hooked at
+        // its construction to catch it early; that walked every model the feed parsed, shown or not, and is gone -- 0.32.0.)
         //
         // `-playURIString` and `-URLList` are **not** absent -- a live property dump from a
         // device lists both. They were dropped for resolving the wrong thing, which is a
@@ -1090,111 +1086,6 @@ static void SCITTAddResolved(NSURL *url) {
     if (url) SCITTAddResolvedList(@[url]);
 }
 
-+ (void)captureVideoModel:(id)videoModel {
-    if (!videoModel) return;
-
-    @try {
-        sciResolveAttempts++;
-
-        // Only chains that end at AWEURLModel's own doubly-confirmed
-        // -bestURLtoDownload, sent to the video model itself rather than to an aweme
-        // model whose -video is nil at construction time. -playURL is confirmed on this
-        // class by a device report ("chain ended at AWEURLModel"); -playAddr and
-        // -bitratePlayAddr are tried after it because the reference tweaks name them
-        // and one of them may be what a different build populates first.
-        //
-        // **Every selector below except the last two is a confirmed *sent* selector**,
-        // taken from `_objc_msgSend$…` stub symbols in NA9's and VibeTok's own
-        // binaries -- a stub the compiler emits only for a selector it actually saw
-        // being sent, which is a far higher bar than a name appearing as a string.
-        // The two tweaks turned out to use different names for the same job, and
-        // reading only one of them is what kept this feature broken:
-        //
-        //   selector              NA9 sends   VibeTok sends
-        //   playURL               yes         -
-        //   h264DownloadURL       -           yes
-        //   playURLList           -           yes
-        //   bestURLtoDownload     yes         -
-        //   originURL             yes         -
-        //   originUrl             -           yes      (note the casing)
-        //   originURLList         yes         yes      <- both, the strongest signal
-        //   urlList               -           yes
-        //
-        // `originURLList` is the only one both tweaks send, so it is tried early on
-        // every container. `-h264URL` and `-downloadURL`, which earlier versions of
-        // this list guessed at, are sent by neither tweak and appear as strings in
-        // neither binary -- they were invented here and are gone. `-playAddr` and
-        // `-bitratePlayAddr` are strings only, never sent, so they stay last.
-        //
-        NSArray<NSArray<NSString *> *> *chains = @[
-            // The same confirmed ladder as the aweme path above, for a video model reached
-            // directly. downloadAddr before playAddr before playURL: download address, then
-            // codec-named playback address, then the generic one.
-            // Same confirmed ladder, for a video model reached directly.
-            @[@"downloadNoWatermarkURL", @"originURLList"],
-            @[@"downloadNoWatermarkURL", @"urlList"],
-            @[@"downloadURL", @"originURLList"],
-            @[@"downloadURL", @"urlList"],
-
-            @[@"playURL", @"originURLList"],
-            @[@"playURL", @"originURL"],
-            @[@"playURL", @"originUrl"],
-            @[@"playURL", @"urlList"],
-
-            // VibeTok's own path, and the name suggests exactly what this feature
-            // wants: the H.264 download link rather than a streaming address. Tried
-            // both as a direct answer and as a container.
-            @[@"h264DownloadURL"],
-            @[@"h264DownloadURL", @"originURLList"],
-            @[@"h264DownloadURL", @"urlList"],
-
-            @[@"playURLList", @"originURLList"],
-            @[@"playURLList", @"urlList"],
-            @[@"playURLList"],
-
-        ];
-
-        // Every chain, same as the aweme path -- see the note there for why one
-        // answering is not the same as one answering with the video.
-        NSMutableArray<NSURL *> *found = [NSMutableArray array];
-        NSMutableArray<NSString *> *failures = [NSMutableArray array];
-
-        for (NSArray<NSString *> *chain in chains) {
-            NSString *failure = nil;
-            NSURL *url = SCITTResolveChain(videoModel, chain, &failure);
-            if (url && !SCITTURLLooksDownloadable(url)) {
-                failure = [NSString stringWithFormat:@"non-http(s) (%@)", url.scheme ?: @"no scheme"];
-                url = nil;
-            }
-            if (url) {
-                if (![found containsObject:url]) [found addObject:url];
-                if (!sciWinningChain) {
-                    sciWinningChain = [NSString stringWithFormat:@"AWEVideoModel.%@",
-                        [chain componentsJoinedByString:@"."]];
-                    sciWinningURLShape = SCITTURLShape(url);
-                }
-                continue;
-            }
-            [failures addObject:[NSString stringWithFormat:@"%@: %@",
-                [chain componentsJoinedByString:@"."], failure ?: @"?"]];
-        }
-
-        if (found.count) {
-            sciResolveSuccesses++;
-            sciLastAttemptState = [NSString stringWithFormat:
-                @"AWEVideoModel — %lu candidate link(s)", (unsigned long)found.count];
-            SCITTAddResolvedList(found);
-            return;
-        }
-
-        sciLastAttemptState = [NSString stringWithFormat:@"AWEVideoModel — every chain failed: %@",
-            [failures componentsJoinedByString:@" | "]];
-    } @catch (NSException *exception) {
-        sciLastAttemptState = [NSString stringWithFormat:@"threw: %@", exception.reason ?: @"?"];
-        SCILogV(@"video model capture: %@", exception.reason);
-    }
-}
-
 ///
 /// Every link this video model can offer, best guess first.
 ///
@@ -1260,8 +1151,8 @@ static NSArray<NSURL *> *SCITTAllLinksForVideoModel(id videoModel, NSString **ou
     return links.count ? links : nil;
 }
 
-+ (void)refreshPhotoIndexFromController:(id)controller {
-    SCITTMediaItem *item = SCITTRecentFirst();
++ (void)refreshPhotoIndexFromController:(id)controller item:(SCITTMediaItem *)item {
+    // The item of the video this controller shows, handed in: "the newest capture" is whichever neighbour was seen last.
     if (!controller || !item.photoURLs.count) return;
 
     // Every candidate is read through its own real type encoding rather than a cast chosen here:
@@ -1418,6 +1309,48 @@ static NSArray<NSURL *> *SCITTAllLinksForVideoModel(id videoModel, NSString **ou
 
 + (NSURL *)soundURLForModel:(id)model {
     return model ? SCITTAudioURLFromModel(model) : nil;
+}
+
+// MARK: - One resolution per video, asked for when it is shown
+
+/// When each video was last resolved and how many times, by its own id (or by address for a model with none). Main thread only: every caller is
+/// a layout pass, a bind or a tap. Bounded: past 120 entries both are dropped, which costs one more resolution per video on screen.
+static NSMutableDictionary<NSString *, NSNumber *> *sciResolveStamp = nil;
+static NSMutableDictionary<NSString *, NSNumber *> *sciResolveTries = nil;
+
+/// **How a video is resolved, and why it is asked this way (0.32.0).** The app decides what to show per video when the video is *shown*, not when
+/// its data arrives. Before this, every model the feed parsed (dozens a second in a burst) was walked through fifteen getter chains the moment it
+/// existed, and the rail walked the on-screen one again at every layout pass -- work proportional to data the app controls, on the thread that draws.
+/// Now nothing is walked until a video is on screen, and then at most: once straight away; again after 0.4 s while it has produced nothing (the
+/// app fills a model in after it hands it over); and up to two more times, 2 s apart, while the gears it offers are still arriving. A tap always
+/// resolves afresh (`+captureSettledModel:`), so the file saved is never older than the tap.
++ (SCITTMediaItem *)settledItemForModel:(id)model {
+    if (!model) return nil;
+
+    SEL idSel = NSSelectorFromString(@"itemID");
+    id identifier = [model respondsToSelector:idSel] ? ((id (*)(id, SEL))objc_msgSend)(model, idSel) : nil;
+    BOOL hasID = [identifier isKindOfClass:[NSString class]] && [(NSString *)identifier length];
+    NSString *key = hasID ? identifier : [NSString stringWithFormat:@"%p", model];
+
+    SCITTMediaItem *item = hasID ? [self itemForModel:model] : nil;
+    if (!sciResolveStamp) { sciResolveStamp = [NSMutableDictionary dictionary]; sciResolveTries = [NSMutableDictionary dictionary]; }
+
+    NSUInteger tries = sciResolveTries[key].unsignedIntegerValue;
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    double last = sciResolveStamp[key].doubleValue;
+    double wait = item ? 2.0 : 0.4;
+    BOOL done = item && tries >= 3;
+    if (done || (last > 0 && now - last < wait)) return hasID ? item : SCITTRecentFirst();
+
+    if (sciResolveStamp.count > 120) { [sciResolveStamp removeAllObjects]; [sciResolveTries removeAllObjects]; }
+    sciResolveStamp[key] = @(now);
+    sciResolveTries[key] = @(tries + 1);
+
+    sciResolveAttempts++;
+    [self captureSettledModel:model];
+    item = hasID ? [self itemForModel:model] : SCITTRecentFirst();
+    if (item) sciResolveSuccesses++;
+    return item;
 }
 
 + (SCITTMediaItem *)itemForModel:(id)model {

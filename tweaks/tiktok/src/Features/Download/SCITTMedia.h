@@ -147,7 +147,12 @@ NS_ASSUME_NONNULL_BEGIN
 /// `AWEPlayPhotoAlbumViewController -currentIndex` (`Q16@0:8`), reached from the feed cell
 /// controller's own `activePhotoAlbumController` -- so the question is asked of the object that is
 /// doing the paging, at the moment the button is tapped rather than when the model was captured.
-+ (void)refreshPhotoIndexFromController:(id)controller;
++ (void)refreshPhotoIndexFromController:(id)controller item:(nullable SCITTMediaItem *)item;
+
+/// The item for the video a view is showing, resolved when that video is shown and not before: one walk straight away, another after 0.4 s while
+/// nothing came out, and up to two more while the gears are still arriving -- never one per layout pass. The answer to "which file belongs to this
+/// button" asked of the model it belongs to, so it is never the newest capture. Main thread.
++ (nullable SCITTMediaItem *)settledItemForModel:(id)model;
 
 /// Which accessor a picture link came from — "originPhotoURL", "template rewrite" and so on.
 ///
@@ -163,16 +168,6 @@ NS_ASSUME_NONNULL_BEGIN
 /// set. Nil on anything the chain could not resolve.
 + (nullable NSURL *)resolveURLForModel:(AWEAwemeModel *)model;
 
-/// Resolves and keeps a URL from an `AWEVideoModel` directly, skipping the aweme model
-/// entirely.
-///
-/// **This is the path that actually works, and it exists because the aweme model's own
-/// `-video` is almost always nil when a model is built.** A device report confirmed
-/// `AWEVideoModel` is real (`"AWEVideoModel has no -playAddr"` named it outright) and
-/// that `-playURL` on it answers a real `AWEURLModel` -- one hop from that class's own
-/// doubly-confirmed `-bestURLtoDownload`. Catching the video model at its own
-/// construction needs no waiting for `-video` to be populated at all.
-+ (void)captureVideoModel:(id)videoModel;
 
 /// Newest first, at most a small cap.
 + (NSArray<SCITTMediaItem *> *)recent;
