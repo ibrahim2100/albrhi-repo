@@ -2,7 +2,7 @@
 //  SCITTWelcome.m
 //  Albrhi for TikTok
 //
-//  The screen shown once after an update that has something to say.
+//  The welcome after installing and the "what is new" after an update, each shown once.
 //
 //  Copyright (C) Ibrahim Ismail AL-Rahn. GPLv3.
 //
@@ -15,7 +15,13 @@
 #import "../Localization/SCILocalize.h"
 
 /// Built from the same material as everything else this tweak draws: a dark blurred card with a hairline edge, the accent mark, the same corner curve.
-static const NSInteger kSCIWelcomeEdition = 2;
+static const NSInteger kSCIWelcomeEdition = 3;
+
+/// The first time the tweak runs, a welcome; after an update, what changed.
+typedef NS_ENUM(NSInteger, SCITTWelcomeKind) {
+    SCITTWelcomeKindFirst,
+    SCITTWelcomeKindUpdate,
+};
 
 /// The one welcome on screen, if any.
 static UIView *sciWelcomeOverlay = nil;
@@ -42,14 +48,15 @@ static BOOL sciWelcomeWaiting = NO;
         return;
     }
 
-    if ([[NSUserDefaults standardUserDefaults] integerForKey:SCIPrefWelcomeEdition] >= kSCIWelcomeEdition) return;
+    NSInteger seen = [[NSUserDefaults standardUserDefaults] integerForKey:SCIPrefWelcomeEdition];
+    if (seen >= kSCIWelcomeEdition) return;
     if (sciWelcomeWaiting) return;
     sciWelcomeWaiting = YES;
-    [self attempt:0];
+    [self attempt:0 kind:seen == 0 ? SCITTWelcomeKindFirst : SCITTWelcomeKindUpdate];
 }
 
 /// Up to twelve tries, two and a half seconds apart.
-+ (void)attempt:(NSInteger)count {
++ (void)attempt:(NSInteger)count kind:(SCITTWelcomeKind)kind {
     UIWindow *window = [self window];
     BOOL ready = window && [UIApplication sharedApplication].applicationState == UIApplicationStateActive;
 
@@ -57,13 +64,13 @@ static BOOL sciWelcomeWaiting = NO;
         sciWelcomeWaiting = NO;
         [[NSUserDefaults standardUserDefaults] setInteger:kSCIWelcomeEdition forKey:SCIPrefWelcomeEdition];
         [[NSUserDefaults standardUserDefaults] synchronize];
-        [self show];
+        [self showKind:kind];
         return;
     }
 
     if (count >= 12) { sciWelcomeWaiting = NO; return; }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [self attempt:count + 1];
+        [self attempt:count + 1 kind:kind];
     });
 }
 
@@ -206,7 +213,7 @@ static BOOL sciWelcomeWaiting = NO;
     return banner;
 }
 
-+ (void)animateIn:(UIView *)overlay card:(UIView *)card mark:(UIView *)mark entries:(NSArray<UIView *> *)entries joke:(UIView *)joke {
++ (void)animateIn:(UIView *)overlay card:(UIView *)card mark:(UIView *)mark entries:(NSArray<UIView *> *)entries footer:(UIView *)footer {
     BOOL still = UIAccessibilityIsReduceMotionEnabled();
 
     if (!still) {
@@ -217,7 +224,7 @@ static BOOL sciWelcomeWaiting = NO;
             entry.alpha = 0;
             entry.transform = CGAffineTransformMakeTranslation(0, 14);
         }];
-        joke.alpha = 0;
+        footer.alpha = 0;
     }
 
     SCITTPopIn(overlay, card, 0.94, 0.42, 0.82);
@@ -238,16 +245,22 @@ static BOOL sciWelcomeWaiting = NO;
         } completion:nil];
     }];
     [UIView animateWithDuration:0.5 delay:0.35 + 0.13 * (double)entries.count + 0.1 options:UIViewAnimationOptionAllowUserInteraction
-                     animations:^{ joke.alpha = 1; } completion:nil];
+                     animations:^{ footer.alpha = 1; } completion:nil];
 
     [self burstConfettiOver:overlay];
 }
 
 + (void)show {
+    [self showKind:SCITTWelcomeKindUpdate];
+}
+
++ (void)showKind:(SCITTWelcomeKind)kind {
     if (![NSThread isMainThread]) {
-        dispatch_async(dispatch_get_main_queue(), ^{ [self show]; });
+        dispatch_async(dispatch_get_main_queue(), ^{ [self showKind:kind]; });
         return;
     }
+
+    BOOL first = kind == SCITTWelcomeKindFirst;
 
     UIWindow *window = [self window];
     if (!window) return;
@@ -269,15 +282,15 @@ static BOOL sciWelcomeWaiting = NO;
     markRow.alignment = UIStackViewAlignmentCenter;
 
     UILabel *title = [[UILabel alloc] init];
-    title.text = SCILocalized(@"welcome_title");
+    title.text = SCILocalized(first ? @"hello_title" : @"welcome_title");
     title.font = [UIFont systemFontOfSize:24 weight:UIFontWeightHeavy];
     title.textColor = [UIColor whiteColor];
     title.textAlignment = NSTextAlignmentCenter;
     title.numberOfLines = 0;
 
     UILabel *subtitle = [[UILabel alloc] init];
-    subtitle.text = [NSString stringWithFormat:SCILocalized(@"welcome_subtitle"),
-                     [NSString stringWithFormat:@"\u2066%@\u2069", SCIVersionString]];
+    subtitle.text = first ? SCILocalized(@"hello_subtitle")
+                          : [NSString stringWithFormat:SCILocalized(@"welcome_subtitle"), [NSString stringWithFormat:@"\u2066%@\u2069", SCIVersionString]];
     subtitle.font = [UIFont systemFontOfSize:13.5 weight:UIFontWeightMedium];
     subtitle.textColor = [UIColor colorWithWhite:1 alpha:0.62];
     subtitle.textAlignment = NSTextAlignmentCenter;
@@ -286,24 +299,32 @@ static BOOL sciWelcomeWaiting = NO;
     UIStackView *rows = [[UIStackView alloc] init];
     rows.axis = UILayoutConstraintAxisVertical;
     rows.spacing = 15;
-    NSArray<UIView *> *entries = @[
-        [self rowWithSymbol:@"gearshape.fill" color:SCIAccent()
-                      title:SCILocalized(@"welcome_r1") note:SCILocalized(@"welcome_r1_note")],
-        [self rowWithSymbol:@"list.bullet.rectangle.fill" color:[UIColor systemTealColor]
-                      title:SCILocalized(@"welcome_r2") note:SCILocalized(@"welcome_r2_note")],
-        [self rowWithSymbol:@"photo.stack.fill" color:[UIColor systemPinkColor]
-                      title:SCILocalized(@"welcome_r3") note:SCILocalized(@"welcome_r3_note")],
-        [self rowWithSymbol:@"eye.slash.fill" color:[UIColor systemYellowColor]
-                      title:SCILocalized(@"welcome_r4") note:SCILocalized(@"welcome_r4_note")],
+    NSArray<NSArray *> *items = first ? @[
+        @[@"arrow.down.circle.fill", SCIAccent(), @"hello_r1", @"hello_r1_note"],
+        @[@"wand.and.stars", [UIColor systemPurpleColor], @"hello_r2", @"hello_r2_note"],
+        @[@"hand.raised.fill", [UIColor systemBlueColor], @"hello_r3", @"hello_r3_note"],
+        @[@"gearshape.fill", [UIColor systemGrayColor], @"hello_r4", @"hello_r4_note"],
+    ] : @[
+        @[@"square.grid.2x2.fill", [UIColor systemIndigoColor], @"welcome_r1", @"welcome_r1_note"],
+        @[@"arrow.down.circle.fill", SCIAccent(), @"welcome_r2", @"welcome_r2_note"],
+        @[@"calendar", [UIColor systemTealColor], @"welcome_r3", @"welcome_r3_note"],
+        @[@"bolt.fill", [UIColor systemOrangeColor], @"welcome_r4", @"welcome_r4_note"],
     ];
+    NSMutableArray<UIView *> *entries = [NSMutableArray array];
+    for (NSArray *item in items) {
+        [entries addObject:[self rowWithSymbol:item[0] color:item[1] title:SCILocalized(item[2]) note:SCILocalized(item[3])]];
+    }
     for (UIView *entry in entries) [rows addArrangedSubview:entry];
 
-    UILabel *joke = [[UILabel alloc] init];
-    joke.text = SCILocalized(@"welcome_joke");
-    joke.font = [UIFont italicSystemFontOfSize:12.5];
-    joke.textColor = [UIColor colorWithWhite:1 alpha:0.5];
-    joke.textAlignment = NSTextAlignmentCenter;
-    joke.numberOfLines = 0;
+    UILabel *footer = nil;
+    if (first) {
+        footer = [[UILabel alloc] init];
+        footer.text = SCILocalized(@"hello_footer");
+        footer.font = [UIFont systemFontOfSize:12.5];
+        footer.textColor = [UIColor colorWithWhite:1 alpha:0.5];
+        footer.textAlignment = NSTextAlignmentCenter;
+        footer.numberOfLines = 0;
+    }
 
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[markRow, title, subtitle]];
     stack.axis = UILayoutConstraintAxisVertical;
@@ -322,20 +343,23 @@ static BOOL sciWelcomeWaiting = NO;
         last = banner;
     }
 
-    [stack setCustomSpacing:18 afterView:last];
-    [stack addArrangedSubview:joke];
+    if (footer) {
+        [stack setCustomSpacing:18 afterView:last];
+        [stack addArrangedSubview:footer];
+        last = footer;
+    }
 
     UIButton *start = [UIButton buttonWithType:UIButtonTypeSystem];
     start.backgroundColor = SCIAccent();
     start.layer.cornerRadius = 15;
     start.layer.cornerCurve = kCACornerCurveContinuous;
     start.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightBold];
-    [start setTitle:SCILocalized(@"welcome_start") forState:UIControlStateNormal];
+    [start setTitle:SCILocalized(first ? @"hello_start" : @"welcome_start") forState:UIControlStateNormal];
     [start setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
     [start addTarget:self action:@selector(startTapped) forControlEvents:UIControlEventTouchUpInside];
     [start.heightAnchor constraintEqualToConstant:54].active = YES;
 
-    [stack setCustomSpacing:18 afterView:joke];
+    [stack setCustomSpacing:18 afterView:last];
     [stack addArrangedSubview:start];
 
     [NSLayoutConstraint activateConstraints:@[
@@ -359,7 +383,7 @@ static BOOL sciWelcomeWaiting = NO;
 
     sciWelcomeOverlay = overlay;
 
-    [self animateIn:overlay card:card mark:mark entries:entries joke:joke];
+    [self animateIn:overlay card:card mark:mark entries:entries footer:footer];
 }
 
 @end

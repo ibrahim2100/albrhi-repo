@@ -7,13 +7,13 @@
 
 #import <UIKit/UIKit.h>
 
-/// The update screen: what this release changed, said lightly, once.
+/// The first screen after installing (a welcome) and the one after an update (what is new), each shown once.
 @interface SCITTWelcome : NSObject
 
-/// Shows it if this edition has not been seen, and records that it was when it is actually drawn.
+/// Shows the right one if this edition has not been seen, and records that it was when it is actually drawn.
 + (void)showIfNeeded;
 
-/// Shows it regardless, for the row in Settings that offers it again.
+/// Shows "what is new" regardless, for the row in Settings that offers it again.
 + (void)show;
 
 @end

@@ -40,7 +40,7 @@
 #import "Settings/SCITTSettingsEntry.h"
 #import "Settings/SCITTGesture.h"
 
-NSString *SCIVersionString = @"v0.32.1";  // AlbrhiTT
+NSString *SCIVersionString = @"v0.33.0";  // AlbrhiTT
 
 %ctor {
     [[NSUserDefaults standardUserDefaults] registerDefaults:@{
