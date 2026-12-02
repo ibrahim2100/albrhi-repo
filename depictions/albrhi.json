@@ -107,12 +107,26 @@
       "views": [
         {
           "class": "DepictionSubheaderView",
+          "title": "v1.129.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "• **تيك توك 0.33.0:**\n• صفحة إعدادات تيك توك أرتب: تسعة أقسام بألوان وأيقونات.\n• شريط التحميل أجمل، والتاريخ يظهر على الفيديو الصحيح.",
+          "useSpacing": true
+        },
+        {
+          "class": "DepictionSpacerView",
+          "spacing": 10
+        },
+        {
+          "class": "DepictionSubheaderView",
           "title": "v1.128.0",
           "useBoldText": true
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "• **تنظيف شامل:**",
+          "markdown": "• تحسينات وتنظيف في كل الأدوات.",
           "useSpacing": true
         },
         {
@@ -132,20 +146,6 @@
         {
           "class": "DepictionSpacerView",
           "spacing": 10
-        },
-        {
-          "class": "DepictionSubheaderView",
-          "title": "v1.126.0",
-          "useBoldText": true
-        },
-        {
-          "class": "DepictionMarkdownView",
-          "markdown": "• **إنستغرام 4.9.4:**",
-          "useSpacing": true
-        },
-        {
-          "class": "DepictionSpacerView",
-          "spacing": 10
         }
       ]
     },
@@ -156,7 +156,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.128.0"
+          "text": "1.129.0"
         },
         {
           "class": "DepictionTableTextView",
