@@ -9,7 +9,6 @@
 
 #import "../SCITTStatus.h"
 #import "../SCITTReport.h"
-#import "../SCITTBadge.h"
 #import "../../UI/SCITTWelcome.h"
 #import "../../Tweak.h"
 #import "../../Prefs.h"

@@ -133,7 +133,7 @@ static NSArray<NSString *> *SCITTURLListNames(void) { return @[@"originURLList",
 /// The first usable link of a URL model.
 static NSURL *SCITTLinkOfURLModel(id urlModel) {
     for (NSString *name in SCITTURLListNames()) {
-        NSURL *url = SCITTURLFromValue(SCITTAnswer(urlModel, name));
+        NSURL *url = SCITTURLFromValue(SCITTObjectAnswer(urlModel, name));
         if (url && SCITTURLLooksDownloadable(url)) return url;
     }
     return nil;
@@ -146,7 +146,7 @@ static NSArray *SCITTGearsOfVideo(id videoModel, NSMutableArray<NSString *> *sou
     NSMutableArray *gears = [NSMutableArray array];
     for (NSString *name in @[@"__playBSModel", @"__playBSModelV2", @"awe_playBSModel", @"ttk_playBSModel",
                              @"bitrateModels", @"SDRBitrateModels", @"HDRBitrateModels"]) {
-        id value = SCITTAnswer(videoModel, name);
+        id value = SCITTObjectAnswer(videoModel, name);
         if (value && ![value isKindOfClass:[NSArray class]]) value = SCITTIsGear(value) ? @[value] : nil;
         if (![value isKindOfClass:[NSArray class]] || ![(NSArray *)value count]) continue;
         if (!SCITTIsGear([(NSArray *)value firstObject])) continue;
@@ -158,7 +158,7 @@ static NSArray *SCITTGearsOfVideo(id videoModel, NSMutableArray<NSString *> *sou
 }
 
 static NSString *SCITTGearLabel(id gear, double rate) {
-    id name = SCITTAnswer(gear, @"gearName");
+    id name = SCITTObjectAnswer(gear, @"gearName");
     long long fps = SCITTIntegerOf(gear, @"fps");
     long long hevc = SCITTIntegerOf(gear, @"isBytevc1");
     return [NSString stringWithFormat:@"%@ @ %.0f%@%@",
@@ -170,7 +170,7 @@ static NSString *SCITTGearLabel(id gear, double rate) {
 /// The link of one gear: `playAddr` (a URL model) or `playURLList` (a plain array), whichever this build populated.
 static NSURL *SCITTLinkOfGear(id gear, double rate, NSString **outVia) {
     for (NSString *name in @[@"playAddr", @"playURLList"]) {
-        id value = SCITTAnswer(gear, name);
+        id value = SCITTObjectAnswer(gear, name);
         if (!value) continue;
 
         BOOL isList = [value isKindOfClass:[NSArray class]];

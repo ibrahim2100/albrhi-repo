@@ -14,6 +14,8 @@
 #import "../Copy/SCITTCopyMenu.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
+#import "Runtime/SCITTInstallLog.h"
+#import "Runtime/SCITTRuntime.h"
 
 @interface AWEPlayInteractionWarningElementView : UIView
 @end
@@ -59,13 +61,6 @@ static _Thread_local NSUInteger sciUnmuteDepth = 0;
 
 static NSString *const kSCITTFollowIndexKey = @"albrhi_tt_following_index";
 static NSString *const kSCITTFollowPendingKey = @"albrhi_tt_following_pending";
-
-static BOOL SCITTBrowseHas(Class cls, const char *selector, const char *encoding) {
-    if (!cls) return NO;
-    Method method = class_getInstanceMethod(cls, sel_registerName(selector));
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    return types && strcmp(types, encoding) == 0;
-}
 
 #pragma mark - The warning label
 
@@ -346,71 +341,53 @@ void SCITTInstallBrowse(void) {
         [launchDefaults setBool:YES forKey:kSCITTFollowTrippedKey];
     }
 
-    NSMutableArray<NSString *> *installed = [NSMutableArray array];
-    NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
-    if (SCITTBrowseHas(NSClassFromString(@"AWEPlayInteractionWarningElementView"), "updateContent:", "v24@0:8@16")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"AWEPlayInteractionWarningElementView"), "updateContent:", "v24@0:8@16") installed:@"warnings" skipped:@"AWEPlayInteractionWarningElementView -updateContent:"]) {
         %init(SCITTBrowseWarnings);
-        [installed addObject:@"warnings"];
-    } else {
-        [skipped addObject:@"AWEPlayInteractionWarningElementView -updateContent:"];
     }
 
     Class bot = NSClassFromString(@"TTKPlayInteractionTikBotElement");
-    if (SCITTBrowseHas(bot, "p_shouldShowtikBotButton", "B16@0:8") && SCITTBrowseHas(bot, "p_shouldShowTikbotButtonStatic", "B16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(bot, "p_shouldShowtikBotButton", "B16@0:8") && SCITTInstanceMethodIs(bot, "p_shouldShowTikbotButtonStatic", "B16@0:8") installed:@"tikbot" skipped:@"TTKPlayInteractionTikBotElement -p_shouldShow…"]) {
         %init(SCITTBrowseTikBot);
-        [installed addObject:@"tikbot"];
-    } else {
-        [skipped addObject:@"TTKPlayInteractionTikBotElement -p_shouldShow…"];
     }
     Class botButton = NSClassFromString(@"AWEFeedTikBotButton");
-    if (botButton && [botButton isSubclassOfClass:[UIButton class]]) {
+    if ([log record:botButton && [botButton isSubclassOfClass:[UIButton class]] installed:@"tikbot view" skipped:@"AWEFeedTikBotButton"]) {
         %init(SCITTBrowseTikBotView);
-        [installed addObject:@"tikbot view"];
-    } else {
-        [skipped addObject:@"AWEFeedTikBotButton"];
     }
 
-    if (SCITTBrowseHas(NSClassFromString(@"TTKMediaMusicComponent"), "muteMusicIfNeeded", "v16@0:8")
-        && SCITTBrowseHas(NSClassFromString(@"TTKMediaPlayerRuntime"), "setMute:", "v20@0:8B16")) {
+    if (SCITTInstanceMethodIs(NSClassFromString(@"TTKMediaMusicComponent"), "muteMusicIfNeeded", "v16@0:8")
+        && SCITTInstanceMethodIs(NSClassFromString(@"TTKMediaPlayerRuntime"), "setMute:", "v20@0:8B16")) {
         %init(SCITTBrowseUnmuteComponent);
         %init(SCITTBrowseUnmuteRuntime);
-        [installed addObject:@"unmute"];
+        [log installed:@"unmute"];
     } else {
-        [skipped addObject:@"TTKMediaMusicComponent -muteMusicIfNeeded / TTKMediaPlayerRuntime -setMute:"];
+        [log skipped:@"TTKMediaMusicComponent -muteMusicIfNeeded / TTKMediaPlayerRuntime -setMute:"];
     }
 
     Class feed = NSClassFromString(@"AWENewFeedTableViewController");
-    if (SCITTBrowseHas(NSClassFromString(@"TTKMediaPlayerRuntime"), "playerWillLoopPlaying:", "v24@0:8@16")
-        && SCITTBrowseHas(feed, "scrollToNextVideo", "v16@0:8")
-        && SCITTBrowseHas(feed, "viewDidAppear:", "v20@0:8B16") && SCITTBrowseHas(feed, "viewDidDisappear:", "v20@0:8B16")) {
+    if (SCITTInstanceMethodIs(NSClassFromString(@"TTKMediaPlayerRuntime"), "playerWillLoopPlaying:", "v24@0:8@16")
+        && SCITTInstanceMethodIs(feed, "scrollToNextVideo", "v16@0:8")
+        && SCITTInstanceMethodIs(feed, "viewDidAppear:", "v20@0:8B16") && SCITTInstanceMethodIs(feed, "viewDidDisappear:", "v20@0:8B16")) {
         %init(SCITTBrowseFeedTracker);
         %init(SCITTBrowseAdvance);
-        [installed addObject:@"advance"];
+        [log installed:@"advance"];
     } else {
-        [skipped addObject:@"TTKMediaPlayerRuntime -playerWillLoopPlaying: / AWENewFeedTableViewController -scrollToNextVideo"];
+        [log skipped:@"TTKMediaPlayerRuntime -playerWillLoopPlaying: / AWENewFeedTableViewController -scrollToNextVideo"];
     }
 
     Class container = NSClassFromString(@"AWEFeedContainerViewController");
-    if (NSClassFromString(@"TikTokFeedTabItemFollowControl")
-        && SCITTBrowseHas(container, "segmentControlInitialIndex", "q16@0:8")
-        && SCITTBrowseHas(container, "tabControl", "@16@0:8")
-        && SCITTBrowseHas(container, "viewDidAppear:", "v20@0:8B16")) {
+    if ([log record:NSClassFromString(@"TikTokFeedTabItemFollowControl")
+        && SCITTInstanceMethodIs(container, "segmentControlInitialIndex", "q16@0:8")
+        && SCITTInstanceMethodIs(container, "tabControl", "@16@0:8")
+        && SCITTInstanceMethodIs(container, "viewDidAppear:", "v20@0:8B16") installed:@"following" skipped:@"AWEFeedContainerViewController -segmentControlInitialIndex / TikTokFeedTabItemFollowControl"]) {
         %init(SCITTBrowseFollowing);
-        [installed addObject:@"following"];
-    } else {
-        [skipped addObject:@"AWEFeedContainerViewController -segmentControlInitialIndex / TikTokFeedTabItemFollowControl"];
     }
 
-    if (SCITTBrowseHas(NSClassFromString(@"TTKEditProfileBioStrategy"), "maxTextLength", "q16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKEditProfileBioStrategy"), "maxTextLength", "q16@0:8") installed:@"bio" skipped:@"TTKEditProfileBioStrategy -maxTextLength"]) {
         %init(SCITTBrowseBio);
-        [installed addObject:@"bio"];
-    } else {
-        [skipped addObject:@"TTKEditProfileBioStrategy -maxTextLength"];
     }
 
-    sciBrowseState = [NSString stringWithFormat:@"%@%@",
-        installed.count ? [@"installed: " stringByAppendingString:[installed componentsJoinedByString:@", "]] : @"nothing installed",
-        skipped.count ? [NSString stringWithFormat:@" — skipped: %@", [skipped componentsJoinedByString:@"; "]] : @""];
+    sciBrowseState = log.summary;
     SCILogV(@"[Browse] %@", sciBrowseState);
 }

@@ -12,26 +12,14 @@
 #import "SCITTClean.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
+#import "Runtime/SCITTInstallLog.h"
+#import "Runtime/SCITTRuntime.h"
 
 static NSString *sciCleanState = nil;
 
 // Tallies, one per switch, on the path that executes.
 static NSUInteger sciSurveys = 0, sciTakoFeed = 0, sciTakoSearch = 0, sciTakoComment = 0;
 static NSUInteger sciPendants = 0, sciBubbles = 0, sciBoards = 0, sciMask = 0;
-
-static BOOL SCITTCleanInstance(Class cls, const char *selector, const char *encoding) {
-    if (!cls) return NO;
-    Method method = class_getInstanceMethod(cls, sel_registerName(selector));
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    return types && strcmp(types, encoding) == 0;
-}
-
-static BOOL SCITTCleanClassMethod(Class cls, const char *selector, const char *encoding) {
-    if (!cls) return NO;
-    Method method = class_getClassMethod(cls, sel_registerName(selector));
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    return types && strcmp(types, encoding) == 0;
-}
 
 #pragma mark - Surveys
 
@@ -368,155 +356,92 @@ NSString *SCITTCleanReport(void) {
 }
 
 void SCITTInstallClean(void) {
-    NSMutableArray<NSString *> *installed = [NSMutableArray array];
-    NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
     Class survey = NSClassFromString(@"TIKTOKFeedSurveyManager");
-    if (SCITTCleanInstance(survey, "canShowSurvey:preModel:playInteractionContext:", "B40@0:8@16@24@32")
-        && SCITTCleanInstance(survey, "canShowSurveyForPreloadModel:playInteractionContext:", "B32@0:8@16@24")) {
+    if ([log record:SCITTInstanceMethodIs(survey, "canShowSurvey:preModel:playInteractionContext:", "B40@0:8@16@24@32")
+        && SCITTInstanceMethodIs(survey, "canShowSurveyForPreloadModel:playInteractionContext:", "B32@0:8@16@24") installed:@"survey manager" skipped:@"TIKTOKFeedSurveyManager -canShowSurvey…"]) {
         %init(SCITTCleanSurveyManager);
-        [installed addObject:@"survey manager"];
-    } else {
-        [skipped addObject:@"TIKTOKFeedSurveyManager -canShowSurvey…"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"TTKFeedSurveyFeedConfig"), "canShowSurveyForModel:previousModel:playInteractionContext:currentIndex:", "B48@0:8@16@24@32q40")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKFeedSurveyFeedConfig"), "canShowSurveyForModel:previousModel:playInteractionContext:currentIndex:", "B48@0:8@16@24@32q40") installed:@"survey feed config" skipped:@"TTKFeedSurveyFeedConfig"]) {
         %init(SCITTCleanSurveyFeedConfig);
-        [installed addObject:@"survey feed config"];
-    } else {
-        [skipped addObject:@"TTKFeedSurveyFeedConfig"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"TTKFeedSurveyBaseConfig"), "canShowSurveyForModel:previousModel:playInteractionContext:currentIndex:", "B48@0:8@16@24@32q40")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKFeedSurveyBaseConfig"), "canShowSurveyForModel:previousModel:playInteractionContext:currentIndex:", "B48@0:8@16@24@32q40") installed:@"survey base config" skipped:@"TTKFeedSurveyBaseConfig"]) {
         %init(SCITTCleanSurveyBaseConfig);
-        [installed addObject:@"survey base config"];
-    } else {
-        [skipped addObject:@"TTKFeedSurveyBaseConfig"];
     }
     Class multi = NSClassFromString(@"TTKFeedSurveyMultiConfig");
-    if (SCITTCleanInstance(multi, "canShowSurveyForModel:previousModel:playInteractionContext:", "B40@0:8@16@24@32")
-        && SCITTCleanInstance(multi, "canShowSurveyForPreloadModel:playInteractionContext:", "B32@0:8@16@24")) {
+    if ([log record:SCITTInstanceMethodIs(multi, "canShowSurveyForModel:previousModel:playInteractionContext:", "B40@0:8@16@24@32")
+        && SCITTInstanceMethodIs(multi, "canShowSurveyForPreloadModel:playInteractionContext:", "B32@0:8@16@24") installed:@"survey multi config" skipped:@"TTKFeedSurveyMultiConfig"]) {
         %init(SCITTCleanSurveyMultiConfig);
-        [installed addObject:@"survey multi config"];
-    } else {
-        [skipped addObject:@"TTKFeedSurveyMultiConfig"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"TTKCommerceSurveyService"), "canShowSurvey:", "B24@0:8@16")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKCommerceSurveyService"), "canShowSurvey:", "B24@0:8@16") installed:@"shop survey" skipped:@"TTKCommerceSurveyService"]) {
         %init(SCITTCleanSurveyCommerce);
-        [installed addObject:@"shop survey"];
-    } else {
-        [skipped addObject:@"TTKCommerceSurveyService"];
     }
 
     static const char *kTakoEntrance = "shouldShowTakoEntranceWithAwemeModel:referString:playlistPreviousPage:";
-    if (SCITTCleanInstance(NSClassFromString(@"TTKFeedRightTakoElement"), kTakoEntrance, "B40@0:8@16@24@32")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKFeedRightTakoElement"), kTakoEntrance, "B40@0:8@16@24@32") installed:@"tako element" skipped:@"TTKFeedRightTakoElement"]) {
         %init(SCITTCleanTakoElement);
-        [installed addObject:@"tako element"];
-    } else {
-        [skipped addObject:@"TTKFeedRightTakoElement"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"TTKFeedFYPBottomRightTakoEntranceComponent"), kTakoEntrance, "B40@0:8@16@24@32")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKFeedFYPBottomRightTakoEntranceComponent"), kTakoEntrance, "B40@0:8@16@24@32") installed:@"tako component" skipped:@"TTKFeedFYPBottomRightTakoEntranceComponent"]) {
         %init(SCITTCleanTakoComponent);
-        [installed addObject:@"tako component"];
-    } else {
-        [skipped addObject:@"TTKFeedFYPBottomRightTakoEntranceComponent"];
     }
     Class plugin = NSClassFromString(@"_TtC31TikTokFeedInteractionBizImplExt34FeedInteractionTakoEntryPluginImpl");
-    if (SCITTCleanInstance(plugin, kTakoEntrance, "B40@0:8@16@24@32") && SCITTCleanInstance(plugin, "shouldShowTakoPromptBubble", "B16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(plugin, kTakoEntrance, "B40@0:8@16@24@32") && SCITTInstanceMethodIs(plugin, "shouldShowTakoPromptBubble", "B16@0:8") installed:@"tako plugin" skipped:@"FeedInteractionTakoEntryPluginImpl"]) {
         %init(SCITTCleanTakoPlugin);
-        [installed addObject:@"tako plugin"];
-    } else {
-        [skipped addObject:@"FeedInteractionTakoEntryPluginImpl"];
     }
     Class feedPlugin = NSClassFromString(@"_TtC17TikTokFeedImplExt23FeedTakoEntryPluginImpl");
-    if (SCITTCleanInstance(feedPlugin, kTakoEntrance, "B40@0:8@16@24@32") && SCITTCleanInstance(feedPlugin, "shouldShowFYPTabOrSearchInflowTakoEntrance", "B16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(feedPlugin, kTakoEntrance, "B40@0:8@16@24@32") && SCITTInstanceMethodIs(feedPlugin, "shouldShowFYPTabOrSearchInflowTakoEntrance", "B16@0:8") installed:@"tako feed plugin" skipped:@"FeedTakoEntryPluginImpl"]) {
         %init(SCITTCleanTakoFeedPlugin);
-        [installed addObject:@"tako feed plugin"];
-    } else {
-        [skipped addObject:@"FeedTakoEntryPluginImpl"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"_TtC26TikTokTabDataCenterImplExt32TabDataCenterTakoEntryPluginImpl"), "shouldShowFYPTabOrSearchInflowTakoEntrance", "B16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"_TtC26TikTokTabDataCenterImplExt32TabDataCenterTakoEntryPluginImpl"), "shouldShowFYPTabOrSearchInflowTakoEntrance", "B16@0:8") installed:@"tako tab plugin" skipped:@"TabDataCenterTakoEntryPluginImpl"]) {
         %init(SCITTCleanTakoTabPlugin);
-        [installed addObject:@"tako tab plugin"];
-    } else {
-        [skipped addObject:@"TabDataCenterTakoEntryPluginImpl"];
     }
     Class innerService = NSClassFromString(@"TikTokTakoEntryInnerService");
-    if (SCITTCleanInstance(innerService, kTakoEntrance, "B40@0:8@16@24@32") && SCITTCleanInstance(innerService, "shouldShowFYPTabOrSearchInflowTakoEntrance", "B16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(innerService, kTakoEntrance, "B40@0:8@16@24@32") && SCITTInstanceMethodIs(innerService, "shouldShowFYPTabOrSearchInflowTakoEntrance", "B16@0:8") installed:@"tako inner service" skipped:@"TikTokTakoEntryInnerService"]) {
         %init(SCITTCleanTakoInnerService);
-        [installed addObject:@"tako inner service"];
-    } else {
-        [skipped addObject:@"TikTokTakoEntryInnerService"];
     }
     Class bar = NSClassFromString(@"TTKFeedBottomBarTakoManager");
-    if (SCITTCleanInstance(bar, "shouldShowTakoBottomBarWith:", "B24@0:8@16") && SCITTCleanInstance(bar, "shouldShowWithData:", "B24@0:8@16")) {
+    if ([log record:SCITTInstanceMethodIs(bar, "shouldShowTakoBottomBarWith:", "B24@0:8@16") && SCITTInstanceMethodIs(bar, "shouldShowWithData:", "B24@0:8@16") installed:@"tako bottom bar" skipped:@"TTKFeedBottomBarTakoManager"]) {
         %init(SCITTCleanTakoBottomBar);
-        [installed addObject:@"tako bottom bar"];
-    } else {
-        [skipped addObject:@"TTKFeedBottomBarTakoManager"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"TTKFeedBannerTakoAppearHandler"), "canDisplayBanner", "B16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKFeedBannerTakoAppearHandler"), "canDisplayBanner", "B16@0:8") installed:@"tako banner" skipped:@"TTKFeedBannerTakoAppearHandler"]) {
         %init(SCITTCleanTakoBanner);
-        [installed addObject:@"tako banner"];
-    } else {
-        [skipped addObject:@"TTKFeedBannerTakoAppearHandler"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"TTKSearchTabBar"), "p_isTakoAllow", "B16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKSearchTabBar"), "p_isTakoAllow", "B16@0:8") installed:@"tako search tab" skipped:@"TTKSearchTabBar"]) {
         %init(SCITTCleanTakoSearchTabBar);
-        [installed addObject:@"tako search tab"];
-    } else {
-        [skipped addObject:@"TTKSearchTabBar"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"TTKSearchInnerAskTakoService"), "shouldDisableAskTakoCard", "B16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKSearchInnerAskTakoService"), "shouldDisableAskTakoCard", "B16@0:8") installed:@"tako search card" skipped:@"TTKSearchInnerAskTakoService"]) {
         %init(SCITTCleanTakoSearchCard);
-        [installed addObject:@"tako search card"];
-    } else {
-        [skipped addObject:@"TTKSearchInnerAskTakoService"];
     }
-    if (SCITTCleanClassMethod(NSClassFromString(@"TTKCommentTakoGateHelper"), "shouldShowTakoInCommentWithAweme:", "B24@0:8@16")) {
+    if ([log record:SCITTClassMethodIs(NSClassFromString(@"TTKCommentTakoGateHelper"), "shouldShowTakoInCommentWithAweme:", "B24@0:8@16") installed:@"tako comments" skipped:@"TTKCommentTakoGateHelper"]) {
         %init(SCITTCleanTakoComments);
-        [installed addObject:@"tako comments"];
-    } else {
-        [skipped addObject:@"TTKCommentTakoGateHelper"];
     }
 
     Class pendants = NSClassFromString(@"TTKPendantUIManager");
-    if (SCITTCleanInstance(pendants, "tryAddPendantWithController:inContainer:", "{CGRect={CGPoint=dd}{CGSize=dd}}32@0:8@16@24")
-        && SCITTCleanInstance(pendants, "tryAddPendantWithController:inContainer:adjustPosition:", "{CGRect={CGPoint=dd}{CGSize=dd}}36@0:8@16@24B32")) {
+    if (SCITTInstanceMethodIs(pendants, "tryAddPendantWithController:inContainer:", "{CGRect={CGPoint=dd}{CGSize=dd}}32@0:8@16@24")
+        && SCITTInstanceMethodIs(pendants, "tryAddPendantWithController:inContainer:adjustPosition:", "{CGRect={CGPoint=dd}{CGSize=dd}}36@0:8@16@24B32")) {
         %init(SCITTCleanPendants);
-        [installed addObject:@"pendants"];
+        [log installed:@"pendants"];
     } else {
-        [skipped addObject:@"TTKPendantUIManager"];
+        [log skipped:@"TTKPendantUIManager"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"TTKCampaignPendantManager"), "couldShowPendantBubbleWithType:", "B24@0:8Q16")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKCampaignPendantManager"), "couldShowPendantBubbleWithType:", "B24@0:8Q16") installed:@"pendant bubbles" skipped:@"TTKCampaignPendantManager"]) {
         %init(SCITTCleanPendantBubbles);
-        [installed addObject:@"pendant bubbles"];
-    } else {
-        [skipped addObject:@"TTKCampaignPendantManager"];
     }
 
-    if (SCITTCleanInstance(NSClassFromString(@"TTKFeedBottomBarBulletinBoardViewManager"), "shouldShowWithData:", "B24@0:8@16")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKFeedBottomBarBulletinBoardViewManager"), "shouldShowWithData:", "B24@0:8@16") installed:@"board card" skipped:@"TTKFeedBottomBarBulletinBoardViewManager"]) {
         %init(SCITTCleanBoardFeed);
-        [installed addObject:@"board card"];
-    } else {
-        [skipped addObject:@"TTKFeedBottomBarBulletinBoardViewManager"];
     }
-    if (SCITTCleanInstance(NSClassFromString(@"TTKInboxBulletinBoardManager"), "canShowBulletinBoardCreateGuideBannerInProfile", "B16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"TTKInboxBulletinBoardManager"), "canShowBulletinBoardCreateGuideBannerInProfile", "B16@0:8") installed:@"board profile banner" skipped:@"TTKInboxBulletinBoardManager"]) {
         %init(SCITTCleanBoardProfile);
-        [installed addObject:@"board profile banner"];
-    } else {
-        [skipped addObject:@"TTKInboxBulletinBoardManager"];
     }
 
     Class mask = NSClassFromString(@"AWEPlayInteractionServerDerivedMaskViewManager");
-    if (SCITTCleanInstance(mask, "updateServerDerivedMaskView", "v16@0:8")
-        && SCITTCleanInstance(mask, "handleUpdateServerDerivedMaskView:", "v24@0:8@16")) {
+    if ([log record:SCITTInstanceMethodIs(mask, "updateServerDerivedMaskView", "v16@0:8")
+        && SCITTInstanceMethodIs(mask, "handleUpdateServerDerivedMaskView:", "v24@0:8@16") installed:@"mask" skipped:@"AWEPlayInteractionServerDerivedMaskViewManager"]) {
         %init(SCITTCleanMask);
-        [installed addObject:@"mask"];
-    } else {
-        [skipped addObject:@"AWEPlayInteractionServerDerivedMaskViewManager"];
     }
 
-    sciCleanState = [NSString stringWithFormat:@"%@%@",
-        installed.count ? [@"installed: " stringByAppendingString:[installed componentsJoinedByString:@", "]] : @"nothing installed",
-        skipped.count ? [NSString stringWithFormat:@" — skipped: %@", [skipped componentsJoinedByString:@"; "]] : @""];
+    sciCleanState = log.summary;
     SCILogV(@"[Clean] %@", sciCleanState);
 }

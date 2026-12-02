@@ -14,6 +14,8 @@
 #import "SCITTLinks.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
+#import "Runtime/SCITTInstallLog.h"
+#import "Runtime/SCITTRuntime.h"
 
 static NSString *sciLinksState = nil;
 static NSMutableDictionary<NSString *, NSNumber *> *sciLinkDoors = nil;
@@ -21,13 +23,6 @@ static NSString *sciLinkLastHost = nil, *sciLinkLastDoor = nil, *sciLinkLastMiss
 static NSUInteger sciLinkUnwrapped = 0, sciLinkWrapperNoTarget = 0, sciLinkKept = 0;
 static NSString *sciLinkRecentURL = nil;
 static CFAbsoluteTime sciLinkRecentAt = 0;
-
-static BOOL SCITTLinksHas(Class cls, const char *selector, const char *encoding) {
-    if (!cls) return NO;
-    Method method = class_getInstanceMethod(cls, sel_registerName(selector));
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    return types && strcmp(types, encoding) == 0;
-}
 
 static BOOL SCITTHostIsTikTokOwned(NSString *host) {
     static NSArray<NSString *> *suffixes;
@@ -96,15 +91,6 @@ static void SCITTSendToSafari(NSURL *url, NSString *door) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
     });
-}
-
-/// The controller a view is inside, nearest first.
-static UIViewController *SCITTControllerOf(UIView *view) {
-    UIResponder *responder = view;
-    for (NSInteger i = 0; responder && i < 30; i++, responder = responder.nextResponder) {
-        if ([responder isKindOfClass:[UIViewController class]]) return (UIViewController *)responder;
-    }
-    return nil;
 }
 
 static void SCITTCloseBrowser(UIViewController *controller) {
@@ -278,7 +264,7 @@ static BOOL SCITTIsBrowserController(UIViewController *controller) {
     NSURL *target = SCITTForeignTarget(request.URL);
     if (!target) return %orig;
 
-    UIViewController *owner = SCITTControllerOf(self);
+    UIViewController *owner = SCITTViewControllerOf(self);
     if (SCITTIsBrowserController(owner)) {
         SCITTSendToSafari(target, @"web view loadRequest:");
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -312,67 +298,46 @@ NSString *SCITTLinksReport(void) {
 }
 
 void SCITTInstallLinks(void) {
-    NSMutableArray<NSString *> *installed = [NSMutableArray array];
-    NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
     Class router = NSClassFromString(@"GBLRouterImpl");
-    if (SCITTLinksHas(router, "openURLString:", "v24@0:8@16")
-        && SCITTLinksHas(router, "openURLString:fromInside:completion:", "v36@0:8@16B24@?28")
-        && SCITTLinksHas(router, "openURLString:fromInside:fromViewController:completion:", "v44@0:8@16B24@28@?36")
-        && SCITTLinksHas(router, "openURLString:userInfo:fromInside:fromViewController:completion:onWillDismiss:", "v60@0:8@16@24B32@36@?44@?52")) {
+    if ([log record:SCITTInstanceMethodIs(router, "openURLString:", "v24@0:8@16")
+        && SCITTInstanceMethodIs(router, "openURLString:fromInside:completion:", "v36@0:8@16B24@?28")
+        && SCITTInstanceMethodIs(router, "openURLString:fromInside:fromViewController:completion:", "v44@0:8@16B24@28@?36")
+        && SCITTInstanceMethodIs(router, "openURLString:userInfo:fromInside:fromViewController:completion:onWillDismiss:", "v60@0:8@16@24B32@36@?44@?52") installed:@"router" skipped:@"GBLRouterImpl -openURLString:…"]) {
         %init(SCITTLinksRouter);
-        [installed addObject:@"router"];
-    } else {
-        [skipped addObject:@"GBLRouterImpl -openURLString:…"];
     }
 
     Class container = NSClassFromString(@"AWE3rdWebContainerService");
-    if (SCITTLinksHas(container, "openURL:configuration:", "v32@0:8@16@24")
-        && SCITTLinksHas(container, "openURL:dataflowId:", "v32@0:8@16Q24")
-        && SCITTLinksHas(container, "openURL:fallback:", "v32@0:8@16@?24")
-        && SCITTLinksHas(container, "openURL:dataflowId:fallback:", "v40@0:8@16Q24@?32")) {
+    if ([log record:SCITTInstanceMethodIs(container, "openURL:configuration:", "v32@0:8@16@24")
+        && SCITTInstanceMethodIs(container, "openURL:dataflowId:", "v32@0:8@16Q24")
+        && SCITTInstanceMethodIs(container, "openURL:fallback:", "v32@0:8@16@?24")
+        && SCITTInstanceMethodIs(container, "openURL:dataflowId:fallback:", "v40@0:8@16Q24@?32") installed:@"container" skipped:@"AWE3rdWebContainerService -openURL:…"]) {
         %init(SCITTLinksContainer);
-        [installed addObject:@"container"];
-    } else {
-        [skipped addObject:@"AWE3rdWebContainerService -openURL:…"];
     }
 
     Class third = NSClassFromString(@"AWEThirdWebModuleServiceImpl");
-    if (SCITTLinksHas(third, "shouldOpenURLInIAB:", "B24@0:8@16") && SCITTLinksHas(third, "tryOpenURL:dataflowId:", "B32@0:8@16@24")
-        && SCITTLinksHas(third, "tryOpenURLString:dataflowId:", "B32@0:8@16@24")) {
+    if ([log record:SCITTInstanceMethodIs(third, "shouldOpenURLInIAB:", "B24@0:8@16") && SCITTInstanceMethodIs(third, "tryOpenURL:dataflowId:", "B32@0:8@16@24")
+        && SCITTInstanceMethodIs(third, "tryOpenURLString:dataflowId:", "B32@0:8@16@24") installed:@"third-web" skipped:@"AWEThirdWebModuleServiceImpl"]) {
         %init(SCITTLinksThirdWeb);
-        [installed addObject:@"third-web"];
-    } else {
-        [skipped addObject:@"AWEThirdWebModuleServiceImpl"];
     }
 
     Class dfid = NSClassFromString(@"PHFDfidRouterServiceImpl");
-    if (SCITTLinksHas(dfid, "shouldOpenURLInIAB:", "B24@0:8@16") && SCITTLinksHas(dfid, "tryOpenURL:dataflowId:", "B32@0:8@16@24")
-        && SCITTLinksHas(dfid, "tryOpenURLString:dataflowId:", "B32@0:8@16@24")) {
+    if ([log record:SCITTInstanceMethodIs(dfid, "shouldOpenURLInIAB:", "B24@0:8@16") && SCITTInstanceMethodIs(dfid, "tryOpenURL:dataflowId:", "B32@0:8@16@24")
+        && SCITTInstanceMethodIs(dfid, "tryOpenURLString:dataflowId:", "B32@0:8@16@24") installed:@"dfid" skipped:@"PHFDfidRouterServiceImpl"]) {
         %init(SCITTLinksDfid);
-        [installed addObject:@"dfid"];
-    } else {
-        [skipped addObject:@"PHFDfidRouterServiceImpl"];
     }
 
     Class safari = NSClassFromString(@"AWESafariViewController");
-    if (SCITTLinksHas(safari, "viewDidAppear:", "v20@0:8B16") && SCITTLinksHas(safari, "requestURL", "@16@0:8")
-        && SCITTLinksHas(safari, "lastURLString", "@16@0:8")) {
+    if ([log record:SCITTInstanceMethodIs(safari, "viewDidAppear:", "v20@0:8B16") && SCITTInstanceMethodIs(safari, "requestURL", "@16@0:8")
+        && SCITTInstanceMethodIs(safari, "lastURLString", "@16@0:8") installed:@"safari-view" skipped:@"AWESafariViewController"]) {
         %init(SCITTLinksSafariView);
-        [installed addObject:@"safari-view"];
-    } else {
-        [skipped addObject:@"AWESafariViewController"];
     }
 
-    if (SCITTLinksHas([WKWebView class], "loadRequest:", "@24@0:8@16")) {
+    if ([log record:SCITTInstanceMethodIs([WKWebView class], "loadRequest:", "@24@0:8@16") installed:@"web view" skipped:@"WKWebView -loadRequest:"]) {
         %init(SCITTLinksWebView);
-        [installed addObject:@"web view"];
-    } else {
-        [skipped addObject:@"WKWebView -loadRequest:"];
     }
 
-    sciLinksState = [NSString stringWithFormat:@"%@%@",
-        installed.count ? [@"installed: " stringByAppendingString:[installed componentsJoinedByString:@", "]] : @"nothing installed",
-        skipped.count ? [NSString stringWithFormat:@" — skipped: %@", [skipped componentsJoinedByString:@"; "]] : @""];
+    sciLinksState = log.summary;
     SCILogV(@"[Links] %@", sciLinksState);
 }

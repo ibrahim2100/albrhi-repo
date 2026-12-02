@@ -18,6 +18,8 @@
 #import "../../SCILog.h"
 #import "../../Localization/SCILocalize.h"
 #import "../Messages/SCITTRecalledStore.h"
+#import "Runtime/SCITTInstallLog.h"
+#import "Runtime/SCITTRuntime.h"
 
 @interface AWEUserService : NSObject
 @end
@@ -59,14 +61,6 @@ static NSUInteger sciMarkedCount = 0;
 
 /// Where the visitor log lives.
 static NSString *const kSCITTVisitorKey = @"albrhi_tt_visitors";
-
-static BOOL SCITTEncodingMatches(Class cls, NSString *selectorName, NSString *expected) {
-    Method method = class_getInstanceMethod(cls, NSSelectorFromString(selectorName));
-    if (!method) return NO;
-
-    const char *types = method_getTypeEncoding(method);
-    return types && [expected isEqualToString:[NSString stringWithUTF8String:types]];
-}
 
 #pragma mark - The account limit
 
@@ -471,63 +465,47 @@ NSString *SCITTExtrasReport(void) {
 %end
 
 void SCITTInstallExtras(void) {
-    NSMutableArray<NSString *> *installed = [NSMutableArray array];
-    NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
     Class accounts = NSClassFromString(@"AWEUserService");
-    if (accounts && SCITTEncodingMatches(accounts, @"maxLoginedAccounts", @"Q16@0:8")) {
+    if ([log record:accounts && SCITTInstanceMethodIs(accounts, "maxLoginedAccounts", "Q16@0:8") installed:@"-maxLoginedAccounts" skipped:@"AWEUserService -maxLoginedAccounts"]) {
         %init(SCITTAccounts);
-        [installed addObject:@"-maxLoginedAccounts"];
-    } else {
-        [skipped addObject:@"AWEUserService -maxLoginedAccounts"];
     }
 
     Class message = NSClassFromString(@"TIMOMessage");
-    if (message && SCITTEncodingMatches(message, @"recalled", @"B16@0:8")) {
+    if ([log record:message && SCITTInstanceMethodIs(message, "recalled", "B16@0:8") installed:@"-recalled" skipped:@"TIMOMessage -recalled"]) {
         %init(SCITTKeepRecalled);
-        [installed addObject:@"-recalled"];
-    } else {
-        [skipped addObject:@"TIMOMessage -recalled"];
     }
 
-    if (message && SCITTEncodingMatches(message, @"setRecalled:", @"v20@0:8B16")) {
+    if ([log record:message && SCITTInstanceMethodIs(message, "setRecalled:", "v20@0:8B16") installed:@"-setRecalled:" skipped:@"TIMOMessage -setRecalled:"]) {
         %init(SCITTKeepRecalledSetter);
-        [installed addObject:@"-setRecalled:"];
-    } else {
-        [skipped addObject:@"TIMOMessage -setRecalled:"];
     }
 
     // The bubble: every selector this reads or hooks asked of the build first, and the text badge stays as the fallback if any is missing.
     Class cellView = NSClassFromString(@"AWEIMTextMessageCellView");
     if (cellView
-        && SCITTEncodingMatches(cellView, @"p_setBubbleLayerColor", @"v16@0:8")
-        && SCITTEncodingMatches(cellView, @"p_configWithCellViewModel:oldCellViewModel:", @"v32@0:8@16@24")
-        && SCITTEncodingMatches(cellView, @"bubbleLayer", @"@16@0:8")
-        && SCITTEncodingMatches(cellView, @"message", @"@16@0:8")
-        && SCITTEncodingMatches(NSClassFromString(@"AWEIMMessage") ?: [NSObject class], @"serverMessageID", @"q16@0:8")) {
+        && SCITTInstanceMethodIs(cellView, "p_setBubbleLayerColor", "v16@0:8")
+        && SCITTInstanceMethodIs(cellView, "p_configWithCellViewModel:oldCellViewModel:", "v32@0:8@16@24")
+        && SCITTInstanceMethodIs(cellView, "bubbleLayer", "@16@0:8")
+        && SCITTInstanceMethodIs(cellView, "message", "@16@0:8")
+        && SCITTInstanceMethodIs(NSClassFromString(@"AWEIMMessage") ?: [NSObject class], "serverMessageID", "q16@0:8")) {
         %init(SCITTRecalledBubble);
         sciTintState = @"installed: AWEIMTextMessageCellView";
-        [installed addObject:@"AWEIMTextMessageCellView (recalled bubble tint)"];
+        [log installed:@"AWEIMTextMessageCellView (recalled bubble tint)"];
     } else {
         sciTintState = cellView ? @"stood down: a selector is missing or differently typed; the text badge marks instead"
                                 : @"stood down: AWEIMTextMessageCellView absent; the text badge marks instead";
-        [skipped addObject:@"AWEIMTextMessageCellView (recalled bubble tint)"];
+        [log skipped:@"AWEIMTextMessageCellView (recalled bubble tint)"];
     }
 
-    if (message && SCITTEncodingMatches(message, @"content", @"@16@0:8")) {
+    if ([log record:message && SCITTInstanceMethodIs(message, "content", "@16@0:8") installed:@"-content (recalled mark)" skipped:@"TIMOMessage -content"]) {
         %init(SCITTMarkRecalled);
-        [installed addObject:@"-content (recalled mark)"];
-    } else {
-        [skipped addObject:@"TIMOMessage -content"];
     }
 
     Class online = NSClassFromString(@"AWEIMActivityStatusReportManager");
-    if (online && SCITTEncodingMatches(online, @"p_enableReportOnlineStatus", @"B16@0:8")
-               && SCITTEncodingMatches(online, @"p_reportActivityStatusWithParams:", @"v24@0:8@16")) {
+    if ([log record:online && SCITTInstanceMethodIs(online, "p_enableReportOnlineStatus", "B16@0:8")
+               && SCITTInstanceMethodIs(online, "p_reportActivityStatusWithParams:", "v24@0:8@16") installed:@"-p_report… (hide online)" skipped:@"AWEIMActivityStatusReportManager -p_report…"]) {
         %init(SCITTHideOnline);
-        [installed addObject:@"-p_report… (hide online)"];
-    } else {
-        [skipped addObject:@"AWEIMActivityStatusReportManager -p_report…"];
     }
 
     struct { const char *name; const char *selector; const char *encoding; int group; } loops[] = {
@@ -541,8 +519,8 @@ void SCITTInstallExtras(void) {
 
     for (size_t i = 0; i < sizeof(loops) / sizeof(loops[0]); i++) {
         Class engine = NSClassFromString(@(loops[i].name));
-        if (!engine || !SCITTEncodingMatches(engine, @(loops[i].selector), @(loops[i].encoding))) {
-            [skipped addObject:[NSString stringWithFormat:@"%s -setLooping:", loops[i].name]];
+        if (!engine || !SCITTInstanceMethodIs(engine, loops[i].selector, loops[i].encoding)) {
+            [log skipped:[NSString stringWithFormat:@"%s -setLooping:", loops[i].name]];
             continue;
         }
 
@@ -551,27 +529,18 @@ void SCITTInstallExtras(void) {
             case 1: %init(SCITTNoLoopOwn); break;
             case 2: %init(SCITTNoLoopSystem); break;
             case 3: %init(SCITTNoLoopAdapter); break;
-            case 4: if (SCITTEncodingMatches(engine, @"setLoop:", @"v20@0:8B16") && SCITTEncodingMatches(engine, @"looping", @"B16@0:8")) %init(SCITTNoLoopMain); else { [skipped addObject:@"TTKMainOwnPlayer -setLoop:/-looping"]; continue; } break;
-            case 5: if (SCITTEncodingMatches(engine, @"looping", @"B16@0:8")) %init(SCITTNoLoopEngine); else { [skipped addObject:@"TTVideoEngine -looping"]; continue; } break;
+            case 4: if (SCITTInstanceMethodIs(engine, "setLoop:", "v20@0:8B16") && SCITTInstanceMethodIs(engine, "looping", "B16@0:8")) %init(SCITTNoLoopMain); else { [log skipped:@"TTKMainOwnPlayer -setLoop:/-looping"]; continue; } break;
+            case 5: if (SCITTInstanceMethodIs(engine, "looping", "B16@0:8")) %init(SCITTNoLoopEngine); else { [log skipped:@"TTVideoEngine -looping"]; continue; } break;
         }
-        [installed addObject:[NSString stringWithFormat:@"%s -setLooping: (no loop)", loops[i].name]];
+        [log installed:[NSString stringWithFormat:@"%s -setLooping: (no loop)", loops[i].name]];
     }
 
     Class presenter = NSClassFromString(@"TTKProfileViewsPresenter");
-    if (presenter && SCITTEncodingMatches(presenter, @"model", @"@16@0:8")) {
+    if ([log record:presenter && SCITTInstanceMethodIs(presenter, "model", "@16@0:8") installed:@"-model (visitor log)" skipped:@"TTKProfileViewsPresenter -model"]) {
         %init(SCITTVisitors);
-        [installed addObject:@"-model (visitor log)"];
-    } else {
-        [skipped addObject:@"TTKProfileViewsPresenter -model"];
     }
 
-    sciExtrasState = [NSString stringWithFormat:@"%@%@",
-        installed.count ? [@"installed: " stringByAppendingString:
-                              [installed componentsJoinedByString:@", "]]
-                        : @"nothing installed",
-        skipped.count ? [NSString stringWithFormat:@" — skipped: %@",
-                            [skipped componentsJoinedByString:@"; "]]
-                      : @""];
+    sciExtrasState = log.summary;
 
     SCILogV(@"[Extras] %@", sciExtrasState);
 }

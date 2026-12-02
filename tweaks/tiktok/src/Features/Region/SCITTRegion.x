@@ -13,6 +13,8 @@
 #import "SCITTRegionTable.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
+#import "Runtime/SCITTInstallLog.h"
+#import "Runtime/SCITTRuntime.h"
 
 static NSUInteger sciRegionAnswered = 0;
 static NSString *sciRegionState = nil;
@@ -28,13 +30,6 @@ static NSString *SCITTRegionCodeUpper(void)  { NSDictionary *r = SCITTChosenRegi
 static NSString *SCITTRegionMCCMNC(void)     { NSDictionary *r = SCITTChosenRegion(); if (!r) return nil; sciRegionAnswered++; return [r[@"mcc"] stringByAppendingString:r[@"mnc"]]; }
 static NSString *SCITTRegionMCC(void)        { NSDictionary *r = SCITTChosenRegion(); if (r) sciRegionAnswered++; return r[@"mcc"]; }
 static NSString *SCITTRegionMNC(void)        { NSDictionary *r = SCITTChosenRegion(); if (r) sciRegionAnswered++; return r[@"mnc"]; }
-
-static BOOL SCITTHas(Class cls, BOOL meta, const char *selector, const char *encoding) {
-    if (!cls) return NO;
-    Method method = class_getInstanceMethod(meta ? object_getClass(cls) : cls, sel_registerName(selector));
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    return types && strcmp(types, encoding) == 0;
-}
 
 %group SCITTRegionStoreService
 %hook TTKStoreRegionService
@@ -168,45 +163,44 @@ NSString *SCITTRegionReport(void) {
 }
 
 void SCITTInstallRegion(void) {
-    NSMutableArray *installed = [NSMutableArray array], *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
     const char *obj = "@16@0:8";
 
     Class service = NSClassFromString(@"TTKStoreRegionService");
-    if (SCITTHas(service, NO, "storeRegion", obj) && SCITTHas(service, NO, "getStoreRegion", obj)) {
-        %init(SCITTRegionStoreService); [installed addObject:@"TTKStoreRegionService"];
-    } else { [skipped addObject:@"TTKStoreRegionService"]; }
+    if ([log record:SCITTMethodIs(service, NO, "storeRegion", obj) && SCITTMethodIs(service, NO, "getStoreRegion", obj) installed:@"TTKStoreRegionService" skipped:@"TTKStoreRegionService"]) {
+        %init(SCITTRegionStoreService);
+    }
 
     Class manager = NSClassFromString(@"TIKTOKRegionManager");
     BOOL managerOK = manager != nil;
     const char *managerSelectors[] = { "region", "systemRegion", "storeRegion", "currentRegionV2", "localRegion", "carrierRegion", "mccmnc" };
-    for (size_t i = 0; i < sizeof(managerSelectors) / sizeof(managerSelectors[0]); i++) managerOK = managerOK && SCITTHas(manager, YES, managerSelectors[i], obj);
-    if (managerOK) { %init(SCITTRegionManagerGroup); [installed addObject:@"TIKTOKRegionManager"]; }
-    else { [skipped addObject:@"TIKTOKRegionManager"]; }
+    for (size_t i = 0; i < sizeof(managerSelectors) / sizeof(managerSelectors[0]); i++) managerOK = managerOK && SCITTMethodIs(manager, YES, managerSelectors[i], obj);
+    if ([log record:managerOK installed:@"TIKTOKRegionManager" skipped:@"TIKTOKRegionManager"]) {
+        %init(SCITTRegionManagerGroup);
+    }
 
     Class cache = NSClassFromString(@"ATSRegionCacheManager");
-    if (SCITTHas(cache, NO, "getRegion", obj) && SCITTHas(cache, NO, "region", obj) && SCITTHas(cache, NO, "storeRegionFromCache", obj)) {
-        %init(SCITTRegionCache); [installed addObject:@"ATSRegionCacheManager"];
-    } else { [skipped addObject:@"ATSRegionCacheManager"]; }
+    if ([log record:SCITTMethodIs(cache, NO, "getRegion", obj) && SCITTMethodIs(cache, NO, "region", obj) && SCITTMethodIs(cache, NO, "storeRegionFromCache", obj) installed:@"ATSRegionCacheManager" skipped:@"ATSRegionCacheManager"]) {
+        %init(SCITTRegionCache);
+    }
 
-    if (SCITTHas(NSClassFromString(@"TTKStoreRegionModel"), NO, "storeRegion", obj)) {
-        %init(SCITTRegionModelGroup); [installed addObject:@"TTKStoreRegionModel"];
-    } else { [skipped addObject:@"TTKStoreRegionModel"]; }
+    if ([log record:SCITTMethodIs(NSClassFromString(@"TTKStoreRegionModel"), NO, "storeRegion", obj) installed:@"TTKStoreRegionModel" skipped:@"TTKStoreRegionModel"]) {
+        %init(SCITTRegionModelGroup);
+    }
 
-    if (SCITTHas(NSClassFromString(@"TTInstallIDManager"), NO, "currentAppRegion", obj)) {
-        %init(SCITTRegionInstallID); [installed addObject:@"TTInstallIDManager"];
-    } else { [skipped addObject:@"TTInstallIDManager"]; }
+    if ([log record:SCITTMethodIs(NSClassFromString(@"TTInstallIDManager"), NO, "currentAppRegion", obj) installed:@"TTInstallIDManager" skipped:@"TTInstallIDManager"]) {
+        %init(SCITTRegionInstallID);
+    }
 
-    if (SCITTHas(NSClassFromString(@"BDInstallGlobalConfig"), NO, "currentAppRegion", obj)) {
-        %init(SCITTRegionInstallConfig); [installed addObject:@"BDInstallGlobalConfig"];
-    } else { [skipped addObject:@"BDInstallGlobalConfig"]; }
+    if ([log record:SCITTMethodIs(NSClassFromString(@"BDInstallGlobalConfig"), NO, "currentAppRegion", obj) installed:@"BDInstallGlobalConfig" skipped:@"BDInstallGlobalConfig"]) {
+        %init(SCITTRegionInstallConfig);
+    }
 
     Class carrier = NSClassFromString(@"CTCarrier");
-    if (SCITTHas(carrier, NO, "isoCountryCode", obj) && SCITTHas(carrier, NO, "mobileCountryCode", obj) && SCITTHas(carrier, NO, "mobileNetworkCode", obj)) {
-        %init(SCITTRegionCarrier); [installed addObject:@"CTCarrier"];
-    } else { [skipped addObject:@"CTCarrier"]; }
+    if ([log record:SCITTMethodIs(carrier, NO, "isoCountryCode", obj) && SCITTMethodIs(carrier, NO, "mobileCountryCode", obj) && SCITTMethodIs(carrier, NO, "mobileNetworkCode", obj) installed:@"CTCarrier" skipped:@"CTCarrier"]) {
+        %init(SCITTRegionCarrier);
+    }
 
-    sciRegionState = [NSString stringWithFormat:@"installed: %@%@",
-                      installed.count ? [installed componentsJoinedByString:@", "] : @"none",
-                      skipped.count ? [@" — skipped: " stringByAppendingString:[skipped componentsJoinedByString:@", "]] : @""];
+    sciRegionState = log.summary;
     SCILogV(@"[Region] %@", sciRegionState);
 }

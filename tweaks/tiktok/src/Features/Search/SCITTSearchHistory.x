@@ -12,16 +12,11 @@
 #import "SCITTSearchHistory.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
+#import "Runtime/SCITTInstallLog.h"
+#import "Runtime/SCITTRuntime.h"
 
 static NSString *sciSearchState = nil;
 static NSUInteger sciSearchReads = 0;
-
-static BOOL SCITTSearchHas(Class cls, const char *selector, const char *encoding) {
-    if (!cls) return NO;
-    Method method = class_getInstanceMethod(cls, sel_registerName(selector));
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    return types && strcmp(types, encoding) == 0;
-}
 
 %group SCITTSearchHistoryGroup
 %hook TTKSearchHistoryManager
@@ -138,8 +133,7 @@ NSString *SCITTSearchHistoryReport(void) {
 }
 
 void SCITTInstallSearchHistory(void) {
-    NSMutableArray<NSString *> *installed = [NSMutableArray array];
-    NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
     static const struct { const char *selector; const char *encoding; } kReads[] = {
         {"fetchHistoriesWordsWithKey:", "@24@0:8@16"},
@@ -161,29 +155,24 @@ void SCITTInstallSearchHistory(void) {
     BOOL all = manager != Nil;
     NSString *missing = nil;
     for (size_t i = 0; all && i < sizeof(kReads) / sizeof(kReads[0]); i++) {
-        if (!SCITTSearchHas(manager, kReads[i].selector, kReads[i].encoding)) {
+        if (!SCITTInstanceMethodIs(manager, kReads[i].selector, kReads[i].encoding)) {
             all = NO;
             missing = [NSString stringWithUTF8String:kReads[i].selector];
         }
     }
     if (all) {
         %init(SCITTSearchHistoryGroup);
-        [installed addObject:@"search history"];
+        [log installed:@"search history"];
     } else {
-        [skipped addObject:[NSString stringWithFormat:@"TTKSearchHistoryManager (%@)", missing ?: @"class absent"]];
+        [log skipped:[NSString stringWithFormat:@"TTKSearchHistoryManager (%@)", missing ?: @"class absent"]];
     }
 
     Class shop = NSClassFromString(@"TTKECSearchHistoryManager");
-    if (SCITTSearchHas(shop, "getHistoryKeywordsWithRootEnterFromType:enableShowCount:", "@28@0:8q16B24")
-        && SCITTSearchHas(shop, "getHistoryKeywordsWithRootEnterFromType:enableShowCount:showMaxCount:", "@36@0:8q16B24q28")) {
+    if ([log record:SCITTInstanceMethodIs(shop, "getHistoryKeywordsWithRootEnterFromType:enableShowCount:", "@28@0:8q16B24")
+        && SCITTInstanceMethodIs(shop, "getHistoryKeywordsWithRootEnterFromType:enableShowCount:showMaxCount:", "@36@0:8q16B24q28") installed:@"shop search history" skipped:@"TTKECSearchHistoryManager"]) {
         %init(SCITTSearchHistoryShop);
-        [installed addObject:@"shop search history"];
-    } else {
-        [skipped addObject:@"TTKECSearchHistoryManager"];
     }
 
-    sciSearchState = [NSString stringWithFormat:@"%@%@",
-        installed.count ? [@"installed: " stringByAppendingString:[installed componentsJoinedByString:@", "]] : @"nothing installed",
-        skipped.count ? [NSString stringWithFormat:@" — skipped: %@", [skipped componentsJoinedByString:@"; "]] : @""];
+    sciSearchState = log.summary;
     SCILogV(@"[SearchHistory] %@", sciSearchState);
 }

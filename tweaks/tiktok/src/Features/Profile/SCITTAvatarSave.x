@@ -16,6 +16,7 @@
 #import "../../Localization/SCILocalize.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
+#import "Runtime/SCITTRuntime.h"
 
 @interface TTKEnlargeAvatarViewController : UIViewController
 @end
@@ -26,27 +27,11 @@ static NSUInteger sciAvatarButtons = 0, sciAvatarSaves = 0, sciAvatarNoLinks = 0
 static const void *kSCITTAvatarModelKey = &kSCITTAvatarModelKey;
 static const void *kSCITTAvatarButtonKey = &kSCITTAvatarButtonKey;
 
-static BOOL SCITTAvatarHas(Class cls, const char *selector, const char *encoding) {
-    if (!cls) return NO;
-    Method method = class_getInstanceMethod(cls, sel_registerName(selector));
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    return types && strcmp(types, encoding) == 0;
-}
-
-static id SCITTAvatarObject(id object, NSString *name) {
-    if (!object) return nil;
-    SEL selector = NSSelectorFromString(name);
-    Method method = class_getInstanceMethod(object_getClass(object), selector);
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    if (!types || types[0] != '@') return nil;
-    return ((id (*)(id, SEL))objc_msgSend)(object, selector);
-}
-
 /// Every address the user's picture is offered at, largest size first, without repeats.
 static NSArray<NSURL *> *SCITTAvatarLinks(id user) {
     NSMutableArray<NSURL *> *links = [NSMutableArray array];
     for (NSString *size in @[@"avatarLarger", @"avatar300", @"avatarMedium", @"avatarThumb"]) {
-        id list = SCITTAvatarObject(SCITTAvatarObject(user, size), @"URLList");
+        id list = SCITTObjectAnswer(SCITTObjectAnswer(user, size), @"URLList");
         if (![list isKindOfClass:[NSArray class]]) continue;
         for (id entry in (NSArray *)list) {
             NSURL *url = [entry isKindOfClass:[NSURL class]] ? entry
@@ -146,7 +131,7 @@ NSString *SCITTAvatarSaveReport(void) {
 
 void SCITTInstallAvatarSave(void) {
     Class screen = NSClassFromString(@"TTKEnlargeAvatarViewController");
-    if (SCITTAvatarHas(screen, "configWithUserModel:", "v24@0:8@16") && SCITTAvatarHas(screen, "viewDidAppear:", "v20@0:8B16")) {
+    if (SCITTInstanceMethodIs(screen, "configWithUserModel:", "v24@0:8@16") && SCITTInstanceMethodIs(screen, "viewDidAppear:", "v20@0:8B16")) {
         %init(SCITTAvatarSaveGroup);
         sciAvatarState = @"installed: TTKEnlargeAvatarViewController";
     } else {

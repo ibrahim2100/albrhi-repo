@@ -81,7 +81,7 @@ static NSArray<NSURL *> *SCITTRewrittenPictureURLs(NSURL *url) {
 /// The object that holds the pictures: the post's wrapper when the build has one, else the model itself.
 static id SCITTPhotoHolderOf(id model) {
     for (NSString *wrapper in @[@"imagePostInfo", @"photoAlbum"]) {
-        id wrapped = SCITTAnswer(model, wrapper);
+        id wrapped = SCITTObjectAnswer(model, wrapper);
         if (wrapped) return wrapped;
     }
     return model;
@@ -90,7 +90,7 @@ static id SCITTPhotoHolderOf(id model) {
 /// The picture list of a holder, and the accessor that answered.
 static NSArray *SCITTPhotoListOf(id holder, NSString **outVia) {
     for (NSString *name in @[@"photos", @"images", @"imageList", @"displayImageList"]) {
-        id value = SCITTAnswer(holder, name);
+        id value = SCITTObjectAnswer(holder, name);
         if ([value isKindOfClass:[NSArray class]] && [(NSArray *)value count]) {
             if (outVia) *outVia = name;
             return value;
@@ -112,13 +112,13 @@ static NSArray<NSURL *> *SCITTVariantsOfPicture(id picture) {
 
     for (NSString *accessor in @[@"originPhotoURL", @"photoRankedURLModels", @"dynamicImageURL", @"lightURLModel", @"localURLModel",
                                  @"darkURLModel", @"displayImage", @"thumbnailPhotoURL", @"ownerWatermarkedPhotoURL", @"userWatermarkedPhotoURL"]) {
-        id answer = SCITTAnswer(picture, accessor);
+        id answer = SCITTObjectAnswer(picture, accessor);
         NSArray *urlModels = [answer isKindOfClass:[NSArray class]] ? answer : (answer ? @[answer] : @[]);
 
         for (id urlModel in urlModels) {
             for (NSString *listName in @[@"originURLList", @"URLList", @"urlList"]) {
                 if (![urlModel respondsToSelector:NSSelectorFromString(listName)]) continue;
-                NSURL *url = SCITTURLFromValue(SCITTAnswer(urlModel, listName));
+                NSURL *url = SCITTURLFromValue(SCITTObjectAnswer(urlModel, listName));
                 if (url && SCITTURLLooksDownloadable(url)) SCITTAddVariant(variants, url, accessor);
                 break;
             }

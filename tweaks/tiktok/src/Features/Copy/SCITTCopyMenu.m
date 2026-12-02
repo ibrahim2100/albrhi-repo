@@ -17,20 +17,11 @@
 #import "../../Prefs.h"
 #import "../Media/SCITTMedia.h"
 #import "../Audio/SCITTAudioSave.h"
+#import "Runtime/SCITTRuntime.h"
 
 static NSUInteger sciCopyAsked = 0, sciCopyOffered = 0, sciCopyEmpty = 0, sciCopyCopied = 0;
 static NSString *sciCopyLastRows = nil;   // the titles on the last menu that was drawn: "offered 4" says a menu opened, not what was on it
 static NSString *sciCopyVideoSource = nil, *sciCopyLastRow = nil;
-
-/// An object-returning accessor, asked only when the object has it and declares it as returning an object.
-static id SCITTObjectFor(id object, NSString *name) {
-    if (!object) return nil;
-    SEL selector = NSSelectorFromString(name);
-    Method method = class_getInstanceMethod(object_getClass(object), selector);
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    if (!types || types[0] != '@') return nil;
-    return ((id (*)(id, SEL))objc_msgSend)(object, selector);
-}
 
 static NSString *SCITTTextOf(id value) {
     NSString *text = nil;
@@ -88,20 +79,20 @@ static SCITTCopyRow *SCITTMakeRow(NSString *titleKey, NSString *symbol, NSString
 }
 
 static NSArray<SCITTCopyRow *> *SCITTRowsForModel(id model) {
-    id user = SCITTObjectFor(model, @"author") ?: SCITTObjectFor(model, @"getAuthorModel");
-    NSString *name = SCITTTextOf(SCITTObjectFor(user, @"uniqueIDForShow"));
+    id user = SCITTObjectAnswer(model, @"author") ?: SCITTObjectAnswer(model, @"getAuthorModel");
+    NSString *name = SCITTTextOf(SCITTObjectAnswer(user, @"uniqueIDForShow"));
     NSString *handle = name ? [name hasPrefix:@"@"] ? name : [@"@" stringByAppendingString:name] : nil;
     NSString *bare = [handle substringFromIndex:MIN((NSUInteger)1, handle.length)];
 
     // The video's link: TikTok's own share address first, the built one only when TikTok gave none.
-    NSString *video = SCITTLinkOf(SCITTObjectFor(model, @"shareURL"));
+    NSString *video = SCITTLinkOf(SCITTObjectAnswer(model, @"shareURL"));
     sciCopyVideoSource = video ? @"shareURL" : nil;
     if (!video) {
-        video = SCITTLinkOf(SCITTObjectFor(SCITTObjectFor(model, @"shareInfo"), @"shareUrl"));
+        video = SCITTLinkOf(SCITTObjectAnswer(SCITTObjectAnswer(model, @"shareInfo"), @"shareUrl"));
         if (video) sciCopyVideoSource = @"shareInfo.shareUrl";
     }
     if (!video) {
-        NSString *itemID = SCITTTextOf(SCITTObjectFor(model, @"itemID"));
+        NSString *itemID = SCITTTextOf(SCITTObjectAnswer(model, @"itemID"));
         if (bare.length && itemID.length) {
             video = [NSString stringWithFormat:@"https://www.tiktok.com/@%@/video/%@", bare, itemID];
             sciCopyVideoSource = @"built from the account and the post id";
@@ -109,11 +100,11 @@ static NSArray<SCITTCopyRow *> *SCITTRowsForModel(id model) {
     }
     if (!video) sciCopyVideoSource = @"none";
 
-    id music = SCITTObjectFor(model, @"music") ?: SCITTObjectFor(model, @"getMusicModel");
-    NSString *sound = SCITTLinkOf(SCITTObjectFor(SCITTObjectFor(music, @"shareInfo"), @"shareUrl"));
+    id music = SCITTObjectAnswer(model, @"music") ?: SCITTObjectAnswer(model, @"getMusicModel");
+    NSString *sound = SCITTLinkOf(SCITTObjectAnswer(SCITTObjectAnswer(music, @"shareInfo"), @"shareUrl"));
 
-    NSString *caption = SCITTTextOf(SCITTObjectFor(model, @"descriptionString"));
-    NSString *bio = SCITTTextOf(SCITTObjectFor(user, @"signature"));
+    NSString *caption = SCITTTextOf(SCITTObjectAnswer(model, @"descriptionString"));
+    NSString *bio = SCITTTextOf(SCITTObjectAnswer(user, @"signature"));
     NSString *profile = bare.length ? [@"https://www.tiktok.com/@" stringByAppendingString:bare] : nil;
 
     NSMutableArray<SCITTCopyRow *> *rows = [NSMutableArray array];
@@ -137,11 +128,11 @@ static NSArray<SCITTCopyRow *> *SCITTRowsForModel(id model) {
         audio.action = ^{
             SCITTMediaItem *item = [SCITTMedia itemForModel:model];
             // Only for the file name: who posted it, and the start of what they wrote.
-            id poster = SCITTObjectFor(model, @"author") ?: SCITTObjectFor(model, @"getAuthorModel");
-            NSString *account = SCITTTextOf(SCITTObjectFor(poster, @"uniqueIDForShow"));
-            NSString *words = SCITTTextOf(SCITTObjectFor(model, @"descriptionString"));
+            id poster = SCITTObjectAnswer(model, @"author") ?: SCITTObjectAnswer(model, @"getAuthorModel");
+            NSString *account = SCITTTextOf(SCITTObjectAnswer(poster, @"uniqueIDForShow"));
+            NSString *words = SCITTTextOf(SCITTObjectAnswer(model, @"descriptionString"));
             if (item.candidates.count) SCITTAudioSaveVideoSound(item, account, words);
-            else SCITTAudioSavePostSound([SCITTMedia soundURLForModel:model], item.itemID ?: SCITTTextOf(SCITTObjectFor(model, @"itemID")), account, words);
+            else SCITTAudioSavePostSound([SCITTMedia soundURLForModel:model], item.itemID ?: SCITTTextOf(SCITTObjectAnswer(model, @"itemID")), account, words);
         };
         add(audio, YES);
     }

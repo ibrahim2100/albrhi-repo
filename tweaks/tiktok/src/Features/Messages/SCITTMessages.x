@@ -18,6 +18,8 @@
 #import "../../UI/SCITTSheet.h"
 #import "../../Diagnostics/SCITTDiagnostics.h"
 #import "shared/src/SCIKVC.h"
+#import "Runtime/SCITTInstallLog.h"
+#import "Runtime/SCITTRuntime.h"
 
 @interface TIMInputStatusManager : NSObject
 @end
@@ -39,14 +41,9 @@ static NSUInteger sciDeleteAsked = 0, sciDeleteAllowed = 0, sciUnsendAsked = 0, 
 static NSUInteger sciUndoOffered = 0, sciUndoTapped = 0, sciUndoNoController = 0, sciUndoNoMessage = 0;
 static NSString *sciMessagesState = nil;
 
-/// A string-or-nil answer from an object-returning accessor, asked only when the object declares it.
+/// A string-or-nil answer from an object-returning accessor.
 static NSString *SCITTTextFrom(id object, NSString *name) {
-    if (!object) return nil;
-    SEL selector = NSSelectorFromString(name);
-    Method method = class_getInstanceMethod(object_getClass(object), selector);
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    if (!types || types[0] != '@') return nil;
-    id value = ((id (*)(id, SEL))objc_msgSend)(object, selector);
+    id value = SCITTObjectAnswer(object, name);
     return [value isKindOfClass:[NSString class]] && [(NSString *)value length] ? value : nil;
 }
 
@@ -192,26 +189,17 @@ static BOOL SCITTMessagesHas(Class cls, const char *selector, const char *encodi
 }
 
 void SCITTInstallMessages(void) {
-    NSMutableArray<NSString *> *installed = [NSMutableArray array];
-    NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
-    if (SCITTMessagesHas(NSClassFromString(@"TIMInputStatusManager"), "sendInputStatusWithConversationID:inputStatus:", "v28@0:8@16i24")) {
+    if ([log record:SCITTMessagesHas(NSClassFromString(@"TIMInputStatusManager"), "sendInputStatusWithConversationID:inputStatus:", "v28@0:8@16i24") installed:@"TIMInputStatusManager -sendInputStatus…" skipped:@"TIMInputStatusManager -sendInputStatusWithConversationID:inputStatus:"]) {
         %init(SCITTTypingGroup);
-        [installed addObject:@"TIMInputStatusManager -sendInputStatus…"];
-    } else {
-        [skipped addObject:@"TIMInputStatusManager -sendInputStatusWithConversationID:inputStatus:"];
     }
 
     Class deletion = NSClassFromString(@"AWEIMMessageDeletionComponent");
-    if (SCITTMessagesHas(deletion, "deleteMessageForMe:", "v24@0:8@16") && SCITTMessagesHas(deletion, "recallMessageForEveryone:", "v24@0:8@16")) {
+    if ([log record:SCITTMessagesHas(deletion, "deleteMessageForMe:", "v24@0:8@16") && SCITTMessagesHas(deletion, "recallMessageForEveryone:", "v24@0:8@16") installed:@"AWEIMMessageDeletionComponent -deleteMessageForMe: / -recallMessageForEveryone:" skipped:@"AWEIMMessageDeletionComponent -deleteMessageForMe: / -recallMessageForEveryone:"]) {
         %init(SCITTDeleteGroup);
-        [installed addObject:@"AWEIMMessageDeletionComponent -deleteMessageForMe: / -recallMessageForEveryone:"];
-    } else {
-        [skipped addObject:@"AWEIMMessageDeletionComponent -deleteMessageForMe: / -recallMessageForEveryone:"];
     }
 
-    sciMessagesState = [NSString stringWithFormat:@"%@%@",
-        installed.count ? [@"installed: " stringByAppendingString:[installed componentsJoinedByString:@", "]] : @"nothing installed",
-        skipped.count ? [@" — skipped: " stringByAppendingString:[skipped componentsJoinedByString:@"; "]] : @""];
+    sciMessagesState = log.summary;
     SCILogV(@"[Messages] %@", sciMessagesState);
 }

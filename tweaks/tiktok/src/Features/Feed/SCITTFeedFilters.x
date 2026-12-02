@@ -15,6 +15,8 @@
 #import "../../SCILog.h"
 #import "../../Localization/SCILocalize.h"
 #import "../../UI/SCITTToast.h"
+#import "Runtime/SCITTInstallLog.h"
+#import "Runtime/SCITTRuntime.h"
 
 static NSUInteger sciSuggestedRefused = 0, sciLongCommentLifted = 0, sciCommentsOpened = 0;
 static NSUInteger sciModelsLive = 0, sciModelsSuggested = 0, sciLiveSurfaces = 0;
@@ -38,13 +40,6 @@ BOOL SCITTModelIsFilteredOut(id model) {
         }
     }
     return NO;
-}
-
-static BOOL SCITTHasInstance(Class cls, const char *selector, const char *encoding) {
-    if (!cls) return NO;
-    Method method = class_getInstanceMethod(cls, sel_registerName(selector));
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    return types && strcmp(types, encoding) == 0;
 }
 
 %group SCITTSuggestedGates
@@ -208,48 +203,46 @@ NSString *SCITTFeedFiltersReport(void) {
 }
 
 void SCITTInstallFeedFilters(void) {
-    NSMutableArray *installed = [NSMutableArray array], *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
     Class manager = NSClassFromString(@"TTKFeedUserRecommendManager");
-    if (SCITTHasInstance(manager, "canInsertRecommendedUsersInFYPAwemeList:loadMoreTimes:pullType:offset:", "B48@0:8@16q24q32q40")
-        && SCITTHasInstance(manager, "canFetchRecommendedUsersForFYPWithLoadMoreTimes:", "B24@0:8q16")
-        && SCITTHasInstance(manager, "canInsertRecommendedUsersInFriendsTabAwemeList:pullType:offset:", "B40@0:8@16q24q32")
-        && SCITTHasInstance(manager, "canFetchRecommendedUsersForFriendsTab", "B16@0:8")
-        && SCITTHasInstance(manager, "canInsertRecommendedUsersInFCPWithLoadMoreTimes:", "B24@0:8q16")) {
-        %init(SCITTSuggestedGates); [installed addObject:@"suggested gates"];
-    } else { [skipped addObject:@"TTKFeedUserRecommendManager gates"]; }
+    if ([log record:SCITTInstanceMethodIs(manager, "canInsertRecommendedUsersInFYPAwemeList:loadMoreTimes:pullType:offset:", "B48@0:8@16q24q32q40")
+        && SCITTInstanceMethodIs(manager, "canFetchRecommendedUsersForFYPWithLoadMoreTimes:", "B24@0:8q16")
+        && SCITTInstanceMethodIs(manager, "canInsertRecommendedUsersInFriendsTabAwemeList:pullType:offset:", "B40@0:8@16q24q32")
+        && SCITTInstanceMethodIs(manager, "canFetchRecommendedUsersForFriendsTab", "B16@0:8")
+        && SCITTInstanceMethodIs(manager, "canInsertRecommendedUsersInFCPWithLoadMoreTimes:", "B24@0:8q16") installed:@"suggested gates" skipped:@"TTKFeedUserRecommendManager gates"]) {
+        %init(SCITTSuggestedGates);
+    }
 
-    if (SCITTHasInstance(NSClassFromString(@"AWETextInputController"), "maxLength", "Q16@0:8")) {
-        %init(SCITTLongCommentsGroup); [installed addObject:@"comment length"];
-    } else { [skipped addObject:@"AWETextInputController -maxLength"]; }
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"AWETextInputController"), "maxLength", "Q16@0:8") installed:@"comment length" skipped:@"AWETextInputController -maxLength"]) {
+        %init(SCITTLongCommentsGroup);
+    }
 
-    if (SCITTHasInstance(NSClassFromString(@"AWEAwemeModel"), "isForbidComment", "B16@0:8")) {
-        %init(SCITTClosedCommentsGroup); [installed addObject:@"closed comments"];
-    } else { [skipped addObject:@"AWEAwemeModel -isForbidComment"]; }
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"AWEAwemeModel"), "isForbidComment", "B16@0:8") installed:@"closed comments" skipped:@"AWEAwemeModel -isForbidComment"]) {
+        %init(SCITTClosedCommentsGroup);
+    }
 
     Class sorter = NSClassFromString(@"TTKProfileTabBarSortManager");
-    if (SCITTHasInstance(sorter, "shouldShowSort", "B16@0:8") && SCITTHasInstance(sorter, "canRespondSortMethod", "B16@0:8")) {
-        %init(SCITTProfileSortGroup); [installed addObject:@"profile sort"];
-    } else { [skipped addObject:@"TTKProfileTabBarSortManager sort gates"]; }
+    if ([log record:SCITTInstanceMethodIs(sorter, "shouldShowSort", "B16@0:8") && SCITTInstanceMethodIs(sorter, "canRespondSortMethod", "B16@0:8") installed:@"profile sort" skipped:@"TTKProfileTabBarSortManager sort gates"]) {
+        %init(SCITTProfileSortGroup);
+    }
 
-    if (SCITTHasInstance(sorter, "initWithUserID:awemeCount:", "@32@0:8@16q24")) {
-        %init(SCITTProfileCountGroup); [installed addObject:@"video count"];
-    } else { [skipped addObject:@"TTKProfileTabBarSortManager -initWithUserID:awemeCount:"]; }
+    if ([log record:SCITTInstanceMethodIs(sorter, "initWithUserID:awemeCount:", "@32@0:8@16q24") installed:@"video count" skipped:@"TTKProfileTabBarSortManager -initWithUserID:awemeCount:"]) {
+        %init(SCITTProfileCountGroup);
+    }
 
     Class container = NSClassFromString(@"AWEFeedContainerViewController");
-    if (SCITTHasInstance(container, "_shouldShowMTLiveEntranceView", "B16@0:8")
-        && SCITTHasInstance(container, "_shouldShowMTLiveEntranceViewOnLeft", "B16@0:8")
-        && SCITTHasInstance(container, "_shouldShowMTLiveEntranceViewOnRight", "B16@0:8")
-        && SCITTHasInstance(container, "shouldShowLiveBadge", "B16@0:8")) {
-        %init(SCITTLiveSurfacesGroup); [installed addObject:@"LIVE badge"];
-    } else { [skipped addObject:@"AWEFeedContainerViewController LIVE gates"]; }
+    if ([log record:SCITTInstanceMethodIs(container, "_shouldShowMTLiveEntranceView", "B16@0:8")
+        && SCITTInstanceMethodIs(container, "_shouldShowMTLiveEntranceViewOnLeft", "B16@0:8")
+        && SCITTInstanceMethodIs(container, "_shouldShowMTLiveEntranceViewOnRight", "B16@0:8")
+        && SCITTInstanceMethodIs(container, "shouldShowLiveBadge", "B16@0:8") installed:@"LIVE badge" skipped:@"AWEFeedContainerViewController LIVE gates"]) {
+        %init(SCITTLiveSurfacesGroup);
+    }
 
-    if (SCITTHasInstance(NSClassFromString(@"AWETopLiveBubbleManager"), "canShow", "B16@0:8")) {
-        %init(SCITTLiveBubbleGroup); [installed addObject:@"LIVE bubble"];
-    } else { [skipped addObject:@"AWETopLiveBubbleManager -canShow"]; }
+    if ([log record:SCITTInstanceMethodIs(NSClassFromString(@"AWETopLiveBubbleManager"), "canShow", "B16@0:8") installed:@"LIVE bubble" skipped:@"AWETopLiveBubbleManager -canShow"]) {
+        %init(SCITTLiveBubbleGroup);
+    }
 
-    sciFeedFiltersState = [NSString stringWithFormat:@"installed: %@%@",
-                           installed.count ? [installed componentsJoinedByString:@", "] : @"none",
-                           skipped.count ? [@" — skipped: " stringByAppendingString:[skipped componentsJoinedByString:@", "]] : @""];
+    sciFeedFiltersState = log.summary;
     SCILogV(@"[FeedFilters] %@", sciFeedFiltersState);
 }

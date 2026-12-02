@@ -16,6 +16,7 @@
 #import "../Download/SCITTDownload.h"
 #import "../../UI/SCITTToast.h"
 #import "shared/src/SCIKVC.h"
+#import "Runtime/SCITTInstallLog.h"
 
 @interface TTKABTest : NSObject
 @end
@@ -279,27 +280,20 @@ NSString *SCITTCommentsReport(void) {
 }
 
 void SCITTInstallComments(void) {
-    NSMutableArray<NSString *> *installed = [NSMutableArray array];
-    NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
     Class abtest = NSClassFromString(@"TTKABTest");
     Method search = abtest ? class_getClassMethod(abtest, sel_registerName("searchCommentIconEnabled")) : NULL;
     const char *searchTypes = search ? method_getTypeEncoding(search) : NULL;
-    if (searchTypes && strcmp(searchTypes, "B16@0:8") == 0) {
+    if ([log record:searchTypes && strcmp(searchTypes, "B16@0:8") == 0 installed:@"comment search" skipped:@"+[TTKABTest searchCommentIconEnabled]"]) {
         %init(SCITTCommentSearch);
-        [installed addObject:@"comment search"];
-    } else {
-        [skipped addObject:@"+[TTKABTest searchCommentIconEnabled]"];
     }
 
     Class translation = NSClassFromString(@"AWECommentsTranslationController");
     Method translate = translation ? class_getInstanceMethod(translation, sel_registerName("isTranslationButtonDisplayEnabled")) : NULL;
     const char *translateTypes = translate ? method_getTypeEncoding(translate) : NULL;
-    if (translateTypes && strcmp(translateTypes, "B16@0:8") == 0) {
+    if ([log record:translateTypes && strcmp(translateTypes, "B16@0:8") == 0 installed:@"comment translation" skipped:@"AWECommentsTranslationController -isTranslationButtonDisplayEnabled"]) {
         %init(SCITTCommentTranslate);
-        [installed addObject:@"comment translation"];
-    } else {
-        [skipped addObject:@"AWECommentsTranslationController -isTranslationButtonDisplayEnabled"];
     }
 
     // Copy without the name: both ends of it are checked, because the first scopes the second.
@@ -309,11 +303,8 @@ void SCITTInstallComments(void) {
     Method operation = copyOperation ? class_getClassMethod(copyOperation, sel_registerName("copyContent:tokenText:identifier:")) : NULL;
     const char *handleTypes = handle ? method_getTypeEncoding(handle) : NULL;
     const char *operationTypes = operation ? method_getTypeEncoding(operation) : NULL;
-    if (handleTypes && strcmp(handleTypes, "v16@0:8") == 0 && operationTypes && strcmp(operationTypes, "v40@0:8@16@24@32") == 0) {
+    if ([log record:handleTypes && strcmp(handleTypes, "v16@0:8") == 0 && operationTypes && strcmp(operationTypes, "v40@0:8@16@24@32") == 0 installed:@"copy without the name" skipped:@"TTKCommentListRowActionCopyHandler -handleAction / +[TTKCommentCopyOperation copyContent:tokenText:identifier:]"]) {
         %init(SCITTCommentCopy);
-        [installed addObject:@"copy without the name"];
-    } else {
-        [skipped addObject:@"TTKCommentListRowActionCopyHandler -handleAction / +[TTKCommentCopyOperation copyContent:tokenText:identifier:]"];
     }
 
     // The sticker row: the Swift handler whose gates, title, icon and tap are answered for a sticker comment.
@@ -337,13 +328,11 @@ void SCITTInstallComments(void) {
     }
     if (rowOK) {
         %init(SCITTCommentSticker, SCICommentSavePhoto = savePhoto);
-        [installed addObject:@"comment sticker row"];
+        [log installed:@"comment sticker row"];
     } else {
-        [skipped addObject:[NSString stringWithFormat:@"…CommentListRowActionSavePhotoHandler (%@)", rowMissing ?: @"class absent"]];
+        [log skipped:[NSString stringWithFormat:@"…CommentListRowActionSavePhotoHandler (%@)", rowMissing ?: @"class absent"]];
     }
 
-    sciCommentsState = [NSString stringWithFormat:@"%@%@",
-        installed.count ? [@"installed: " stringByAppendingString:[installed componentsJoinedByString:@", "]] : @"nothing installed",
-        skipped.count ? [NSString stringWithFormat:@" — skipped: %@", [skipped componentsJoinedByString:@"; "]] : @""];
+    sciCommentsState = log.summary;
     SCILogV(@"[Comments] %@", sciCommentsState);
 }

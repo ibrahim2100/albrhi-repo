@@ -10,6 +10,7 @@
 #import <UIKit/UIKit.h>
 #import "SCITTButtonInternal.h"
 #import "../../Prefs.h"
+#import "Runtime/SCITTRuntime.h"
 
 const NSInteger kSCIDateTag = 0x5344;
 const NSInteger kSCIFlagTag = 0x5345;
@@ -65,14 +66,6 @@ NSString *SCITTDateReport(void) {
 
 // MARK: - Finding TikTok's views
 
-static UIViewController *SCITTControllerOfView(UIView *view) {
-    UIResponder *responder = view;
-    for (NSInteger i = 0; responder && i < 30; i++, responder = responder.nextResponder) {
-        if ([responder isKindOfClass:[UIViewController class]]) return (UIViewController *)responder;
-    }
-    return nil;
-}
-
 /// The author row (`AWEPlayInteractionAuthorView`) of the video this button belongs to, or nil.
 static UIView *SCITTFindAuthorView(UIView *button) {
     static Class authorClass = Nil;
@@ -80,7 +73,7 @@ static UIView *SCITTFindAuthorView(UIView *button) {
     dispatch_once(&once, ^{ authorClass = NSClassFromString(@"AWEPlayInteractionAuthorView"); });
     if (!authorClass || !button) { sciDateAuthorWhy = @"the author row class is not in this build"; return nil; }
 
-    UIViewController *owner = SCITTControllerOfView(button);
+    UIViewController *owner = SCITTViewControllerOf(button);
     if (!owner) { sciDateAuthorWhy = @"the button has no view controller above it"; return nil; }
 
     NSUInteger mismatched = 0, visited = 0;
@@ -92,7 +85,7 @@ static UIView *SCITTFindAuthorView(UIView *button) {
             UIView *view = queue[i];
             visited++;
             if ([view isKindOfClass:authorClass]) {
-                if (SCITTControllerOfView(view) == owner) return view;
+                if (SCITTViewControllerOf(view) == owner) return view;
                 mismatched++;
                 continue;   // another video's row, and nothing below it is this one's
             }

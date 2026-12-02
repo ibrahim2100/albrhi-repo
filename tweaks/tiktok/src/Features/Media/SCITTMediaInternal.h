@@ -13,12 +13,7 @@
 #import "../../Prefs.h"
 #import "../../TikTokHeaders.h"
 #import "../../SCILog.h"
-
-/// The answer of `-name` on `object`, or nil when it does not answer.
-static inline id SCITTAnswer(id object, NSString *name) {
-    SEL selector = NSSelectorFromString(name);
-    return [object respondsToSelector:selector] ? ((id (*)(id, SEL))objc_msgSend)(object, selector) : nil;
-}
+#import "../../Runtime/SCITTRuntime.h"
 
 // MARK: - Links (SCITTMediaLinks.m)
 

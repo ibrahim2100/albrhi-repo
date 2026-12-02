@@ -13,6 +13,7 @@
 #import "SCITTExactCounts.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
+#import "Runtime/SCITTInstallLog.h"
 
 @interface TTKProfileExternalUserRelationInfoFollowerComponent : NSObject
 - (long long)getFollowerCount;
@@ -119,36 +120,24 @@ static BOOL SCITTCountsHas(Class cls, const char *selector, const char *encoding
 }
 
 void SCITTInstallExactCounts(void) {
-    NSMutableArray<NSString *> *installed = [NSMutableArray array];
-    NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
     Class follower = NSClassFromString(@"TTKProfileExternalUserRelationInfoFollowerComponent");
-    if (SCITTCountsHas(follower, "updateUI", "v16@0:8") && SCITTCountsHas(follower, "getFollowerCount", "q16@0:8")
-        && SCITTCountsHas(follower, "p_shouldShowFollowerCount", "B16@0:8") && SCITTCountsHas(follower, "countLabel", "@16@0:8")) {
+    if ([log record:SCITTCountsHas(follower, "updateUI", "v16@0:8") && SCITTCountsHas(follower, "getFollowerCount", "q16@0:8")
+        && SCITTCountsHas(follower, "p_shouldShowFollowerCount", "B16@0:8") && SCITTCountsHas(follower, "countLabel", "@16@0:8") installed:@"followers" skipped:@"followers"]) {
         %init(SCITTExactFollowers);
-        [installed addObject:@"followers"];
-    } else {
-        [skipped addObject:@"followers"];
     }
 
     Class like = NSClassFromString(@"TTKProfileExternalUserRelationInfoLikeComponent");
-    if (SCITTCountsHas(like, "updateUI", "v16@0:8") && SCITTCountsHas(like, "p_getLikeCount", "q16@0:8")
-        && SCITTCountsHas(like, "p_shouldShowLikeCount", "B16@0:8") && SCITTCountsHas(like, "countLabel", "@16@0:8")) {
+    if ([log record:SCITTCountsHas(like, "updateUI", "v16@0:8") && SCITTCountsHas(like, "p_getLikeCount", "q16@0:8")
+        && SCITTCountsHas(like, "p_shouldShowLikeCount", "B16@0:8") && SCITTCountsHas(like, "countLabel", "@16@0:8") installed:@"likes" skipped:@"likes"]) {
         %init(SCITTExactLikes);
-        [installed addObject:@"likes"];
-    } else {
-        [skipped addObject:@"likes"];
     }
 
-    if (SCITTCountsHas(NSClassFromString(@"TTKProfileUserRelationInfoItemComponent"), "updateUI", "v16@0:8")) {
+    if ([log record:SCITTCountsHas(NSClassFromString(@"TTKProfileUserRelationInfoItemComponent"), "updateUI", "v16@0:8") installed:@"other layout (count only)" skipped:@"other layout (count only)"]) {
         %init(SCITTExactOtherLayout);
-        [installed addObject:@"other layout (count only)"];
-    } else {
-        [skipped addObject:@"other layout (count only)"];
     }
 
-    sciExactState = [NSString stringWithFormat:@"%@%@",
-        installed.count ? [@"installed: " stringByAppendingString:[installed componentsJoinedByString:@", "]] : @"nothing installed",
-        skipped.count ? [@" — skipped: " stringByAppendingString:[skipped componentsJoinedByString:@"; "]] : @""];
+    sciExactState = log.summary;
     SCILogV(@"[ExactCounts] %@", sciExactState);
 }

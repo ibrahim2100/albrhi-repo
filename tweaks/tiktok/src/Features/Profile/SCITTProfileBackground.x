@@ -12,6 +12,8 @@
 #import "SCITTProfileBackground.h"
 #import "../../Prefs.h"
 #import "../../SCILog.h"
+#import "Runtime/SCITTInstallLog.h"
+#import "Runtime/SCITTRuntime.h"
 
 @interface TTKProfileBaseComponentModel : NSObject
 - (void)setBizData:(id)bizData;
@@ -22,13 +24,6 @@ static NSUInteger sciPBGAllowAnswered = 0, sciPBGComponentSupplied = 0, sciPBGEd
 
 /// How many editor snapshot resolves are on this thread's stack.
 static _Thread_local NSUInteger sciPBGEditorDepth = 0;
-
-static BOOL SCITTPBGHas(Class cls, BOOL meta, const char *selector, const char *encoding) {
-    if (!cls) return NO;
-    Method method = class_getInstanceMethod(meta ? object_getClass(cls) : cls, sel_registerName(selector));
-    const char *types = method ? method_getTypeEncoding(method) : NULL;
-    return types && strcmp(types, encoding) == 0;
-}
 
 %group SCITTProfileBgFlag
 %hook TTKABTest
@@ -76,34 +71,22 @@ NSString *SCITTProfileBackgroundReport(void) {
 }
 
 void SCITTInstallProfileBackground(void) {
-    NSMutableArray<NSString *> *installed = [NSMutableArray array];
-    NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    SCITTInstallLog *log = [[SCITTInstallLog alloc] init];
 
-    if (SCITTPBGHas(NSClassFromString(@"TTKABTest"), YES, "profileBgInAllowList", "q16@0:8")) {
+    if ([log record:SCITTMethodIs(NSClassFromString(@"TTKABTest"), YES, "profileBgInAllowList", "q16@0:8") installed:@"+TTKABTest profileBgInAllowList" skipped:@"+TTKABTest profileBgInAllowList"]) {
         %init(SCITTProfileBgFlag);
-        [installed addObject:@"+TTKABTest profileBgInAllowList"];
-    } else {
-        [skipped addObject:@"+TTKABTest profileBgInAllowList"];
     }
 
-    if (SCITTPBGHas(NSClassFromString(@"TIKTOKProfileEditMainViewController"), NO, "p_resolveProfileBackgroundSnapshot", "v16@0:8")) {
+    if ([log record:SCITTMethodIs(NSClassFromString(@"TIKTOKProfileEditMainViewController"), NO, "p_resolveProfileBackgroundSnapshot", "v16@0:8") installed:@"-p_resolveProfileBackgroundSnapshot" skipped:@"TIKTOKProfileEditMainViewController -p_resolveProfileBackgroundSnapshot"]) {
         %init(SCITTProfileBgEditor);
-        [installed addObject:@"-p_resolveProfileBackgroundSnapshot"];
-    } else {
-        [skipped addObject:@"TIKTOKProfileEditMainViewController -p_resolveProfileBackgroundSnapshot"];
     }
 
     Class component = NSClassFromString(@"TTKProfileBaseComponentModel");
-    if (SCITTPBGHas(NSClassFromString(@"TTKProfileComponentResponseModel"), NO, "profileBackground", "@16@0:8")
-        && SCITTPBGHas(component, NO, "setBizData:", "v24@0:8@16")) {
+    if ([log record:SCITTMethodIs(NSClassFromString(@"TTKProfileComponentResponseModel"), NO, "profileBackground", "@16@0:8")
+        && SCITTMethodIs(component, NO, "setBizData:", "v24@0:8@16") installed:@"-profileBackground (stand-in)" skipped:@"TTKProfileComponentResponseModel -profileBackground"]) {
         %init(SCITTProfileBgComponent);
-        [installed addObject:@"-profileBackground (stand-in)"];
-    } else {
-        [skipped addObject:@"TTKProfileComponentResponseModel -profileBackground"];
     }
 
-    sciPBGState = [NSString stringWithFormat:@"%@%@",
-        installed.count ? [@"installed: " stringByAppendingString:[installed componentsJoinedByString:@", "]] : @"nothing installed",
-        skipped.count ? [NSString stringWithFormat:@" — skipped: %@", [skipped componentsJoinedByString:@"; "]] : @""];
+    sciPBGState = log.summary;
     SCILogV(@"[ProfileBackground] %@", sciPBGState);
 }
