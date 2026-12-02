@@ -145,10 +145,10 @@ Depends: mobilesubstrate, preferenceloader
 Conflicts: com.albrhi.roothide, com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide, com.dvntm.ytmultimate
 Replaces: com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide
 Filename: debs/com.albrhi_1.126.0_iphoneos-arm64.deb
-Size: 2799492
-MD5sum: 07616c64cacb24c46ee2c982eadf167c
-SHA1: 11f9abc85f51d2123428ce3c3040e6c522a9d756
-SHA256: ec47ab17383bee79d91a2edb8f6645022c3e4aab062475d5e20c30daaebdffa6
+Size: 2799470
+MD5sum: c9751a52dfbc35b57e9cdc3373c0201c
+SHA1: 83740269a6ec6150d17f3177f9f69bde05ef7a6f
+SHA256: f5703d7eee23976b89bf544e4babb2267272732e8605493b0cacf56df94a047f
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: One tweak for Instagram, YouTube, X and TikTok, switched per app from Settings.
  .
@@ -670,10 +670,10 @@ Depends: mobilesubstrate, preferenceloader
 Conflicts: com.albrhi.roothide, com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide, com.dvntm.ytmultimate
 Replaces: com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide
 Filename: debs/com.albrhi.roothide_1.126.0_iphoneos-arm64e.deb
-Size: 2796930
-MD5sum: 1db83de0e2b8cc27827f5a90ed768cda
-SHA1: 56a30966bc42af360f59fed8e7a290c4e7214299
-SHA256: 44d0adc97306aac654ff47ef45b50bf7ab02a764976e831b982dd50f30707952
+Size: 2796970
+MD5sum: ebcbcc2bf61b6618d0cb8edbf06e0420
+SHA1: 6088118cccc6d387f993b0ab5e3678de43c82f8f
+SHA256: f894af6ba704799d8e92caa87cbeb237938dd16bb76a7185533021a1ed6a09b8
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: One tweak for Instagram, YouTube, X and TikTok, switched per app from Settings.
  .
