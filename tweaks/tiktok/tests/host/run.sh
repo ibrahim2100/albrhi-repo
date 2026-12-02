@@ -237,7 +237,7 @@ clang -fobjc-arc -Wall -I"$ROOT" -framework Foundation "$OUT/Store.m" "$ROOT/twe
 cat > "$OUT/Style.m" <<'EOM'
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
-#import "tweaks/tiktok/src/Features/Download/SCITTButtonStyle.h"
+#import "tweaks/tiktok/src/Features/Button/SCITTButtonStyle.h"
 
 static int fails = 0;
 #define CHECK(x, ...) do { NSString *what_ = [NSString stringWithFormat:__VA_ARGS__]; if (!(x)) { printf("FAIL  %s\n", what_.UTF8String); fails++; } else printf("ok    %s\n", what_.UTF8String); } while (0)
@@ -314,5 +314,5 @@ int main(void) {
     }
 }
 EOM
-clang -fobjc-arc -Wall -I"$ROOT" -framework Foundation -framework CoreGraphics "$OUT/Style.m" "$ROOT/tweaks/tiktok/src/Features/Download/SCITTButtonStyle.m" -o "$OUT/style-test"
+clang -fobjc-arc -Wall -I"$ROOT" -framework Foundation -framework CoreGraphics "$OUT/Style.m" "$ROOT/tweaks/tiktok/src/Features/Button/SCITTButtonStyle.m" -o "$OUT/style-test"
 "$OUT/style-test"

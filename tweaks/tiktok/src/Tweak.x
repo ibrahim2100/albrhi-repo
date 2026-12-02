@@ -4,7 +4,7 @@
 #import "Features/Ads/SCITTAdBlock.h"
 #import "Features/Bypass/SCITTBypass.h"
 #import "Features/Privacy/SCITTPrivacy.h"
-#import "Features/Download/SCITTButton.h"
+#import "Features/Button/SCITTButton.h"
 #import "Features/Interface/SCITTProgressBar.h"
 #import "Features/Download/SCITTWatermark.h"
 #import "Features/Confirm/SCITTConfirm.h"

@@ -32,7 +32,7 @@
 #import "../Features/Download/SCITTWatermark.h"
 #import "../Features/Download/SCITTPlaybackProbe.h"
 #import "../Features/Download/SCITTDownload.h"
-#import "../Features/Download/SCITTButton.h"
+#import "../Features/Button/SCITTButton.h"
 #import "../Features/Interface/SCITTProgressBar.h"
 #import "../Features/Confirm/SCITTConfirm.h"
 

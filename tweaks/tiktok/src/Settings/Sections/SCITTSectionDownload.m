@@ -17,7 +17,7 @@
 #import "../SCITTBadge.h"
 #import "../../UI/SCITTWelcome.h"
 #import "../../Tweak.h"
-#import "../../Features/Download/SCITTButtonStyle.h"
+#import "../../Features/Button/SCITTButtonStyle.h"
 #import "../../Prefs.h"
 #import "../../Localization/SCILocalize.h"
 #import <objc/runtime.h>

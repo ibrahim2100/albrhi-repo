@@ -9,7 +9,7 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import "SCITTHold.h"
-#import "../Download/SCITTButton.h"
+#import "../Button/SCITTButton.h"
 #import "../../UI/SCITTToast.h"
 #import "../../Localization/SCILocalize.h"
 #import "../../Prefs.h"
