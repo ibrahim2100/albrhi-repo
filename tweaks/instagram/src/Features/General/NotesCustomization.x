@@ -265,7 +265,6 @@ static char targetStaticRef[] = "target";
         if (!model) return;
     }
 
-    //SCILog(@"Current note theme model: %@", model);
     [model setValue:SCISafeValueForKey(composerVC, @"_composerText") forKey:@"customEmoji"];
 
     // Update saved color target
@@ -280,7 +279,6 @@ static char targetStaticRef[] = "target";
     // Always set emoji to prevent it being overwritten
     [model setValue:((IGDirectNotesBubbleEditorColorPaletteView *)self).emojiText forKey:@"customEmoji"];  
 
-    //SCILog(@"Updated note theme model: %@", model);
 
     // Apply custom notes theme
     [composerVC notesBubbleEditorViewControllerDidUpdateWithCustomThemeCreationModel:model];

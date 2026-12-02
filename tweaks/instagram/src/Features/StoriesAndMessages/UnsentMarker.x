@@ -164,20 +164,8 @@ void SCIUnsentRememberKey(id key) {
 // **A Swift class in 450.1.0 and 456.0.0** (`_TtC19IGDirectMessageCell19IGDirectMessageCell`), so the plain `%hook` attached to nothing and a held-back unsent
 // message was never marked. Bound through the resolver; and 456's bind point lost its last argument (`…ringViewSpecFactory:mobileConfig:`, `v40@0:8@16@24@32`,
 // where 410 had `launcherSet:`), so both are hooked and the body is shared. Read from the class dumps; not seen on a screen.
-%group SCIgIGDirectMessageCell
-%hook IGDirectMessageCell
-
-- (void)layoutSubviews {
-    %orig;
-
-    UIView *bubble = SCIBubbleOf((UIView *)self);
-    SCIPlaceMark(bubble, [bubble viewWithTag:kSCIUnsentBadgeTag]);
-}
-
-- (void)configureWithViewModel:(id)viewModel ringViewSpecFactory:(id)factory launcherSet:(id)launcherSet {
-    %orig;
-
-    UIView *cell = (UIView *)self;
+/// What both of the cell's bind points do: remember which messages the cell shows and mark it when one of them is a held-back unsend.
+static void SCIConfigureUnsentMark(UIView *cell, id viewModel) {
     if (![SCIUtils getBoolPref:@"keep_unsent_messages"]) {
         SCIApplyMark(cell, NO);
         return;
@@ -194,22 +182,24 @@ void SCIUnsentRememberKey(id key) {
     SCIApplyMark(cell, marked);
 }
 
-- (void)configureWithViewModel:(id)viewModel ringViewSpecFactory:(id)factory mobileConfig:(id)mobileConfig {
+%group SCIgIGDirectMessageCell
+%hook IGDirectMessageCell
+
+- (void)layoutSubviews {
     %orig;
 
-    UIView *cell = (UIView *)self;
-    if (![SCIUtils getBoolPref:@"keep_unsent_messages"]) {
-        SCIApplyMark(cell, NO);
-        return;
-    }
+    UIView *bubble = SCIBubbleOf((UIView *)self);
+    SCIPlaceMark(bubble, [bubble viewWithTag:kSCIUnsentBadgeTag]);
+}
 
-    NSArray<NSString *> *ids = SCIIdsForViewModel(viewModel);
-    objc_setAssociatedObject(cell, kSCICellMessageIds, ids, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    @synchronized (SCIMarked()) { [sCells addObject:cell]; }
+- (void)configureWithViewModel:(id)viewModel ringViewSpecFactory:(id)factory launcherSet:(id)launcherSet {
+    %orig;
+    SCIConfigureUnsentMark((UIView *)self, viewModel);
+}
 
-    BOOL marked = SCIIsMarked(ids);
-    if (marked) [SCIDiagnostics privacyCount:@"Unsent · marked message drawn"];
-    SCIApplyMark(cell, marked);
+- (void)configureWithViewModel:(id)viewModel ringViewSpecFactory:(id)factory mobileConfig:(id)mobileConfig {
+    %orig;
+    SCIConfigureUnsentMark((UIView *)self, viewModel);
 }
 
 %end

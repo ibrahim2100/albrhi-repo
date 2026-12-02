@@ -76,6 +76,9 @@ typedef NS_ENUM(NSInteger, YTMULyricsFetchState) {
 @end
 
 BOOL YTMULyricsDebugLoggingEnabled(void);
+
+/// The JSON object in a model's answer, tolerating a fence or prose around it; nil when there is none.
+NSDictionary * _Nullable YTMULyricsParseJSONObject(NSString * _Nullable text);
 void YTMULyricsLogImpl(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 // Macro, not a function, so the argument expressions are only evaluated
 // when logging is actually on — several call sites pass things like

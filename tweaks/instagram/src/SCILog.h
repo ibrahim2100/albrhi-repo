@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "shared/src/SCILogGate.h"
 
 ///
 /// Gated logging.
@@ -13,7 +14,7 @@
 
 #define SCILogV(fmt, ...) \
     do { \
-        if ([[NSUserDefaults standardUserDefaults] boolForKey:@"verbose_logging"]) { \
+        if (SCILogGateOpen()) { \
             NSLog((fmt), ##__VA_ARGS__); \
         } \
     } while (0)

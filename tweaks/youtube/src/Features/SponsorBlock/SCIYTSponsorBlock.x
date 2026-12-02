@@ -345,76 +345,39 @@ static void SCIDrawMarkers(UIView *bar, double barTotalTime) {
 /// nothing and the report says which one turned up.
 ///
 
-%hook YTInlinePlayerBarView
-
-- (void)layoutSubviews {
-    %orig;
-
-    // Asked before anything else is done.
-    //
-    // This is the hottest hook in the tweak: a progress bar lays itself out continuously
-    // while a video plays. The pref was checked inside SCIDrawMarkers, which meant entering
-    // an exception scope and sending two messages on every pass merely to discover the
-    // feature was switched off. Two dictionary reads instead, and nothing else.
+/// The one body of the three hooks below. This is the hottest hook in the tweak -- a progress bar lays itself out continuously while a video plays -- so the
+/// switches are asked first and nothing else is done when they are off.
+static void SCILayoutMarkers(UIView *bar) {
     if (!SCIPrefEnabled(SCIPrefSponsorBlock) || !SCIPrefEnabled(SCIPrefSBMarkers)) return;
 
     @try {
-        double total = [self respondsToSelector:@selector(totalTime)] ? self.totalTime : 0;
-        SCIDrawMarkers(self, total);
+        double total = [bar respondsToSelector:@selector(totalTime)] ? ((YTInlinePlayerBarView *)bar).totalTime : 0;
+        SCIDrawMarkers(bar, total);
     } @catch (NSException *exception) {
-        // A drawing fault must never reach the app: the skipping works without the
-        // colours, and a tweak that crashes the player to draw a rectangle is a worse
-        // trade than no rectangle.
+        // A drawing fault must never reach the app: the skipping works without the colours.
         SCILogV(@"markers: %@", exception.reason);
     }
 }
 
+%hook YTInlinePlayerBarView
+- (void)layoutSubviews {
+    %orig;
+    SCILayoutMarkers(self);
+}
 %end
 
 %hook YTSegmentableInlinePlayerBarView
-
 - (void)layoutSubviews {
     %orig;
-
-    // Asked before anything else is done.
-    //
-    // This is the hottest hook in the tweak: a progress bar lays itself out continuously
-    // while a video plays. The pref was checked inside SCIDrawMarkers, which meant entering
-    // an exception scope and sending two messages on every pass merely to discover the
-    // feature was switched off. Two dictionary reads instead, and nothing else.
-    if (!SCIPrefEnabled(SCIPrefSponsorBlock) || !SCIPrefEnabled(SCIPrefSBMarkers)) return;
-
-    @try {
-        double total = [self respondsToSelector:@selector(totalTime)] ? self.totalTime : 0;
-        SCIDrawMarkers(self, total);
-    } @catch (NSException *exception) {
-        SCILogV(@"markers: %@", exception.reason);
-    }
+    SCILayoutMarkers(self);
 }
-
 %end
 
 %hook YTModularPlayerBarView
-
 - (void)layoutSubviews {
     %orig;
-
-    // Asked before anything else is done.
-    //
-    // This is the hottest hook in the tweak: a progress bar lays itself out continuously
-    // while a video plays. The pref was checked inside SCIDrawMarkers, which meant entering
-    // an exception scope and sending two messages on every pass merely to discover the
-    // feature was switched off. Two dictionary reads instead, and nothing else.
-    if (!SCIPrefEnabled(SCIPrefSponsorBlock) || !SCIPrefEnabled(SCIPrefSBMarkers)) return;
-
-    @try {
-        double total = [self respondsToSelector:@selector(totalTime)] ? self.totalTime : 0;
-        SCIDrawMarkers(self, total);
-    } @catch (NSException *exception) {
-        SCILogV(@"markers: %@", exception.reason);
-    }
+    SCILayoutMarkers(self);
 }
-
 %end
 
 

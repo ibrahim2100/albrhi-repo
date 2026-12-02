@@ -16,6 +16,8 @@
 @property (nonatomic, strong) UIView *progress;
 @property (nonatomic, strong) NSLayoutConstraint *progressWidth;
 @property (nonatomic, strong) NSTimer *tick;
+@property (nonatomic, assign) BOOL shownPlaying;
+@property (nonatomic, assign) BOOL shownPlayingKnown;
 @end
 
 @implementation SCIYTMiniPlayer
@@ -170,15 +172,21 @@
 }
 
 - (void)advance {
-    self.progressWidth.constant = self.bounds.size.width * [SCIYTPlayer progress];
+    CGFloat width = self.bounds.size.width * [SCIYTPlayer progress];
+    if (self.progressWidth.constant != width) self.progressWidth.constant = width;
 
-    // And the glyph, in case playback was changed from somewhere this bar cannot hear.
+    // And the glyph, in case playback was changed from somewhere this bar cannot hear -- set only when it changed: `-setImage:forState:` invalidates the
+    // button's layout even for the same picture, and this runs twice a second for as long as a track plays.
     BOOL playing = [SCIYTPlayer isPlaying];
-    UIImageSymbolConfiguration *weight =
-        [UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightSemibold];
-    [self.playPause setImage:[UIImage systemImageNamed:(playing ? @"pause.fill" : @"play.fill")
-                                     withConfiguration:weight]
-                    forState:UIControlStateNormal];
+    if (self.shownPlaying != playing || !self.shownPlayingKnown) {
+        self.shownPlaying = playing;
+        self.shownPlayingKnown = YES;
+        UIImageSymbolConfiguration *weight =
+            [UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightSemibold];
+        [self.playPause setImage:[UIImage systemImageNamed:(playing ? @"pause.fill" : @"play.fill")
+                                         withConfiguration:weight]
+                        forState:UIControlStateNormal];
+    }
 }
 
 // MARK: - What it does

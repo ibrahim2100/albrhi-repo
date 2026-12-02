@@ -176,6 +176,8 @@ static NSMutableDictionary<NSString *, NSString *> *sciPhotoOriginByURL = nil;
 static void SCITTRecordPhotoOrigin(NSURL *url, NSString *origin) {
     if (!url.absoluteString.length || !origin.length) return;
     if (!sciPhotoOriginByURL) sciPhotoOriginByURL = [NSMutableDictionary dictionary];
+    // Only the pictures of the posts being looked at matter; the table is forgotten whole rather than growing for the length of a session.
+    if (sciPhotoOriginByURL.count > 300) [sciPhotoOriginByURL removeAllObjects];
     sciPhotoOriginByURL[url.absoluteString] = origin;
 }
 
@@ -1437,9 +1439,16 @@ static NSUInteger const kSCIMaxRetries = 10;
 }
 
 + (void)retryPending {
-    if (!sciPending.count) return;
+    NSArray<AWEAwemeModel *> *waiting = [sciPending allObjects];
 
-    for (AWEAwemeModel *model in [sciPending allObjects]) {
+    // Nothing waits: the timer goes too, and the next model that needs one makes it again. It used to tick every two seconds for the rest of the session.
+    if (!waiting.count) {
+        [sciRetryTimer invalidate];
+        sciRetryTimer = nil;
+        return;
+    }
+
+    for (AWEAwemeModel *model in waiting) {
         NSUInteger tries = [sciRetryCounts objectForKey:model].unsignedIntegerValue;
 
         NSURL *url = [self resolveURLForModel:model];

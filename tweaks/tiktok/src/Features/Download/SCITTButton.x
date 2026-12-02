@@ -52,6 +52,7 @@ static BOOL sciCellSurfaceWorks = NO;
 
 static const NSInteger kSCIRailButtonTag = 0x5C17;
 static const void *kSCIItemKey = &kSCIItemKey;
+static const void *kSCIDatedItemKey = &kSCIDatedItemKey;   // the id of the video whose date the button's label shows
 
 /// The two pieces of the rail button that wear the chosen design (`SCITTButtonStyle.h`): the glyph and the text under it.
 static const NSInteger kSCIRailGlyphTag = 0x5C1A;
@@ -1082,6 +1083,14 @@ static void SCITTPlaceRailButton(UIStackView *stack) {
         // Visibility follows the rail itself, which is synced separately. Hidden here only when
         // there is genuinely nothing to save.
         objc_setAssociatedObject(existing, kSCIItemKey, item, OBJC_ASSOCIATION_RETAIN_NONATOMIC);   // nil when there is nothing to save: the button then hides
+        // **The rail is reused for the next video without being laid out again**, so what it shows has to follow the video: the date (and the flag)
+        // were drawn once, for the first video the rail ever held, and every later one wore that date. Redrawn when the video behind the button changed.
+        NSString *datedFor = objc_getAssociatedObject(existing, kSCIDatedItemKey);
+        NSString *itemIdentifier = item.itemID ?: @"";
+        if (![datedFor isEqualToString:itemIdentifier]) {
+            objc_setAssociatedObject(existing, kSCIDatedItemKey, itemIdentifier, OBJC_ASSOCIATION_COPY_NONATOMIC);
+            SCITTPlaceDateLabel(existing.superview, existing, item);
+        }
         NSUInteger wanted = SCITTDesiredRailIndex(stack, existing);
         NSUInteger now = [stack.arrangedSubviews indexOfObject:existing];
         if (wanted != NSNotFound && now != NSNotFound && now != wanted) {
@@ -1329,6 +1338,7 @@ static void SCITTPlaceRailButton(UIStackView *stack) {
     // positioned from a rectangle that does not exist yet. This is the line where the button is
     // actually in the hierarchy, which is the same distinction a constraint built from `bounds` at
     // construction time already cost this file once.
+    objc_setAssociatedObject(button, kSCIDatedItemKey, item.itemID ?: @"", OBJC_ASSOCIATION_COPY_NONATOMIC);
     SCITTPlaceDateLabel(button.superview, button, item);
 }
 
@@ -1449,17 +1459,6 @@ static void SCITTSyncRailButton(UIStackView *stack) {
 /// button on screen.
 ///
 
-// The base surface state, declared up here because the cell group below reads it in order
-// to stand down. Declaration before use is not a matter of taste in C, and the compiler
-// said so on the first build.
-static const NSInteger kSCIBaseButtonTag = 0x5C19;
-static NSUInteger sciBaseButtonsPlaced = 0;
-static BOOL sciBasePresent = NO;
-static BOOL sciBaseWorks = NO;
-static NSMutableSet<NSString *> *sciBaseSurfaces = nil;
-static NSMutableSet<NSString *> *sciBaseSkipped = nil;
-static BOOL sciBaseAnchoredToRail = NO;
-
 static const NSInteger kSCICellButtonTag = 0x5C18;
 static NSUInteger sciCellButtonsPlaced = 0;
 static BOOL sciCellPresent = NO;
@@ -1491,7 +1490,7 @@ static BOOL sciCellItemFromCell = NO;
     // Still installed rather than deleted, because it is the only surface that needs nothing from
     // TikTok's own column: if a future build renames both rail classes, this keeps a button on
     // screen instead of leaving none.
-    if (sciBaseWorks || sciRailIsOwner) return;
+    if (sciRailIsOwner) return;
 
     @try {
         UIView *host = self.contentView ?: (UIView *)self;
@@ -1763,177 +1762,51 @@ static UIButton *SCITTMakeDownloadButton(void) {
 
 
 ///
-/// TikTok's own interaction rail inside a controller's view, or nil.
-///
-/// **A fraction of the screen height is a guess, and it was wrong the moment the screen
-/// changed.** 0.38 clears the avatar in the feed and lands on top of it when a video is opened
-/// from search, because that layout is not the feed's. The rail is the thing the button has to
-/// clear, so the button is placed relative to *it* — and when it cannot be found, the old
-/// fraction still applies rather than the button vanishing.
-///
-/// Searched by class name rather than by a hardcoded list, because the two rails this project
-/// already knows about (`TTKFeedInteractionStackView`, `TTKFeedRightInteractionStackView`) are
-/// clearly not the only ones — a third on the search screen would otherwise need finding all
-/// over again. Depth-limited: a full walk of a deep hierarchy on every bind is the kind of cost
-/// that has already crashed this tweak once.
-static UIView *SCITTFindInteractionRail(UIView *view, NSInteger depth) {
-    if (!view || depth <= 0) return nil;
+// MARK: - A recycled rail follows its video
 
-    for (UIView *child in view.subviews) {
-        NSString *name = NSStringFromClass([child class]);
-        if ([name containsString:@"InteractionStackView"] ||
-            [name containsString:@"InteractionRail"]) {
-            if (child.bounds.size.height > 40) return child;
+/// The rails TikTok keeps are reused for the next video when the feed is swiped, and a reused rail is not laid out again, so `-layoutSubviews` above never
+/// hears about it (measured in the simulator, 47.8.0: after two swipes the third video wore the first one's date). The page that comes on screen does:
+/// `-viewDidAppear:` on `AWEFeedCellViewController` fires once per video shown (the daily-limit counter relies on the same fact). It only *asks the rail to
+/// place itself again* (the same code a layout pass runs, which finds the new video through the controller above the rail); nothing is built from here.
+static void SCITTRefreshRailsIn(UIViewController *controller, BOOL again) {
+    UIView *root = controller.viewIfLoaded;
+    if (!root || !sciRailOwnerClass) return;
+
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
+    for (NSUInteger i = 0; i < queue.count && i < 400; i++) {
+        UIView *view = queue[i];
+        if ([view isKindOfClass:sciRailOwnerClass]) {
+            // The second visit draws the date again even if the first believed it had: the account row may not have existed yet.
+            if (again) objc_setAssociatedObject([view viewWithTag:kSCIRailButtonTag], kSCIDatedItemKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+            SCITTPlaceRailButton((UIStackView *)view);
+            return;
         }
-
-        UIView *found = SCITTFindInteractionRail(child, depth - 1);
-        if (found) return found;
-    }
-    return nil;
-}
-
-static void SCITTPlaceBaseButton(UIViewController *controller) {
-    if (!SCIPrefEnabled(SCIPrefDownloadButton)) return;
-
-    // The cell path has been wrapped since it was written; this one was not, and that is why a
-    // wrong model class became a crash instead of a missing button. A download button is a
-    // convenience and TikTok is not -- nothing in here is worth taking the app down for.
-    @try {
-
-    UIView *host = controller.viewIfLoaded;
-    if (!host || host.bounds.size.width <= 0 || host.bounds.size.height <= 0) return;
-
-    SEL modelSel = NSSelectorFromString(@"model");
-    if (![controller respondsToSelector:modelSel]) return;
-
-    id model = ((id (*)(id, SEL))objc_msgSend)(controller, modelSel);
-    if (!model) return;
-
-    // **The class of `model` was assumed, and the DM screen crashed on it.** `model` is declared
-    // `AWEAwemeModel` on the base, but a subclass may return something else entirely -- a direct
-    // message carries its own model -- and everything downstream sends `-video`, walks a bitrate
-    // ladder and reads URL models off it. Handing that a different object is the 0.12.0 crash
-    // again, arrived at from a different direction: **a declared property type describes the
-    // base, not what every subclass actually returns.**
-    //
-    // Recorded as well as checked, so a screen that is skipped says which class it had rather
-    // than silently having no button.
-    if (![model isKindOfClass:NSClassFromString(@"AWEAwemeModel")]) {
-        if (!sciBaseSkipped) sciBaseSkipped = [NSMutableSet set];
-        [sciBaseSkipped addObject:[NSString stringWithFormat:@"%@ has %@",
-            NSStringFromClass([controller class]), NSStringFromClass([model class])]];
-        return;
-    }
-
-    // Resolved once per model, not once per call. Walking the ladder is not free, and this used
-    // to run on every layout pass -- the cost of that was the crash, not a detail of it.
-    static const void *kSCIResolvedKey = &kSCIResolvedKey;
-    if (objc_getAssociatedObject(controller, kSCIResolvedKey) != model) {
-        [SCITTMedia captureSettledModel:(AWEAwemeModel *)model];
-        objc_setAssociatedObject(controller, kSCIResolvedKey, model,
-                                 OBJC_ASSOCIATION_ASSIGN);
-    }
-
-    // **This video's own item, not the newest capture.** The feed captures the videos around the visible one as well, so
-    // `recent.firstObject` was whichever of them was seen last, and its date was drawn on the video being watched.
-    SCITTMediaItem *own = [SCITTMedia itemForModel:model];
-    SCITTMediaItem *item = own ?: [SCITTMedia recent].firstObject;
-    if (!item) return;
-
-    // Anything an older build's cell surface left behind is removed. An upgrade must not inherit
-    // a second button that nothing owns any more.
-    //
-    // **This was a `while` loop and it froze the app.** `-viewWithTag:` searches the receiver as
-    // well as its subviews, so a tagged view that `-removeFromSuperview` does not take out of
-    // that search — the host itself, or one re-added by another pass — is found again forever, and
-    // a spin on the main thread is killed by the watchdog and reported as a crash. **An
-    // unbounded loop over a hierarchy someone else owns is never safe**: the exit condition
-    // depends on their code, not ours.
-    for (NSInteger sweep = 0; sweep < 4; sweep++) {
-        UIView *stale = [host viewWithTag:kSCICellButtonTag];
-        if (!stale || stale == host) break;
-        [stale removeFromSuperview];
-    }
-
-    UIButton *button = (UIButton *)[host viewWithTag:kSCIBaseButtonTag];
-
-    if (!button) {
-        button = SCITTMakeDownloadButton();
-        button.tag = kSCIBaseButtonTag;
-        [host addSubview:button];
-
-        sciBaseButtonsPlaced++;
-        sciBaseWorks = YES;
-
-        if (!sciBaseSurfaces) sciBaseSurfaces = [NSMutableSet set];
-        [sciBaseSurfaces addObject:NSStringFromClass([controller class])];
-    }
-
-    // Recomputed every pass from the host's own bounds, never from the button's last frame:
-    // a value derived from its own previous output drifts, which is exactly what the panel's
-    // subtitle row did.
-    CGFloat side = 44, right = 12, gap = 10;
-    CGRect b = host.bounds;
-
-    // Anchored above TikTok's own rail, so the button sits where the rail ends on whatever
-    // screen this is — and horizontally centred on the rail, so it lines up with like and share
-    // instead of being pinned to an edge the rail does not touch.
-    UIView *rail = SCITTFindInteractionRail(host, 6);
-
-    if (rail && rail.bounds.size.height > 0) {
-        CGRect frame = [rail convertRect:rail.bounds toView:host];
-        CGFloat centreX = CGRectGetMidX(frame) - side / 2;
-        CGFloat top = CGRectGetMinY(frame) - side - gap;
-
-        // Never above the safe area, and never off the left edge if the rail sits oddly.
-        top = MAX(top, host.safeAreaInsets.top + gap);
-        centreX = MAX(0, MIN(centreX, b.size.width - side));
-
-        button.frame = CGRectMake(centreX, top, side, side);
-        sciBaseAnchoredToRail = YES;
-    } else {
-        button.frame = CGRectMake(b.size.width - side - right, b.size.height * 0.38, side, side);
-        sciBaseAnchoredToRail = NO;
-    }
-
-    [host bringSubviewToFront:button];
-
-    // Re-associated on every bind, because the controller is reused and the button is not:
-    // a stale association is how the same clip saved three times while another was on screen.
-    objc_setAssociatedObject(button, kSCIItemKey, item, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    // No date is better than another video's: when this model's own item cannot be found the label is hidden, not borrowed.
-    SCITTPlaceDateLabel(host, button, own);
-
-    } @catch (NSException *exception) {
-        SCILogV(@"base button: %@", exception.reason);
+        [queue addObjectsFromArray:view.subviews];
     }
 }
 
-%group Base
+%group Rebind
+%hook AWEFeedCellViewController
 
-%hook AWEAwemeBaseViewController
-
-- (void)setModel:(id)model {
+- (void)viewDidAppear:(BOOL)animated {
     %orig;
 
-    // **`-viewDidLayoutSubviews` was hooked here too, and it caused crashes.** Two mistakes in
-    // one line: the class does not implement it -- its own method list is `loadView`,
-    // `setModel:`, `viewDidLoad` -- and it fires on every layout pass, so the full ladder walk
-    // ran continuously on the main thread while scrolling. Hooking a method a class does not
-    // declare, at a frequency nobody measured, is the same family of error as the guessed
-    // signature that crashed 0.15.1: *check what the class actually has, and how often it runs.*
-    //
-    // `-setModel:` is declared on this class and fires once per video. Placement is deferred to
-    // the next runloop turn because the view may not be loaded at bind time, and asking for it
-    // here would build it earlier than TikTok intends.
+    // Twice: at once, and again after the account row has been filled in (TikTok writes the name and the caption a moment after the page appears,
+    // and the date is drawn beside the name). 
     __weak UIViewController *controller = (UIViewController *)self;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if (controller) SCITTPlaceBaseButton(controller);
-    });
+    for (NSNumber *delay in @[@0, @0.6]) {
+        BOOL again = delay.doubleValue > 0;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            @try {
+                if (controller) SCITTRefreshRailsIn(controller, again);
+            } @catch (NSException *exception) {
+                SCILogV(@"rail refresh: %@", exception.reason);
+            }
+        });
+    }
 }
 
 %end
-
 %end
 
 // **The date is measured again whenever TikTok resizes the name.** The name's text arrives after the row is first laid out and the stack then
@@ -2012,53 +1885,10 @@ void SCITTInstallButton(void) {
         %init(NativeStamp);
     }
 
-    // **One owner, chosen here, and the others are never installed at all.**
-    //
-    // The button appeared twice and three times and came and went, because two surfaces were both
-    // placing one: the base controller and the feed cell, on different hosts, each looking only
-    // for *its own* tag. "Stand down once the other succeeds" cannot fix that — buttons already
-    // added stay added, and nothing owns the answer to "is there a button here".
-    //
-    // **Reading NA9 again settled the architecture, and I had it backwards.**
-    // `na9AddDownloadButton` exists on `AWEFeedViewTemplateCell` and `AWEFeedViewTemplateNewCell`
-    // — cells, and nothing else. On `AWEAwemeBaseViewController` it has only
-    // `na9UniversalDownloadTapped`: a *tap handler*. So the reference places from exactly one kind
-    // of object and uses the base class to answer the tap. **That single ownership is why it is
-    // stable and this was not.**
-    //
-    // The base is the placer here rather than the cell, because it is the only one that reaches
-    // direct messages and search. The cell and rail surfaces are therefore not installed when it
-    // exists — not installed, which is a different thing from standing down.
-    // **Not installed. The base surface crashed TikTok three times and it is switched off.**
-    //
-    // Everything above about ownership and about the inheritance chain is correct and worth
-    // keeping — the feed, direct messages and photo albums really are three subclasses of one
-    // base, and one owner really is why the references are stable. What is *not* established is
-    // that placing a button from inside `-setModel:` on that base is safe on this build, and
-    // three attempts each found a new way for it not to be: a hooked method the class does not
-    // declare, a model class that is not `AWEAwemeModel` on every subclass, and an unbounded
-    // sweep over a hierarchy TikTok owns.
-    //
-    // **A missing button in direct messages is a smaller cost than an app that dies**, and that
-    // is this project's own rule, written down when a crash was traded for SD quality. The cell
-    // surface below was stable for many releases and becomes the owner again.
-    //
-    // Reaching the other screens is still worth doing, and the next attempt should not start from
-    // this one: NA9 places from cells and hooks `AWEAwemeDetailViewController` and
-    // `AWENewAwemeDetailViewController` for the screens a search or a profile opens. That is a
-    // different surface from the base, with a `%hook` per concrete class rather than one on a
-    // shared parent — narrower, and each one checkable before it ships.
-    //
-    // The key is read rather than a constant folded into the branch, because a `%group` that is
-    // never `%init`-ed does not compile at all — Logos says so outright — and because a flag in
-    // the plist can be turned on to test a fix on one device without shipping it to anyone.
-    if (SCIPrefEnabled(SCIPrefBaseSurface) &&
-        NSClassFromString(@"AWEAwemeBaseViewController")) {
-        %init(Base);
-        sciBasePresent = YES;
-        sciBaseWorks = YES;
-    }
-
+    // **One owner, chosen here.** The button appeared twice and three times and came and went while two surfaces both placed one. The rail owns it when
+    // the build has one (the stack lays it out, so it rides with the column like TikTok's own items); the feed cell is the fallback for a build with no
+    // rail class and is not installed otherwise. A third surface, the base view controller, was placed from `-setModel:` and crashed TikTok three times;
+    // it was switched off and is gone.
     if (NSClassFromString(@"TTKFeedInteractionStackView")) {
         %init(RailA);
         sciRailPresent = YES;
@@ -2088,9 +1918,15 @@ void SCITTInstallButton(void) {
     sciRailOwnerClass = NSClassFromString(@"TTKFeedRightInteractionStackView")
         ?: NSClassFromString(@"TTKFeedInteractionStackView");
 
-    // The cell surface, which is where NA9 puts its button. Installed as the fallback for a build
-    // with no rail class, and standing down whenever there is one.
-    if (NSClassFromString(@"AWEFeedViewTemplateCell")) {
+    Class feedPage = NSClassFromString(@"AWEFeedCellViewController");
+    Method appear = feedPage ? class_getInstanceMethod(feedPage, @selector(viewDidAppear:)) : NULL;
+    const char *appearTypes = appear ? method_getTypeEncoding(appear) : NULL;
+    if (sciRailPresent && appearTypes && strcmp(appearTypes, "v20@0:8B16") == 0) {
+        %init(Rebind);
+    }
+
+    // The cell surface: the fallback for a build with no rail class. Not installed beside a rail -- it would hook every feed cell's layout to do nothing.
+    if (!sciRailPresent && NSClassFromString(@"AWEFeedViewTemplateCell")) {
         %init(Cell);
         sciCellPresent = YES;
         SCILogV(@"in-feed button: attached to AWEFeedViewTemplateCell");
@@ -2104,36 +1940,15 @@ void SCITTInstallButton(void) {
 }
 
 NSString *SCITTButtonReport(void) {
-    if (!sciRailPresent && !sciCellPresent && !sciBasePresent) {
+    if (!sciRailPresent && !sciCellPresent) {
         return @"no button surface in this build";
     }
 
-    // **The base surface leads the line because it is the one that answers the complaint.**
-    // "No button in a DM" and "no button in search" are questions about which *screens* got one,
-    // and only this line names them — a count alone would have said "3 placed" while two screens
-    // had none, which is the shape of report this project has already been misled by.
-    NSMutableString *out = [NSMutableString stringWithFormat:@"base %@ — %lu placed",
-        sciBasePresent ? @"—" : @"(absent)", (unsigned long)sciBaseButtonsPlaced];
+    NSMutableString *out = [NSMutableString string];
 
-    if (sciBaseSurfaces.count) {
-        [out appendFormat:@" on %@",
-            [[sciBaseSurfaces allObjects] componentsJoinedByString:@", "]];
-    } else if (sciBasePresent) {
-        [out appendString:@" — no screen has bound a model yet"];
-    }
-
-    [out appendFormat:@"; %@", sciBaseAnchoredToRail
-        ? @"anchored above the rail" : @"no rail found — using the height fraction"];
-
-    if (sciBaseSkipped.count) {
-        [out appendFormat:@"; skipped %@",
-            [[sciBaseSkipped allObjects] componentsJoinedByString:@", "]];
-    }
-
-    [out appendFormat:@" | cell %@ %lu placed",
+    [out appendFormat:@"cell %@ %lu placed",
         sciCellPresent ? @"—" : @"(absent)", (unsigned long)sciCellButtonsPlaced];
 
-    if (sciBaseWorks) [out appendString:@" (standing down)"];
     if (sciCellSurfaceWorks) [out appendString:@"; rail standing down"];
     [out appendFormat:@"; model via %@ (%@)",
         sciCellModelVia ?: @"nothing answered",

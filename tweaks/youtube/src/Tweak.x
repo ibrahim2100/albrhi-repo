@@ -7,7 +7,7 @@
 #import "Diagnostics/SCIYTDiagnostics.h"
 #import "Features/Display/SCIYTDimmer.h"
 
-NSString *SCIVersionString = @"v1.51.2";  // AlbrhiYT
+NSString *SCIVersionString = @"v1.51.3";  // AlbrhiYT
 
 ///
 /// Capture, so the diagnostics page has something true to report.
@@ -204,13 +204,8 @@ NSString *SCIVersionString = @"v1.51.2";  // AlbrhiYT
     SCIYTLaunchGuardStart();
     SCIYTLaunchMark(@"ctor entered");
 
-    // Unconditional, and the only line here that is.
-    //
-    // 0.1.0 shipped with every way of telling whether the tweak had loaded sitting
-    // behind a settings section that did not appear. One line at launch costs nothing
-    // and means "is it even in there" is never a question again.
-    NSLog(@"[AlbrhiYT] %@ loaded into %@", SCIVersionString,
-          [[NSBundle mainBundle] bundleIdentifier]);
+    // Whether the tweak loaded is answered by the diagnostics page and the welcome note; the system log hears about it only with verbose logging on.
+    SCILogV(@"%@ loaded into %@", SCIVersionString, [[NSBundle mainBundle] bundleIdentifier]);
 
     // Watches the clock and the brightness settings from here on. Cheap when the feature is
     // off -- one observer and a timer with a minute of tolerance, and no window at all until

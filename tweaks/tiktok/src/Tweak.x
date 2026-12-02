@@ -31,7 +31,7 @@
 #import "Settings/SCITTSettingsEntry.h"
 #import "Settings/SCITTGesture.h"
 
-NSString *SCIVersionString = @"v0.32.0";  // AlbrhiTT
+NSString *SCIVersionString = @"v0.32.1";  // AlbrhiTT
 
 ///
 /// TESTED ON TikTok 46.4.0. Every class here was confirmed present in that build's own
@@ -57,9 +57,6 @@ NSString *SCIVersionString = @"v0.32.0";  // AlbrhiTT
         // Off, and it is the one default here that is a decision rather than a taste: turning
         // it on sends the post id to a service outside TikTok.
         SCIPrefExternalHD: @NO,
-        // Off because it crashed the app three times. No row in Settings either -- this one is a
-        // flag for testing a fix on a device, not a choice to offer anybody.
-        SCIPrefBaseSurface: @NO,
         // Off, both: a confirmation changes what a tap does, and nobody asked for a dialog in
         // front of TikTok's own like button until they turn one on.
         SCIPrefConfirmLike: @NO,
@@ -116,8 +113,7 @@ NSString *SCIVersionString = @"v0.32.0";  // AlbrhiTT
         SCIPrefBudgetMinutes: @0,
     }];
 
-    NSLog(@"[AlbrhiTT] %@ loaded into %@", SCIVersionString,
-          [[NSBundle mainBundle] bundleIdentifier]);
+    SCILogV(@"%@ loaded into %@", SCIVersionString, [[NSBundle mainBundle] bundleIdentifier]);
 
     // The gesture goes on even when every feature below it is off, so the status
     // screen that explains why nothing is happening is always reachable -- the same

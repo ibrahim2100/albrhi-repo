@@ -136,20 +136,6 @@ static inline BOOL SCIPrefEnabled(NSString *key) {
 #define SCIPrefConfirmLike      @"confirm_like"
 #define SCIPrefConfirmFollow    @"confirm_follow"
 
-/// Place the download button from `AWEAwemeBaseViewController` instead of the feed cell.
-///
-/// **Off, and it has no row in Settings on purpose: it crashed TikTok three times.** It is the
-/// only surface that reaches direct messages and search, and the inheritance that makes it
-/// attractive is real — the feed, direct messages and photo albums are three subclasses of that
-/// one base. What has never held is placing a button from inside its `-setModel:` on this build.
-///
-/// Kept as a flag rather than deleted for two reasons: the code and its reasoning are worth more
-/// than the space they cost, and a flag can be turned on from the plist to test a fix on a device
-/// without shipping it to anyone. `%group`s that are never `%init`-ed do not compile, so the
-/// installation reads this key — which also means the compiler cannot fold the branch away and
-/// call it unreachable.
-#define SCIPrefBaseSurface      @"base_button_surface"
-
 /// Never tell TikTok's servers you are online.
 ///
 /// Confirmed on 46.4.0 against `AWEIMActivityStatusReportManager`: `-p_enableReportOnlineStatus`

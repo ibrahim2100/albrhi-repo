@@ -202,9 +202,17 @@ static NSDictionary *YTMULyricsSettingsDictionary(void) {
     return [[NSUserDefaults standardUserDefaults] dictionaryForKey:@"YTMUltimate"] ?: @{};
 }
 
+/// Asked from the lyrics tick and from every dynamic callback, and almost always "no": the answer is kept and the settings are read again at most every two seconds.
 BOOL YTMULyricsDebugLoggingEnabled(void) {
-    id value = YTMULyricsSettingsDictionary()[@"translationDebugLogs"];
-    return value == nil ? NO : [value boolValue];
+    static BOOL on = NO;
+    static CFAbsoluteTime checked = 0;
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    if (now - checked > 2.0) {
+        id value = YTMULyricsSettingsDictionary()[@"translationDebugLogs"];
+        on = value == nil ? NO : [value boolValue];
+        checked = now;
+    }
+    return on;
 }
 
 void YTMULyricsLogImpl(NSString *format, ...) {
@@ -521,6 +529,80 @@ NSNumber *YTMULyricsJSONNumberAtPath(id object, NSArray *path) {
         NSScanner *scanner = [NSScanner scannerWithString:text];
         double parsed = 0;
         if ([scanner scanDouble:&parsed] && scanner.isAtEnd && isfinite(parsed)) return @(parsed);
+    }
+    return nil;
+}
+
+// A language model's answer is meant to be a JSON object and is often wrapped in prose or a fenced block. This walks the characters (a "find the
+// first newline" version failed silently when a fence had none after its language tag): the opening fence and its tag are skipped, a trailing fence
+// is dropped, and the object is found as the whole text, then as first `{` to last `}`, then brace-balanced with JSON string literals respected.
+// One copy: the title normaliser and the description extractor each carried the same forty lines.
+static NSString *YTMUStripMarkdownFences(NSString *text) {
+    NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if ([trimmed hasPrefix:@"```"]) {
+        // The language tag is letters and digits only. It used to run to the next whitespace, which with no newline after the tag
+        // (```json{"a":1}```) swallowed the object itself: the case the comment above says this walk exists for.
+        NSUInteger i = 3;
+        while (i < trimmed.length && [[NSCharacterSet alphanumericCharacterSet] characterIsMember:[trimmed characterAtIndex:i]]) i++;
+        while (i < trimmed.length) {
+            unichar c = [trimmed characterAtIndex:i];
+            if (c != '\n' && c != '\r' && c != ' ' && c != '\t') break;
+            i++;
+        }
+        trimmed = [trimmed substringFromIndex:i];
+    }
+    if ([trimmed hasSuffix:@"```"]) trimmed = [trimmed substringToIndex:trimmed.length - 3];
+    return [trimmed stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+NSDictionary *YTMULyricsParseJSONObject(NSString *text) {
+    if (!text.length) return nil;
+    NSString *clean = YTMUStripMarkdownFences(text);
+    NSData *data = [clean dataUsingEncoding:NSUTF8StringEncoding];
+    if (data) {
+        id obj = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+        if ([obj isKindOfClass:[NSDictionary class]]) return obj;
+    }
+    // Greedy first { … last } (handles prose like "Here's the JSON:" + trailing notes).
+    NSRange open = [clean rangeOfString:@"{"];
+    NSRange close = [clean rangeOfString:@"}" options:NSBackwardsSearch];
+    if (open.location != NSNotFound && close.location != NSNotFound && close.location > open.location) {
+        NSString *substr = [clean substringWithRange:NSMakeRange(open.location, close.location - open.location + 1)];
+        NSData *substrData = [substr dataUsingEncoding:NSUTF8StringEncoding];
+        id obj = substrData ? [NSJSONSerialization JSONObjectWithData:substrData options:0 error:nil] : nil;
+        if ([obj isKindOfClass:[NSDictionary class]]) return obj;
+    }
+    // Brace-balanced extraction: respects JSON string literals so
+    // braces inside `"..."` don't confuse the depth counter. Catches
+    // mid-output trailing prose / fence remnants that would otherwise
+    // drag `lastIndexOf` past the real closing brace.
+    if (open.location != NSNotFound) {
+        NSUInteger len = clean.length;
+        NSUInteger depth = 0;
+        BOOL inString = NO;
+        BOOL escape = NO;
+        NSUInteger endIdx = NSNotFound;
+        for (NSUInteger i = open.location; i < len; i++) {
+            unichar c = [clean characterAtIndex:i];
+            if (inString) {
+                if (escape) { escape = NO; continue; }
+                if (c == '\\') { escape = YES; continue; }
+                if (c == '"') inString = NO;
+                continue;
+            }
+            if (c == '"') { inString = YES; continue; }
+            if (c == '{') { depth++; }
+            else if (c == '}') {
+                if (depth > 0) depth--;
+                if (depth == 0) { endIdx = i; break; }
+            }
+        }
+        if (endIdx != NSNotFound) {
+            NSString *substr = [clean substringWithRange:NSMakeRange(open.location, endIdx - open.location + 1)];
+            NSData *substrData = [substr dataUsingEncoding:NSUTF8StringEncoding];
+            id obj = substrData ? [NSJSONSerialization JSONObjectWithData:substrData options:0 error:nil] : nil;
+            if ([obj isKindOfClass:[NSDictionary class]]) return obj;
+        }
     }
     return nil;
 }

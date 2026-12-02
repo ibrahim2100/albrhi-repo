@@ -30,12 +30,7 @@
 ///
 %ctor {
     @autoreleasepool {
-        NSLog(@"[AlbrhiYTM] %@ loaded", SCIVersionString);
-
-        if (!SCIPanelAllowsThisApp()) {
-            NSLog(@"[AlbrhiYTM] switched off in Albrhi — nothing installed");
-            return;
-        }
+        if (!SCIPanelAllowsThisApp()) return;
 
         //
         // **The ported hooks read their own dictionary, and Albrhi writes it.**
@@ -146,7 +141,5 @@
         SCIYTMInstallSelectableLyrics();
         SCIYTMInstallSettings();
         SCIYTMInstallOtherSettings();
-
-        NSLog(@"[AlbrhiYTM] sixteen feature groups installed, settings included");
     }
 }

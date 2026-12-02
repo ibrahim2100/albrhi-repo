@@ -4,6 +4,8 @@
 Other versions should work too — the tweak looks for what it needs while the app runs
 rather than expecting a particular version number.
 
+## v4.9.5 — تنظيف: السجل المفصّل أرخص، ملفان ميتان حُذفا، اسم الحساب لا يُبحث عنه في كل ترتيب
+
 ## v4.9.4 — إصلاح التحميل وإبقاء الرسائل المحذوفة وإخفاء مشاهدة الستوري على إنستغرام 456 و457
 
 - **التحميل:** يعمل من المنشورات العادية والريلز.

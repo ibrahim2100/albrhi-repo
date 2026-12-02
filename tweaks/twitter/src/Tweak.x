@@ -22,7 +22,7 @@
 #import "Features/Counts/SCITWCounts.h"
 #import "Features/Interface/SCITWInterface.h"
 
-NSString *SCIVersionString = @"v0.23.0";  // AlbrhiTW
+NSString *SCIVersionString = @"v0.23.1";  // AlbrhiTW
 
 %ctor {
     // Defaults registered rather than assumed: reading a key that was never written
@@ -41,11 +41,8 @@ NSString *SCIVersionString = @"v0.23.0";  // AlbrhiTW
 
     // Unconditional, and the only line here that is.
     //
-    // Both other tweaks in this repository shipped a first release where every way of
-    // telling whether the dylib had loaded was behind something that had not loaded. One
-    // line at launch costs nothing and means "is it even in there" is never a question.
-    NSLog(@"[AlbrhiTW] %@ loaded into %@", SCIVersionString,
-          [[NSBundle mainBundle] bundleIdentifier]);
+    // Whether the dylib loaded is answered by Settings and the diagnostics; the system log hears about it only with verbose logging on.
+    SCILogV(@"%@ loaded into %@", SCIVersionString, [[NSBundle mainBundle] bundleIdentifier]);
 
     // The panel switch, before anything else. Settings › Albrhi can turn this tweak off
     // for X without uninstalling it, and off has to mean X behaves exactly as it would

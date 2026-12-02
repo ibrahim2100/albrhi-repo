@@ -320,6 +320,13 @@ static os_unfair_lock sBoolPrefLock = OS_UNFAIR_LOCK_INIT;
 }
 
 + (NSString *)currentUsername {
+    // The signed-in account changes on a login, not on a layout pass, and this is asked from several of them (the profile badge, the copy and download
+    // paths): found once, kept for half a minute. Walking every window and reading three keys through the safe-KVC ladder each time was the cost.
+    static NSString *sCachedName = nil;
+    static CFAbsoluteTime sCachedAt = 0;
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    if (sCachedName && now - sCachedAt < 30.0) return sCachedName;
+
     @try {
         for (UIWindow *window in [UIApplication sharedApplication].windows) {
             if (![window respondsToSelector:@selector(userSession)]) continue;
@@ -328,7 +335,11 @@ static os_unfair_lock sBoolPrefLock = OS_UNFAIR_LOCK_INIT;
             id user = session ? SCISafeValueForKey(session, @"user") : nil;
             id username = user ? SCISafeValueForKey(user, @"username") : nil;
 
-            if ([username isKindOfClass:[NSString class]] && [username length]) return username;
+            if ([username isKindOfClass:[NSString class]] && [username length]) {
+                sCachedName = [username copy];
+                sCachedAt = now;
+                return sCachedName;
+            }
         }
     } @catch (__unused id e) {}
 

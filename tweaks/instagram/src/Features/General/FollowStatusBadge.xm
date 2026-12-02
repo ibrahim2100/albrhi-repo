@@ -21,7 +21,7 @@ static NSString *const SCIFollowersIdentifier = @"user-detail-header-followers";
 static const CGFloat SCIProfileAvatarMinWidth = 70.0;
 
 // Last user seen on a large IGProfilePictureImageView — the profile header owner.
-static id sciProfileUser = nil;
+static __weak id sciProfileUser = nil;   // weak: this tweak has no business keeping an Instagram user alive after its profile is gone
 
 static UIView *SCIFindViewWithIdentifier(UIView *root, NSString *identifier) {
     if (!root) return nil;
