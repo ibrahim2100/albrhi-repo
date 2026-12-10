@@ -63,6 +63,7 @@ NSString *SCIVersionString = @"v4.9.7";  // Albrhi
         @"custom_note_themes": @(YES),
         @"disable_auto_unmuting_reels": @(YES),
         @"always_play_sound": @(NO),
+        @"reels_native_autoscroll_button": @(NO),
         // Off by default: on-device AV1→H.264 transcoding is heavy (battery, heat,
         // time) and experimental. When off, videos download at their best saveable
         // progressive quality exactly as before.

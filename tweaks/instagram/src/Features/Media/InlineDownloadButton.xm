@@ -23,6 +23,8 @@
 /// button honours the quality picker and queue exactly as a long press does.
 ///
 
+#import "../Reels/ReelsAutoScrollButton.h"
+
 static const NSInteger SCIInlineDownloadButtonTag = 0x5CD10;
 static const NSInteger SCIReelDateLabelTag = 0x5CDA7;
 
@@ -590,7 +592,7 @@ static NSArray<UIView *> *SCIRowControls(UIView *bar) {
     NSMutableArray<UIView *> *controls = [NSMutableArray array];
 
     for (UIView *subview in bar.subviews) {
-        if (subview.tag == SCIInlineDownloadButtonTag) continue;
+        if (subview.tag == SCIInlineDownloadButtonTag || subview.tag == SCIAutoScrollButtonTag) continue;
         if (subview.hidden || subview.alpha < 0.01) continue;
         if (CGRectIsEmpty(subview.frame)) continue;
         if (!SCIContainsControl(subview, 0)) continue;
@@ -777,11 +779,13 @@ static void SCILogRowOnce(UIView *bar) {
 static void SCIRefreshInlineButton(UIView *bar, id target) {
     if (![SCIUtils getBoolPref:@"inline_download_button"]) {
         [[bar viewWithTag:SCIInlineDownloadButtonTag] removeFromSuperview];
-        return;
+    } else {
+        SCILogRowOnce(bar);
+        SCILayoutInlineButton(bar, target);
     }
 
-    SCILogRowOnce(bar);
-    SCILayoutInlineButton(bar, target);
+    // After the download button, so it stacks above it.
+    SCIRefreshAutoScrollButton(bar);
 }
 
 // The row Instagram 410 renders, confirmed by scanning the live hierarchy rather
