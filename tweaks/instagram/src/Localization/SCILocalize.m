@@ -118,6 +118,7 @@ static NSDictionary *_arTable = nil;
         @"social_open_sub": @"Opens the profile directly",
 
         // Runtime messages
+        @"dl_downloading": @"Downloading",
         @"download_saved": @"Saved to Photos",
         @"download_failed": @"Download failed",
         @"err_no_photo": @"Could not extract photo URL",
@@ -714,6 +715,7 @@ static NSDictionary *_arTable = nil;
         @"social_open_sub": @"يفتح الحساب مباشرة",
 
         // رسائل التشغيل
+        @"dl_downloading": @"جارٍ التحميل",
         @"download_saved": @"تم الحفظ في الصور",
         @"download_failed": @"فشل التنزيل",
         @"err_no_photo": @"تعذّر استخراج رابط الصورة",

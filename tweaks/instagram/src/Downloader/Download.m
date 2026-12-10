@@ -1,4 +1,5 @@
 #import "Download.h"
+#import "../UI/SCIBanner.h"
 #import "../SCILog.h"
 
 @implementation SCIDownloadDelegate
@@ -13,32 +14,13 @@
 
         // Properties
         self.downloadManager = [[SCIDownloadManager alloc] initWithDelegate:self];
-        self.hud = [[JGProgressHUD alloc] init];
     }
 
     return self;
 }
 - (void)downloadFileWithURL:(NSURL *)url fileExtension:(NSString *)fileExtension hudLabel:(NSString *)hudLabel {
-    // Show progress gui
-    self.hud = [[JGProgressHUD alloc] init];
-    self.hud.textLabel.text = hudLabel != nil ? hudLabel : @"Downloading";
-
-    if (self.showProgress) {
-        JGProgressHUDRingIndicatorView *indicatorView = [[JGProgressHUDRingIndicatorView alloc] init ];
-        indicatorView.roundProgressLine = YES;
-        indicatorView.ringWidth = 3.5;
-
-        self.hud.indicatorView = indicatorView;
-        self.hud.detailTextLabel.text = [NSString stringWithFormat:@"00%% Complete"];
-
-        // Allow dismissing longer downloads (requiring progress updates)
-        __weak typeof(self) weakSelf = self;
-        self.hud.tapOutsideBlock = ^(JGProgressHUD * _Nonnull HUD) {
-            [weakSelf.downloadManager cancelDownload];
-        };
-    }
-
-    [self.hud showInView:topMostController().view];
+    self.label = hudLabel.length ? hudLabel : SCILocalized(@"dl_downloading");
+    [self showProgress:self.showProgress ? 0 : -1];
 
     SCILogV(@"[SCInsta] Download: Will start download for url \"%@\" with file extension: \".%@\"", url, fileExtension);
 
@@ -50,31 +32,28 @@
 - (void)downloadDidStart {
     SCILogV(@"[SCInsta] Download: Download started");
 }
-- (void)downloadDidCancel {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [self.hud dismiss];
-    });
+// A video's progress fills the bar and can be cancelled; a picture just spins, it is done in a moment.
+- (void)showProgress:(float)fraction {
+    __weak typeof(self) weakSelf = self;
+    SCIBannerProgress(self.label, fraction, self.showProgress ? ^{ [weakSelf.downloadManager cancelDownload]; } : nil);
+}
 
+- (void)downloadDidCancel {
+    SCIBannerHide();
     SCILogV(@"[SCInsta] Download: Download cancelled");
 }
 - (void)downloadDidProgress:(float)progress {
-    SCILogV(@"[SCInsta] Download: Download progress: %f", progress);
-    
-    if (self.showProgress) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self.hud setProgress:progress animated:false];
-            self.hud.detailTextLabel.text = [NSString stringWithFormat:@"%02d%% Complete", (int)(progress * 100)];
-        });
-    }
+    if (!self.showProgress) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self showProgress:progress];
+    });
 }
 - (void)downloadDidFinishWithError:(NSError *)error {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        // Check if it actually errored (not cancelled)
-        if (error && error.code != NSURLErrorCancelled) {
-            SCILogV(@"[SCInsta] Download: Download failed with error: \"%@\"", error);
-            [SCIUtils showErrorHUDWithDescription:@"Error, try again later"];
-        }
-    });
+    // Check if it actually errored (not cancelled)
+    if (error && error.code != NSURLErrorCancelled) {
+        SCILogV(@"[SCInsta] Download: Download failed with error: \"%@\"", error);
+        SCIBannerShow(SCILocalized(@"download_failed"), error.localizedDescription, @"xmark", [UIColor systemRedColor], 3.0);
+    }
 }
 - (void)downloadDidFinishWithFileURL:(NSURL *)fileURL {
     // If silent-video is enabled and this is a video, strip the audio track first.
@@ -94,7 +73,7 @@
 
 - (void)proceedWithFinalURL:(NSURL *)fileURL {
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self.hud dismiss];
+        SCIBannerHide();
 
         SCILogV(@"[Albrhi] Download finished: \"%@\" action %d", [fileURL absoluteString], (int)self.action);
 
@@ -163,14 +142,11 @@
     void (^onDone)(BOOL, NSError *) = ^(BOOL success, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             if (success) {
-                JGProgressHUD *doneHud = [[JGProgressHUD alloc] init];
-                doneHud.indicatorView = [[JGProgressHUDSuccessIndicatorView alloc] init];
-                doneHud.textLabel.text = [SCILocalize stringForKey:@"download_saved"];
-                [doneHud showInView:topMostController().view];
-                [doneHud dismissAfterDelay:1.4];
+                SCIBannerShow(SCILocalized(@"download_saved"), nil, @"checkmark", [UIColor systemGreenColor], 1.6);
+                [[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeSuccess];
             } else {
                 SCILogV(@"[Albrhi] Save to Photos failed: %@", error);
-                [SCIUtils showErrorHUDWithDescription:[SCILocalize stringForKey:@"download_failed"]];
+                SCIBannerShow(SCILocalized(@"download_failed"), error.localizedDescription, @"xmark", [UIColor systemRedColor], 3.0);
             }
         });
     };

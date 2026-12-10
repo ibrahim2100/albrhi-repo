@@ -1,4 +1,5 @@
 #import "Utils.h"
+#import "UI/SCIBanner.h"
 #import "shared/src/SCIKVC.h"
 #import "shared/src/SCIPanelGate.h"
 #import <os/lock.h>
@@ -1290,28 +1291,7 @@ static const void *SCIParentAudioKey = &SCIParentAudioKey;
     [SCIUtils showToastForDuration:duration title:title subtitle:nil];
 }
 + (void)showToastForDuration:(double)duration title:(NSString *)title subtitle:(NSString *)subtitle {
-    // Root VC
-    Class rootVCClass = NSClassFromString(@"IGRootViewController");
-
-    UIViewController *topMostVC = topMostController();
-    if (![topMostVC isKindOfClass:rootVCClass]) return;
-
-    IGRootViewController *rootVC = (IGRootViewController *)topMostVC;
-
-    // Presenter
-    IGActionableConfirmationToastPresenter *toastPresenter = [rootVC toastPresenter];
-    if (toastPresenter == nil) return;
-
-    // View Model
-    Class modelClass = NSClassFromString(@"IGActionableConfirmationToastViewModel");
-    IGActionableConfirmationToastViewModel *model = [modelClass new];
-    
-    [model setValue:title forKey:@"text_annotatedTitleText"];
-    [model setValue:subtitle forKey:@"text_annotatedSubtitleText"];
-
-    // Show new toast, after clearing existing one
-    [toastPresenter hideAlert];
-    [toastPresenter showAlertWithViewModel:model isAnimated:true animationDuration:duration presentationPriority:0 tapActionBlock:nil presentedHandler:nil dismissedHandler:nil];
+    SCIBannerShow(title, subtitle, @"checkmark", [SCIUtils SCIColor_Primary], duration);
 }
 
 // Math

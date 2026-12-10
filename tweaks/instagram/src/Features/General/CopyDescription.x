@@ -5,8 +5,8 @@
 #import "../../InstagramHeaders.h"
 #import "../../Localization/SCILocalize.h"
 #import "shared/src/SCIKVC.h"
+#import "../../UI/SCIBanner.h"
 #import "SCICopyText.h"
-#import "modules/JGProgressHUD/JGProgressHUD.h"
 
 ///
 /// Long-press a caption, a comment or a bio to copy it.
@@ -244,6 +244,32 @@ static void SCIRememberComment(UIView *cell, id viewModel) {
     objc_setAssociatedObject(cell, kSCICommentTextKey, [text copy], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+/// 457 draws a comment in `IGCommentGroupTextCell`, which is never handed a model we can see
+/// (the owner's report: `comment cells bound: 0`), so the text view was copied, date and all. The
+/// list that drew the cell answers `-commentForCommentCell:` with the comment itself.
+static NSString *SCICommentTextFromList(UICollectionViewCell *cell) {
+    UIView *view = cell.superview;
+    while (view && ![view isKindOfClass:[UICollectionView class]]) view = view.superview;
+    UICollectionView *list = (UICollectionView *)view;
+    NSIndexPath *path = [list indexPathForCell:cell];
+    id adapter = list.dataSource;
+    SEL section = NSSelectorFromString(@"sectionControllerForSection:");
+    if (!path || ![adapter respondsToSelector:section]) return nil;
+
+    id controller = ((id (*)(id, SEL, NSInteger))objc_msgSend)(adapter, section, path.section);
+    SEL ask = NSSelectorFromString(@"commentForCommentCell:");
+    if (![controller respondsToSelector:ask]) return nil;
+
+    id comment = ((id (*)(id, SEL, id))objc_msgSend)(controller, ask, cell);
+    id text = comment ? SCISafeValueForKey(comment, @"text") : nil;
+    return ([text isKindOfClass:[NSString class]] && [text length]) ? text : nil;
+}
+
+/// The list's answer first, then what was remembered when the cell was bound (410).
+static NSString *SCICommentTextForCell(UICollectionViewCell *cell) {
+    return SCICommentTextFromList(cell) ?: objc_getAssociatedObject(cell, kSCICommentTextKey);
+}
+
 /// The comment cell (`IGCommentCell` and its subclasses) under `point`, by where cells are and not by a hit test, front to back.
 static UICollectionViewCell *SCICommentCellAt(UIView *root, CGPoint point, UIWindow *window, NSInteger *budget) {
     if (!root || *budget <= 0) return nil;
@@ -282,12 +308,7 @@ static void SCICopyFinish(NSString *result, NSString *viewClass, NSString *detai
     UIImpactFeedbackGenerator *haptic = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
     [haptic impactOccurred];
 
-    JGProgressHUD *HUD = [[JGProgressHUD alloc] init];
-    HUD.textLabel.text = SCILocalized(@"p_copied_text");
-    HUD.indicatorView = [[JGProgressHUDSuccessIndicatorView alloc] init];
-
-    [HUD showInView:topMostController().view];
-    [HUD dismissAfterDelay:2.0];
+    SCIBannerShow(SCILocalized(@"p_copied_text"), nil, @"doc.on.doc", [SCIUtils SCIColor_Primary], 1.6);
 }
 
 /// "IGCoreTextView ← UIView ← IGFeedItemTextCell ← …" -- nearest first, for the ledger.
@@ -353,7 +374,7 @@ static void SCICopyHandlePress(UIWindow *window, UIView *down, CGPoint point) {
         commentCell = SCICommentCellAt(window, point, window, &cellBudget);
     }
     if (commentCell) {
-        NSString *remembered = objc_getAssociatedObject(commentCell, kSCICommentTextKey);
+        NSString *remembered = SCICommentTextForCell(commentCell);
         NSString *comment = SCICopyableText(remembered);
         if (touchedControl || (!usingTouchDown && SCIControlAt(commentCell, point, window))) {
             SCICopyNoteMiss(@"a control inside the comment cell was pressed", SCIChain(hit));
@@ -537,7 +558,7 @@ static NSString *SCICommentTextForMenu(void) {
     for (UIView *v = sciTouchView; v; v = v.superview) {
         if ([v isKindOfClass:[UICollectionViewCell class]]) {
             if (![NSStringFromClass([v class]) containsString:@"IGComment"]) return nil;
-            return SCICopyableText(objc_getAssociatedObject(v, kSCICommentTextKey));
+            return SCICopyableText(SCICommentTextForCell((UICollectionViewCell *)v));
         }
         if ([v isKindOfClass:[UIControl class]]) return nil;   // the like button's own menu is not a comment's
     }

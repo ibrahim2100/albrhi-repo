@@ -21,7 +21,7 @@ typedef NS_ENUM(NSUInteger, DownloadAction) {
 @property (nonatomic, readonly) BOOL showProgress;
 
 @property (nonatomic, strong) SCIDownloadManager *downloadManager;
-@property (nonatomic, strong) JGProgressHUD *hud;
+@property (nonatomic, copy) NSString *label;
 
 - (instancetype)initWithAction:(DownloadAction)action showProgress:(BOOL)showProgress;
 

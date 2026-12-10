@@ -5,6 +5,7 @@
 #import "../../Compat/SCIResolve.h"
 #import "../../Localization/SCILocalize.h"
 #import "ReelsAutoScrollButton.h"
+#import "../../UI/SCIBanner.h"
 
 ///
 /// A one-tap switch for Instagram's **own** reels auto-scroll, beside the reel's actions.
@@ -73,7 +74,8 @@ static void SCIShowAutoScrollState(UIButton *button, BOOL on) {
     // Said from what Instagram answers, not from what was asked.
     NSString *key = (now != wanted) ? @"reels_native_autoscroll_refused"
                     : (now ? @"reels_native_autoscroll_on" : @"reels_native_autoscroll_off");
-    [SCIUtils showToastForDuration:1.6 title:SCILocalized(key)];
+    SCIBannerShow(SCILocalized(key), nil, @"infinity",
+                  now ? [SCIUtils SCIColor_Primary] : [UIColor colorWithWhite:0.75 alpha:1.0], 1.6);
 }
 
 @end
