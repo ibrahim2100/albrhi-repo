@@ -405,6 +405,8 @@ result installs cleanly and fails on the device. Build both flavours from source
 
 `buildsuite.yml` also carries a **`host-tests` job** (`tools/run-host-tests.sh` on a macOS runner, about 80 s) and **`build` waits for it** (`needs: host-tests`, since the 2026-10-26 audit): it was report-only while these harnesses had never run on a CI image, and it then passed fourteen runs in a row, so a red result now withholds the release; the daily schedule retries, so a flaky runner costs a day and not a release. **First run on CI (suite 1.93.4): all six Mac suites passed (instagram, panel, tiktok, twitter, youtube 11, ytmusic 29),** (a licence-server Node test also ran there and needed a glob rather than a directory; the server is gone and so is that test). **CI time is compiling** (measured on one run: about 7 of 8 minutes; Theos setup 12 s), so caching Theos was not worth adding.
 
+**The suite can be published from the owner's Mac instead (2026-12-10, his request: GitHub's macOS queue refused the job three days running):** `bash tools/publish-local.sh` (`--dry-run` first when the script or the workflow changed). It repeats `buildsuite.yml` from a fresh worktree of HEAD, builds and checks the index before anything leaves the machine, refuses an index that drops a package, then pushes main, releases and writes `gh-pages` (about seven minutes). It cancels a queued suite run and stops if one is already building. **The two are one recipe in two files: a change to the workflow's build or publish steps goes into the script too.**
+
 There is no Spotify workflow. **Three workflows publish and all take the `albrhi-pages` concurrency group** — the
 one thing stopping two runs writing `gh-pages` at once.
 

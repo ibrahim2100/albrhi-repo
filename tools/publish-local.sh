@@ -103,24 +103,14 @@ for tweak in instagram youtube twitter tiktok; do
 done
 ls apps
 
-if [ "$DRY" = 0 ]; then
-    step "push main and release v$VERSION"
-    git -C "$ROOT" push -q origin "$SHA:main"
-    sleep 10
-    cancel_queued_ci
-    python3 tools/release-notes.py suite/CHANGELOG.md suite/control > "$WORK/notes.md"
-    gh release create "v$VERSION" --repo "$REPO" --target "$SHA" --title "Albrhi $VERSION" \
-        --notes-file "$WORK/notes.md" packages/*.deb apps/*.deb apps/*.dylib
-fi
-
 step "the source index"
 cd "$WORK"
-GH_TOKEN=$(gh auth token) ./main/tools/fetch-published-debs.sh published "$REPO" 3 "main/packages main/apps" albrhi > "$WORK/gather.log" 2>&1 \
+GH_TOKEN=$(gh auth token) bash main/tools/fetch-published-debs.sh published "$REPO" 3 "main/packages main/apps" albrhi > "$WORK/gather.log" 2>&1 \
     || { tail -30 "$WORK/gather.log"; die "gathering the published packages failed"; }
 git clone -q --depth 1 --branch gh-pages "$(git -C "$ROOT" remote get-url origin)" pages
 grep '^Package:' pages/Packages | sort -u > "$WORK/names.before"
 
-./main/tools/make-repo.sh published pages "$REPO_URL" > "$WORK/repo.log" 2>&1 || { tail -30 "$WORK/repo.log"; die "make-repo failed"; }
+bash main/tools/make-repo.sh published pages "$REPO_URL" > "$WORK/repo.log" 2>&1 || { tail -30 "$WORK/repo.log"; die "make-repo failed"; }
 cp main/tools/repo-index.html pages/index.html
 mkdir -p pages/deb-edit pages/inject
 cp main/tools/deb-edit.html pages/deb-edit/index.html
@@ -140,6 +130,15 @@ if [ "$DRY" = 1 ]; then
     step "dry run: nothing was pushed or released"
     exit 0
 fi
+
+step "push main and release v$VERSION"
+git -C "$ROOT" push -q origin "$SHA:main"
+sleep 10
+cancel_queued_ci
+cd "$WORK/main"
+python3 tools/release-notes.py suite/CHANGELOG.md suite/control > "$WORK/notes.md"
+gh release create "v$VERSION" --repo "$REPO" --target "$SHA" --title "Albrhi $VERSION" \
+    --notes-file "$WORK/notes.md" packages/*.deb apps/*.deb apps/*.dylib
 
 cd "$WORK/pages"
 git add -A
