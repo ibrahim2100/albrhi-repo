@@ -75,15 +75,6 @@ static SCIFeatureAuditResult *SCICheckAny(NSString *feature, NSArray<NSArray<NSS
                                 @"IGStoryViewerViewController", @"viewDidAppear:")];
 
     // Reels
-    [results addObject:SCICheckAny(SCILocalized(@"audit_reels_autoscroll"), @[
-        @[@"IGSundialFeedViewController", @"scrollToNextItemAnimated:"],
-        @[@"IGSundialFeedViewController", @"advanceToNextReelForAutoScroll"]
-    ])];
-
-    [results addObject:SCICheck(SCILocalized(@"audit_reels_progress"),
-                                @"IGSundialViewerVideoCell",
-                                @"updateProgressIndicatorWithProgress:remainingDuration:elapsedDuration:totalDuration:")];
-
     // Privacy
     [results addObject:SCICheck(SCILocalized(@"audit_story_seen"),
                                 @"IGStorySeenStateUploader", @"networker")];

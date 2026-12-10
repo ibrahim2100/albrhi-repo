@@ -138,19 +138,6 @@ NS_ASSUME_NONNULL_BEGIN
                        audioURL:(nullable NSString *)url
                    messageClass:(nullable NSString *)className;
 
-/// How many reels auto-scroll gates were found and forced. Zero means this build
-/// names them differently.
-+ (void)recordReelsGatesForced:(NSInteger)count;
-
-/// Every playback-progress update seen on a reel cell, with the highest progress
-/// reached. Whether this fires at all decides where the auto-scroll trigger has to
-/// live — a count of zero means the progress indicator is not the signal to use.
-+ (void)recordReelsProgress:(double)progress total:(double)total from:(nullable NSString *)className;
-
-/// One attempt to move to the next reel: which selector was used and whether the
-/// feed controller was found at all.
-+ (void)recordReelsAdvance:(nullable NSString *)selector foundController:(BOOL)found;
-
 /// One unsend that was held back, with the removal reason Instagram gave and how
 /// many messages it covered. The reason tells apart a message someone else unsent
 /// from one unsent here, which decides whether both should be kept; the values are

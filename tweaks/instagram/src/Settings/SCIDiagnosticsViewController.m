@@ -40,15 +40,6 @@ static NSMutableDictionary<NSString *, NSNumber *> *_dateFormatterCounts = nil;
 static NSMutableArray<NSString *> *_dateFormatterSamples = nil;
 static NSInteger _dateHooksInstalled = -1;
 
-// Reels auto-scroll. The point of these is to say which link in the chain breaks:
-// gates not found, progress never reported, or the advance running with no effect.
-static NSInteger _reelsGatesForced = -1;
-static NSInteger _reelsProgressCalls = 0;
-static double _reelsProgressMax = 0;
-static double _reelsProgressTotal = 0;
-static NSString *_reelsProgressClass = nil;
-static NSInteger _reelsAdvances = 0;
-static NSString *_reelsAdvanceSelector = nil;
 static NSInteger _unsendsKept = 0;
 static NSMutableArray<NSString *> *_unsendReasons = nil;
 static NSMutableArray<NSString *> *_unsendPaths = nil;
@@ -58,7 +49,6 @@ static NSMutableDictionary<NSString *, id> *_privacyValues = nil;
 static NSArray<SCIFeatureAuditResult *> *_auditResults = nil;
 static NSString *_qualityFunnel = nil;
 static NSString *_qualityChosen = nil;
-static BOOL _reelsFoundController = NO;
 static NSString *_audioProbe = nil;
 static NSInteger _dateRewrites = 0;
 static NSInteger _dateRewritesExact = 0;
@@ -178,27 +168,6 @@ static NSMutableArray<NSString *> *_dateRewriteSamples = nil;
 
 + (void)recordDateHooksInstalled:(NSInteger)count {
     _dateHooksInstalled = count;
-}
-
-+ (void)recordReelsGatesForced:(NSInteger)count {
-    _reelsGatesForced = count;
-}
-
-+ (void)recordReelsProgress:(double)progress total:(double)total from:(NSString *)className {
-    @synchronized (self) {
-        _reelsProgressCalls++;
-        if (progress > _reelsProgressMax) _reelsProgressMax = progress;
-        _reelsProgressTotal = total;
-        if (className.length) _reelsProgressClass = className;
-    }
-}
-
-+ (void)recordReelsAdvance:(NSString *)selector foundController:(BOOL)found {
-    @synchronized (self) {
-        _reelsAdvances++;
-        _reelsAdvanceSelector = selector ?: @"(none)";
-        _reelsFoundController = found;
-    }
 }
 
 + (void)recordUnsendKeptWithReason:(NSInteger)reason messageCount:(NSInteger)count {
@@ -686,7 +655,7 @@ static NSMutableArray<NSString *> *_dateRewriteSamples = nil;
         @{@"header": SCILocalized(@"diag_section_transcode"), @"rows": [self transcodeRows]},
         @{@"header": SCILocalized(@"diag_section_scan"), @"rows": [self scanRows]},
         @{@"header": SCILocalized(@"diag_section_audit"), @"rows": [self featureAuditRows]},
-        @{@"header": SCILocalized(@"diag_section_reels"), @"rows": [self reelsAutoScrollRows]},
+        @{@"header": SCILocalized(@"diag_section_unsend"), @"rows": [self unsendRows]},
         @{@"header": SCILocalized(@"diag_section_titles"), @"rows": [self titleMatchRows]},
         @{@"header": SCILocalized(@"diag_section_daterewrite"), @"rows": [self dateRewriteRows]},
         @{@"header": SCILocalized(@"diag_section_audio"), @"rows": [self audioRows]},
@@ -951,23 +920,9 @@ static NSMutableArray<NSString *> *_dateRewriteSamples = nil;
     }
 }
 
-- (NSArray<NSDictionary *> *)reelsAutoScrollRows {
+- (NSArray<NSDictionary *> *)unsendRows {
     @synchronized ([SCIDiagnostics class]) {
         NSMutableArray<NSDictionary *> *rows = [NSMutableArray array];
-
-        [rows addObject:@{@"title": SCILocalized(@"diag_reels_gates"),
-                          @"detail": _reelsGatesForced < 0 ? @"—"
-                                     : [NSString stringWithFormat:@"%ld", (long)_reelsGatesForced],
-                          @"ok": @(_reelsGatesForced > 0)}];
-
-        // Whether the progress indicator reports at all, and how far it gets. A max
-        // that never approaches the end means the trigger threshold can never be met.
-        [rows addObject:@{@"title": SCILocalized(@"diag_reels_progress"),
-                          @"detail": _reelsProgressCalls == 0 ? @"0"
-                                     : [NSString stringWithFormat:@"%ld · max %.3f · %.1fs · %@",
-                                        (long)_reelsProgressCalls, _reelsProgressMax, _reelsProgressTotal,
-                                        _reelsProgressClass ?: @"—"],
-                          @"ok": @(_reelsProgressCalls > 0)}];
 
         [rows addObject:@{@"title": SCILocalized(@"diag_unsend_paths"),
                           @"detail": _unsendPaths.count ? [_unsendPaths componentsJoinedByString:@", "] : @"—",
@@ -978,13 +933,6 @@ static NSMutableArray<NSString *> *_dateRewriteSamples = nil;
                                      : [NSString stringWithFormat:@"%ld · %@", (long)_unsendsKept,
                                         [_unsendReasons componentsJoinedByString:@", "]],
                           @"ok": @(_unsendsKept > 0)}];
-
-        [rows addObject:@{@"title": SCILocalized(@"diag_reels_advance"),
-                          @"detail": _reelsAdvances == 0 ? @"0"
-                                     : [NSString stringWithFormat:@"%ld · %@ · vc %@",
-                                        (long)_reelsAdvances, _reelsAdvanceSelector ?: @"—",
-                                        _reelsFoundController ? @"yes" : @"no"],
-                          @"ok": @(_reelsAdvances > 0 && _reelsFoundController)}];
 
         return rows;
     }

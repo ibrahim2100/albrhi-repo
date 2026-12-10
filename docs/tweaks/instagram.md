@@ -26,7 +26,7 @@
 ## 🧹 Feed, Explore & Reels
 Hide ads, sponsored and suggested posts · suggested users, reels and Threads posts · the stories tray ·
 the entire feed · the explore grid · trending searches · the friends map · Meta AI · video autoplay.
-Reels: tap-to-pause or mute · an always-on scrubber · auto-advance · anti doom-scrolling · hide the
+Reels: tap-to-pause or mute · an always-on scrubber · anti doom-scrolling · hide the
 header and blend button · refresh confirmation.
 
 ## 🔒 Confirmations

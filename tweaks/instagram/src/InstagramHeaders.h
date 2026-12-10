@@ -500,7 +500,6 @@
 @interface IGSundialFeedViewController : UIViewController
 - (void)refreshControlDidEndFinishLoadingAnimation:(id)arg1;
 - (BOOL)autoAdvanceToNextItem; // IG's own auto-advance-to-next-reel switch
-- (BOOL)autoScrollState;
 @end
 
 @interface IGRefreshControl : UIControl

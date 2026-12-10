@@ -63,7 +63,6 @@ NSString *SCIVersionString = @"v4.9.7";  // Albrhi
         @"custom_note_themes": @(YES),
         @"disable_auto_unmuting_reels": @(YES),
         @"always_play_sound": @(NO),
-        @"reels_auto_next": @(NO),
         // Off by default: on-device AV1→H.264 transcoding is heavy (battery, heat,
         // time) and experimental. When off, videos download at their best saveable
         // progressive quality exactly as before.
@@ -118,9 +117,6 @@ NSString *SCIVersionString = @"v4.9.7";  // Albrhi
         // Beta: keeps messages other people unsend by emptying the removal
         // processor's key list. Off until confirmed on device.
         @"keep_unsent_messages": @(NO),
-        // An on-screen toggle for reels auto-scroll, on the sidebar above the
-        // download button. Off by default; the feature itself is reels_auto_next.
-        @"reels_autoscroll_button": @(NO),
         // Reels never show when they were posted. Off by default: it adds something
         // Instagram does not draw, and that should be asked for.
         @"reels_show_date": @(NO),
