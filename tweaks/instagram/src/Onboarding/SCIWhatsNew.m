@@ -6,6 +6,11 @@
 /// Last version whose welcome screen the user actually saw.
 static NSString *const SCILastSeenVersionKey = @"albrhi_last_seen_version";
 
+/// Raised by hand when the rows below are rewritten: the screen appears for new content, not for
+/// every version number (it used to show the same months-old list after each update).
+static const NSInteger kSCIWhatsNewEdition = 2;
+static NSString *const SCISeenEditionKey = @"albrhi_whatsnew_edition";
+
 @implementation SCIWhatsNewItem
 
 + (instancetype)itemWithSymbol:(NSString *)symbolName
@@ -41,11 +46,12 @@ static NSString *const SCILastSeenVersionKey = @"albrhi_last_seen_version";
 }
 
 + (BOOL)shouldPresent {
-    return ![[self lastSeenVersion] isEqualToString:SCIVersionString];
+    return [self isFirstInstall] || [[NSUserDefaults standardUserDefaults] integerForKey:SCISeenEditionKey] < kSCIWhatsNewEdition;
 }
 
 + (void)markCurrentVersionSeen {
     [[NSUserDefaults standardUserDefaults] setObject:SCIVersionString forKey:SCILastSeenVersionKey];
+    [[NSUserDefaults standardUserDefaults] setInteger:kSCIWhatsNewEdition forKey:SCISeenEditionKey];
 }
 
 // MARK: - Copy
@@ -128,26 +134,22 @@ static NSString *const SCILastSeenVersionKey = @"albrhi_last_seen_version";
                                   title:SCILocalized(@"wn_u1_title")
                                  detail:SCILocalized(@"wn_u1_detail")
                                    tint:accent],
-        [SCIWhatsNewItem itemWithSymbol:@"app.fill"
+        [SCIWhatsNewItem itemWithSymbol:@"speaker.wave.3.fill"
                                   title:SCILocalized(@"wn_u2_title")
                                  detail:SCILocalized(@"wn_u2_detail")
                                    tint:[UIColor systemPurpleColor]],
-        [SCIWhatsNewItem itemWithSymbol:@"music.note"
+        [SCIWhatsNewItem itemWithSymbol:@"doc.on.doc.fill"
                                   title:SCILocalized(@"wn_u3_title")
                                  detail:SCILocalized(@"wn_u3_detail")
                                    tint:[UIColor systemTealColor]],
-        [SCIWhatsNewItem itemWithSymbol:@"bubble.left.and.bubble.right.fill"
+        [SCIWhatsNewItem itemWithSymbol:@"arrow.down.circle.fill"
                                   title:SCILocalized(@"wn_u4_title")
                                  detail:SCILocalized(@"wn_u4_detail")
                                    tint:[UIColor systemGreenColor]],
-        [SCIWhatsNewItem itemWithSymbol:@"eye.circle.fill"
+        [SCIWhatsNewItem itemWithSymbol:@"checkmark.seal.fill"
                                   title:SCILocalized(@"wn_u5_title")
                                  detail:SCILocalized(@"wn_u5_detail")
-                                   tint:[UIColor systemBlueColor]],
-        [SCIWhatsNewItem itemWithSymbol:@"bolt.fill"
-                                  title:SCILocalized(@"wn_u6_title")
-                                 detail:SCILocalized(@"wn_u6_detail")
-                                   tint:[UIColor systemPinkColor]]
+                                   tint:[UIColor systemBlueColor]]
     ];
 }
 
