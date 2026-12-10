@@ -239,6 +239,20 @@
 }
 %end
 
+// Profile action 3 is "suggested accounts". Anything that is not the expected collection passes untouched.
+static id SCIWithoutSuggestAction(id actions) {
+    if (![SCIUtils getBoolPref:@"no_suggested_users"] || ![actions isKindOfClass:[NSOrderedSet class]]) return actions;
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"NOT (SELF IN %@)", @[ @(3) ]];
+    return [actions filteredOrderedSetUsingPredicate:predicate];
+}
+
+static id SCIWithoutSuggestRows(id rows) {
+    if (![rows isKindOfClass:[NSArray class]]) return rows;
+    NSMutableArray *filtered = [NSMutableArray new];
+    for (id set in rows) [filtered addObject:SCIWithoutSuggestAction(set)];
+    return [filtered copy];
+}
+
 %hook IGProfileActionBarViewModel
 - (id)initWithIdentifier:(id)arg1
                     rows:(id)arg2
@@ -252,26 +266,26 @@
    sponsoredInfoProvider:(id)arg10
   profileBackgroundColor:(id)arg11
 {
-    NSArray *rows = arg2;
-    NSOrderedSet *allActions = [arg3 copy];
-    NSOrderedSet *overflowActions = [arg4 copy];
+    return %orig(arg1, SCIWithoutSuggestRows(arg2), SCIWithoutSuggestAction(arg3), SCIWithoutSuggestAction(arg4),
+                 arg5, arg6, arg7, arg8, arg9, arg10, arg11);
+}
 
-    if ([SCIUtils getBoolPref:@"no_suggested_users"]) {
-        NSPredicate *predicate = [NSPredicate predicateWithFormat:@"NOT (SELF IN %@)", @[ @(3) ]];
-        
-        // Actions sets
-        allActions = [allActions filteredOrderedSetUsingPredicate:predicate];
-        overflowActions = [overflowActions filteredOrderedSetUsingPredicate:predicate];
-
-        // Rows of actions sets
-        NSMutableArray *filteredRows = [NSMutableArray new];
-        for (NSOrderedSet *set in rows) {
-            [filteredRows addObject:[set filteredOrderedSetUsingPredicate:predicate]];
-        }
-        rows = [filteredRows copy];
-    }
-
-    return %orig(arg1, rows, allActions, overflowActions, arg5, arg6, arg7, arg8, arg9, arg10, arg11);
+// 457 added `isYourToolsEnabled:`.
+- (id)initWithIdentifier:(id)arg1
+                    rows:(id)arg2
+     allActionsToDisplay:(id)arg3
+         overflowActions:(id)arg4
+    actionToBadgeInfoMap:(id)arg5
+      allBusinessActions:(id)arg6
+ overflowBusinessActions:(id)arg7
+     contactSheetActions:(id)arg8
+                    user:(id)arg9
+   sponsoredInfoProvider:(id)arg10
+  profileBackgroundColor:(id)arg11
+      isYourToolsEnabled:(_Bool)arg12
+{
+    return %orig(arg1, SCIWithoutSuggestRows(arg2), SCIWithoutSuggestAction(arg3), SCIWithoutSuggestAction(arg4),
+                 arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12);
 }
 %end
 

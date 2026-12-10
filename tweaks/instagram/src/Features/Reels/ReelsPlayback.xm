@@ -64,4 +64,10 @@
         %orig(headphones);
     }
 }
+// 457 dropped the argument.
+- (void)_didUnplugHeadphones {
+    if (![SCIUtils getBoolPref:@"disable_auto_unmuting_reels"]) {
+        %orig;
+    }
+}
 %end

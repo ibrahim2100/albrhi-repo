@@ -228,6 +228,13 @@
 }
 %end
 
+// The message menu's option numbers without 31 (Restyle) and 41 (Make AI image).
+static id SCIWithoutAIOptions(id options) {
+    if (![SCIUtils getBoolPref:@"hide_meta_ai"] || ![options isKindOfClass:[NSArray class]]) return options;
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"NOT (SELF IN %@)", @[ @(31), @(41) ]];
+    return [options filteredArrayUsingPredicate:predicate];
+}
+
 // Long press menu on messages
 // Demangled name: IGDirectMessageMenuConfiguration.IGDirectMessageMenuConfiguration
 %hook _TtC32IGDirectMessageMenuConfiguration32IGDirectMessageMenuConfiguration
@@ -242,12 +249,24 @@
                                userSession:(id)arg9
                                 tapHandler:(id)arg10
 {
-    // 31: Restyle
-    // 41: Make AI image
-    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"NOT (SELF IN %@)", @[ @(31), @(41) ]];
-    NSArray *newOptions = [options filteredArrayUsingPredicate:predicate];
+    return %orig(SCIWithoutAIOptions(options), arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10);
+}
 
-    return %orig([newOptions copy], arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10);
+// 457: `mobileConfig` in place of `launcherSet`, and two more handlers.
++ (id)menuConfigurationWithEligibleOptions:(id)options
+                          messageViewModel:(id)arg2
+                               contentType:(id)arg3
+                                 isSticker:(_Bool)arg4
+                            isMusicSticker:(_Bool)arg5
+                          directNuxManager:(id)arg6
+                       sessionUserDefaults:(id)arg7
+                              mobileConfig:(id)arg8
+                               userSession:(id)arg9
+                                tapHandler:(id)arg10
+                     moreSubmenuTapHandler:(id)arg11
+                 moreSubmenuItemTapHandler:(id)arg12
+{
+    return %orig(SCIWithoutAIOptions(options), arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12);
 }
 %end
 

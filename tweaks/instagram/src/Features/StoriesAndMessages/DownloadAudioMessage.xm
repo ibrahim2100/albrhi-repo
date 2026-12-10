@@ -116,19 +116,8 @@ static NSURL *SCIAudioURLForMessage(id message) {
     return nil;
 }
 
-%hook IGDirectMessageMenuConfiguration
-
-+ (id)menuConfigurationWithEligibleOptions:(id)options
-                          messageViewModel:(id)viewModel
-                               contentType:(NSInteger)contentType
-                                 isSticker:(BOOL)isSticker
-                            isMusicSticker:(BOOL)isMusicSticker
-                          directNuxManager:(id)nuxManager
-                       sessionUserDefaults:(id)defaults
-                               launcherSet:(id)launcherSet
-                               userSession:(id)session
-                                tapHandler:(id)tapHandler {
-
+/// The voice message to offer saving for this menu, or nil. Records what it found either way.
+static NSURL *SCIAudioToOffer(id viewModel) {
     [SCIDiagnostics recordActionRowClass:@"IGDirectMessageMenuConfiguration (audio menu)"
                             controlCount:0];
 
@@ -144,21 +133,53 @@ static NSURL *SCIAudioURLForMessage(id message) {
                                   audioURL:audio.absoluteString
                               messageClass:message ? NSStringFromClass([message class]) : nil];
 
-    if (!audio) return %orig;                                    // not a voice message
-    if (![SCIUtils getBoolPref:@"download_audio_message"]) return %orig;
+    return [SCIUtils getBoolPref:@"download_audio_message"] ? audio : nil;
+}
 
-    id original = %orig;
-
-    // Asking rather than acting. This runs when the menu opens, not when an item
-    // is chosen — building an item would mean constructing a menu element type
-    // this project has not seen — so consent comes from the prompt instead. A
-    // long-press that silently downloaded would be the wrong behaviour, and the
-    // setting is off until asked for precisely because this is a prompt, not a
-    // button.
+// Asking rather than acting. This runs when the menu opens, not when an item
+// is chosen — building an item would mean constructing a menu element type
+// this project has not seen — so consent comes from the prompt instead.
+static void SCIOfferAudio(NSURL *audio) {
+    if (!audio) return;
     dispatch_async(dispatch_get_main_queue(), ^{
         [SCIAudioMessagePrompt askFor:audio];
     });
+}
 
+%hook IGDirectMessageMenuConfiguration
+
++ (id)menuConfigurationWithEligibleOptions:(id)options
+                          messageViewModel:(id)viewModel
+                               contentType:(NSInteger)contentType
+                                 isSticker:(BOOL)isSticker
+                            isMusicSticker:(BOOL)isMusicSticker
+                          directNuxManager:(id)nuxManager
+                       sessionUserDefaults:(id)defaults
+                               launcherSet:(id)launcherSet
+                               userSession:(id)session
+                                tapHandler:(id)tapHandler {
+
+    id original = %orig;
+    SCIOfferAudio(SCIAudioToOffer(viewModel));
+    return original;
+}
+
+// 457: `mobileConfig` in place of `launcherSet`, two more handlers, and `contentType` is an object.
++ (id)menuConfigurationWithEligibleOptions:(id)options
+                          messageViewModel:(id)viewModel
+                               contentType:(id)contentType
+                                 isSticker:(BOOL)isSticker
+                            isMusicSticker:(BOOL)isMusicSticker
+                          directNuxManager:(id)nuxManager
+                       sessionUserDefaults:(id)defaults
+                              mobileConfig:(id)mobileConfig
+                               userSession:(id)session
+                                tapHandler:(id)tapHandler
+                     moreSubmenuTapHandler:(id)moreTapHandler
+                 moreSubmenuItemTapHandler:(id)moreItemTapHandler {
+
+    id original = %orig;
+    SCIOfferAudio(SCIAudioToOffer(viewModel));
     return original;
 }
 
