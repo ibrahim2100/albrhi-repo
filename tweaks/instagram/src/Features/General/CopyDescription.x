@@ -223,13 +223,18 @@ static NSArray<NSString *> *SCIOwnersOf(UIView *view) {
 static const void *kSCICommentTextKey = &kSCICommentTextKey;
 
 static NSString *SCICommentTextOf(id model) {
+    // The comment's own words first. 457 hands a section model whose `commentText` is a composed line
+    // (the owner's copy came out with the date in it); the `IGCommentModel` inside it holds only the text.
+    id comment = SCISafeValueForKey(model, @"comment");
+    id raw = comment ? SCISafeValueForKey(comment, @"text") : nil;
+    if ([raw isKindOfClass:[NSString class]] && [raw length]) return raw;
+
+    // 410 hands the `IGCommentModel` itself, whose text is `text`.
     for (NSString *key in @[@"text", @"commentText"]) {
         id text = SCISafeValueForKey(model, key);
         if ([text isKindOfClass:[NSString class]] && [text length]) return text;
     }
-    id comment = SCISafeValueForKey(model, @"comment");
-    id text = comment ? SCISafeValueForKey(comment, @"text") : nil;
-    return ([text isKindOfClass:[NSString class]] && [text length]) ? text : nil;
+    return nil;
 }
 
 static void SCIRememberComment(UIView *cell, id viewModel) {
