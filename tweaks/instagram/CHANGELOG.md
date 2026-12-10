@@ -4,6 +4,12 @@
 Other versions should work too — the tweak looks for what it needs while the app runs
 rather than expecting a particular version number.
 
+## v4.9.7
+
+- إصلاح الانتقال التلقائي للريلز على إنستغرام 457.
+
+التفاصيل التقنية: يُشغَّل محرك إنستغرام نفسه (`IGSundialAutoScroll -setUserEnabled:`) لأن كوده بـSwift لا يقرأ الإجابة التي كنا نغيّرها، والاحتياطي صار يمرّر قائمة الريلز لا الطبقة الأفقية داخل المقطع. **لم يُجرَّب على جوال**.
+
 ## v4.9.6
 
 - جديد: «الصوت يشتغل دائماً» — المقاطع تشتغل بصوت حتى مع وضع الصامت (في صفحة الريلز).

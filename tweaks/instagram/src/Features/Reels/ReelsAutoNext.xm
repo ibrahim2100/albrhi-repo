@@ -148,10 +148,39 @@ static void SCIStyleAutoScrollButton(UIButton *button) {
     button.accessibilityLabel = SCILocalized(@"p_reels_autonext_t");
 }
 
+// MARK: - Instagram's own engine (457)
+
+// The newer app carries a complete auto-scroll of its own (`IGSundialAutoScroll`), and its Swift
+// callers read the state directly: forcing the `-isEnabled` getter reaches none of them. Its own
+// switch, `-setUserEnabled:` (what Instagram's button calls), does. It persists in Instagram's
+// settings, so it is switched off again only when this tweak was what switched it on.
+static void SCIApplyAutoScrollToFeed(id feed) {
+    if (!feed) return;
+
+    Ivar ivar = class_getInstanceVariable([feed class], "autoScrollController");
+    if (!ivar) return;
+    id engine = object_getIvar(feed, ivar);
+
+    Class engineClass = SCIResolveClassWithHint(@"IGSundialAutoScroll",
+        @"_TtC19IGSundialAutoScroll19IGSundialAutoScroll");
+    SEL set = NSSelectorFromString(@"setUserEnabled:");
+    if (!engineClass || ![engine isKindOfClass:engineClass] || ![engine respondsToSelector:set]) return;
+
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    BOOL wanted = SCIWantsAutoScroll();
+    if (!wanted && ![defaults boolForKey:@"reels_auto_next_engine"]) return;
+
+    ((void (*)(id, SEL, BOOL))objc_msgSend)(engine, set, wanted);
+    [defaults setBool:wanted forKey:@"reels_auto_next_engine"];
+    if (wanted) [SCIDiagnostics recordReelsAdvance:@"Instagram's own auto-scroll switched on" foundController:YES];
+}
+
 %hook IGSundialFeedViewController
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
+
+    SCIApplyAutoScrollToFeed(self);
 
     if (![SCIUtils getBoolPref:@"reels_autoscroll_button"]) {
         [[self.view viewWithTag:SCIAutoScrollButtonTag] removeFromSuperview];
@@ -185,6 +214,7 @@ static void SCIStyleAutoScrollButton(UIButton *button) {
 %new(v@:@) - (void)sciToggleAutoScroll:(UIButton *)sender {
     BOOL next = !SCIWantsAutoScroll();
     [[NSUserDefaults standardUserDefaults] setBool:next forKey:@"reels_auto_next"];
+    SCIApplyAutoScrollToFeed(self);
 
     [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
     SCIStyleAutoScrollButton(sender);
@@ -227,15 +257,24 @@ static UIViewController *SCIFeedControllerForView(UIView *view) {
     return nil;
 }
 
-// The scrolling view the reels are paged in, for the fallback below.
+// The scrolling view the reels are paged in, for the fallback below. It is the first one with more
+// than one page of height: the newer build puts a sideways overlay scroller inside each reel, and
+// taking the nearest scroll view found that one, which can never be paged down.
 static UIScrollView *SCIEnclosingScrollView(UIView *view) {
     UIView *parent = view.superview;
     while (parent) {
-        if ([parent isKindOfClass:[UIScrollView class]]) return (UIScrollView *)parent;
+        if ([parent isKindOfClass:[UIScrollView class]]) {
+            UIScrollView *scroller = (UIScrollView *)parent;
+            if (scroller.contentSize.height > scroller.bounds.size.height * 1.5) return scroller;
+        }
         parent = parent.superview;
     }
     return nil;
 }
+
+// Where the pager stood while this reel was playing, so "has it already moved on" is asked against
+// the reel's own page rather than against the moment the end was noticed.
+static const void *SCIReelPageOffsetKey = &SCIReelPageOffsetKey;
 
 // One "already advanced this play" flag per reporter, cleared when the reel loops
 // back to the start, so each play triggers exactly one advance.
@@ -283,6 +322,11 @@ static void SCIReelProgressTick(UIView *reporter, double progress, double remain
         // Early in the reel: arm for the coming end.
         if (fraction < 0.5) {
             objc_setAssociatedObject(reporter, SCIReelAdvancedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            // Past the first fifth, so the page that brought this reel in has settled.
+            if (fraction > 0.2) {
+                UIScrollView *page = SCIEnclosingScrollView(reporter);
+                if (page) objc_setAssociatedObject(reporter, SCIReelPageOffsetKey, @(page.contentOffset.y), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            }
             return;
         }
 
@@ -319,11 +363,13 @@ static void SCIReelProgressTick(UIView *reporter, double progress, double remain
     [SCIDiagnostics recordReelsAdvance:used foundController:(feed != nil)];
 
     UIScrollView *pager = SCIEnclosingScrollView(reporter);
+    NSNumber *playedAt = objc_getAssociatedObject(reporter, SCIReelPageOffsetKey);
 
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!SCIWantsAutoScroll()) return;
 
         CGPoint before = pager ? pager.contentOffset : CGPointZero;
+        if (playedAt) before.y = playedAt.doubleValue;
 
         if (feed && [used isEqualToString:@"scrollToNextItemAnimated:"]) {
             ((void (*)(id, SEL, BOOL))objc_msgSend)(feed, @selector(scrollToNextItemAnimated:), YES);
@@ -339,9 +385,10 @@ static void SCIReelProgressTick(UIView *reporter, double progress, double remain
 
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             if (!SCIWantsAutoScroll()) return;
-            if (fabs(pager.contentOffset.y - before.y) > 1.0) return;   // it moved
-
             CGFloat page = pager.bounds.size.height;
+            if (fabs(pager.contentOffset.y - before.y) > page * 0.5) return;   // already moved on
+            if (pager.isDragging || pager.isDecelerating) return;             // a finger is deciding
+
             CGFloat limit = pager.contentSize.height - page;
             if (page < 1.0 || before.y + page > limit + 1.0) return;
 

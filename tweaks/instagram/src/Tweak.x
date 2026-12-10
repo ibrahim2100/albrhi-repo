@@ -24,7 +24,7 @@
 ///////////////////////////////////////////////////////////
 
 // * Tweak version *
-NSString *SCIVersionString = @"v4.9.6";  // Albrhi
+NSString *SCIVersionString = @"v4.9.7";  // Albrhi
 
 // Variables that work across features
 
