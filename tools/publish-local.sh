@@ -4,6 +4,7 @@
 #
 #   tools/publish-local.sh --dry-run   build everything and the index; nothing leaves this machine
 #   tools/publish-local.sh             the same, then push main, release v<suite version>, update the source
+#   LEAVE_CI=1 tools/publish-local.sh  the same, cancelling no GitHub run (a queued one runs later and rebuilds the index)
 #
 # Builds from a fresh worktree of HEAD, so what is published is what is committed.
 set -euo pipefail
@@ -35,6 +36,7 @@ fi
 
 # A CI run that is already building would publish the same version; one still queued is cancelled.
 cancel_queued_ci() {
+    [ "${LEAVE_CI:-0}" = 1 ] && return 0   # publish without touching any GitHub run
     local busy
     busy=$(gh run list --repo "$REPO" --workflow buildsuite.yml --limit 10 --json status --jq '[.[]|select(.status=="in_progress")]|length')
     [ "$busy" = "0" ] || die "a GitHub run is building right now: wait for it, or cancel it first"
