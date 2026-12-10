@@ -47,26 +47,50 @@
 }
 %end
 
-// * Disable volume/mute button triggering unmutes
+// * Sound: always on, or never unmuting by itself. "Always" wins when both switches are on.
+static BOOL SCIAlwaysSound(void) {
+    return [SCIUtils getBoolPref:@"always_play_sound"];
+}
+
+static BOOL SCIKeepsMuted(void) {
+    return !SCIAlwaysSound() && [SCIUtils getBoolPref:@"disable_auto_unmuting_reels"];
+}
+
 %hook IGAudioStatusAnnouncer
+
+// The two questions every player asks, and the announcement the listeners get. The first reads the
+// silent switch and the volume; the second also remembers a tap on the speaker.
+- (BOOL)_deviceStateSuggestsAudioEnabled {
+    if (SCIAlwaysSound()) return YES;
+    return %orig;
+}
+- (BOOL)isAudioEnabledForSoundBehavior:(NSInteger)behavior {
+    if (SCIAlwaysSound()) return YES;
+    return %orig;
+}
+- (void)_announceForDeviceStateChangesIfNeededForAudioEnabled:(BOOL)enabled reason:(NSInteger)reason {
+    if (SCIAlwaysSound()) enabled = YES;
+    %orig(enabled, reason);
+}
+
 - (void)_muteSwitchStateChanged:(id)changed {
-    if (![SCIUtils getBoolPref:@"disable_auto_unmuting_reels"]) {
+    if (!SCIKeepsMuted()) {
         %orig(changed);
     }
 }
 - (void)_didPressVolumeButton:(id)button {
-    if (![SCIUtils getBoolPref:@"disable_auto_unmuting_reels"]) {
+    if (!SCIKeepsMuted()) {
         %orig(button);
     }
 }
 - (void)_didUnplugHeadphones:(id)headphones {
-    if (![SCIUtils getBoolPref:@"disable_auto_unmuting_reels"]) {
+    if (!SCIKeepsMuted()) {
         %orig(headphones);
     }
 }
 // 457 dropped the argument.
 - (void)_didUnplugHeadphones {
-    if (![SCIUtils getBoolPref:@"disable_auto_unmuting_reels"]) {
+    if (!SCIKeepsMuted()) {
         %orig;
     }
 }
