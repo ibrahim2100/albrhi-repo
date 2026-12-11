@@ -24,6 +24,9 @@
 ///
 
 #import "../Reels/ReelsAutoScrollButton.h"
+#import "../../UI/SCIDownloadMenu.h"
+#import "../../UI/SCIBanner.h"
+#import "../../Downloader/SCIAudioExport.h"
 
 static const NSInteger SCIInlineDownloadButtonTag = 0x5CD10;
 static const NSInteger SCIReelDateLabelTag = 0x5CDA7;
@@ -561,6 +564,76 @@ static void SCIHandleDownloadForBar(UIView *bar, UIView *anchor) {
     SCIDownloadMedia(current, anchor);
 }
 
+// MARK: - The hold menu
+
+/// The post's own address: what Instagram's "copy link" would give.
+static NSString *SCIPostLink(id media) {
+    id link = SCISafeValueForKey(media, @"permalink");
+    if ([link isKindOfClass:[NSURL class]]) return [link absoluteString];
+    if ([link isKindOfClass:[NSString class]] && [link hasPrefix:@"http"]) return link;
+
+    id code = SCISafeValueForKey(media, @"code");
+    if (![code isKindOfClass:[NSString class]] || ![code length]) return nil;
+    return [NSString stringWithFormat:@"https://www.instagram.com/p/%@/", code];
+}
+
+/// Built when the menu opens, so it describes the post on screen then: the row is reused.
+static NSArray<UIMenuElement *> *SCIMenuForBar(UIView *bar, UIView *anchor) {
+    if (!bar) return @[];
+
+    id current = SCIMediaForButtonBar(bar);
+    NSArray *children = SCICarouselChildrenForBar(bar);
+    id slide = current;
+    if (children.count > 1) {
+        NSInteger index = SCIVisibleCarouselIndex(bar);
+        slide = (index != NSNotFound && index < (NSInteger)children.count) ? children[(NSUInteger)index] : (current ?: children.firstObject);
+    }
+    if (!slide) return @[];
+
+    IGVideo *video = SCISafeValueForKey(slide, @"video");
+    BOOL isVideo = [SCIMediaDownloader hasPlayableVideo:video];
+    NSURL *audio = [SCIUtils getAudioUrlForMedia:slide] ?: [SCIUtils getAudioUrlForMedia:current];
+    NSString *link = SCIPostLink(current ?: slide);
+
+    return SCIDownloadMenuRows(isVideo, isVideo || audio != nil, (NSInteger)children.count, link != nil, ^(SCIDownloadChoice choice) {
+        switch (choice) {
+            case SCIDownloadChoiceSave:
+                [SCIMediaDownloader downloadMedia:slide sourceLabel:nil anchor:anchor];
+                break;
+            case SCIDownloadChoiceSaveAll:
+                for (id child in children) [SCIMediaDownloader downloadMedia:child sourceLabel:nil anchor:anchor];
+                break;
+            case SCIDownloadChoiceAudio:
+                [SCIAudioExport exportAudio:audio orFromVideo:(isVideo ? [SCIUtils getVideoUrlForMedia:slide] : nil)];
+                break;
+            case SCIDownloadChoiceCover: {
+                NSURL *cover = [SCIUtils getPhotoUrlForMedia:slide];
+                if (cover) [SCIMediaDownloader downloadURL:cover sourceLabel:nil isVideo:NO];
+                else [SCIUtils showErrorHUDWithDescription:SCILocalized(@"err_no_media")];
+                break;
+            }
+            case SCIDownloadChoiceCopyLink:
+                [UIPasteboard generalPasteboard].string = link;
+                SCIBannerShow(SCILocalized(@"dm_link_copied"), nil, @"link", [SCIUtils SCIColor_Primary], 1.6);
+                break;
+        }
+    });
+}
+
+/// A tap still saves; holding the button opens the choices.
+static void SCIAttachMenu(UIButton *button, UIView *bar) {
+    if (@available(iOS 15.0, *)) {
+        __weak UIView *weakBar = bar;
+        __weak UIButton *weakButton = button;
+        UIDeferredMenuElement *rows = [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
+            completion(SCIMenuForBar(weakBar, weakButton));
+        }];
+        button.menu = [UIMenu menuWithChildren:@[rows]];
+        button.showsMenuAsPrimaryAction = NO;
+        if (@available(iOS 16.0, *)) button.preferredMenuElementOrder = UIContextMenuConfigurationElementOrderFixed;
+    }
+}
+
 ///
 /// Injection
 ///
@@ -633,6 +706,8 @@ static void SCILayoutInlineButton(UIView *bar, id target) {
         bar.clipsToBounds = NO;
 
         [bar addSubview:button];
+
+        SCIAttachMenu(button, bar);
     }
 
     NSArray<UIView *> *controls = SCIRowControls(bar);

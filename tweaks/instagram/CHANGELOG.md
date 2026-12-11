@@ -4,6 +4,10 @@
 Other versions should work too — the tweak looks for what it needs while the app runs
 rather than expecting a particular version number.
 
+## v4.9.9
+
+- ضغطة مطولة على زر التحميل تفتح قائمة: حفظ الفيديو أو الصورة، الصوت فقط، صورة الغلاف، ونسخ رابط المنشور.
+
 ## v4.9.8
 
 - إصلاح نسخ التعليق على 457: يُنسخ نص التعليق وحده، ويظهر زر «نسخ» في قائمة التعليق.

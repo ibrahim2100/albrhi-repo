@@ -8,7 +8,7 @@ static NSString *const SCILastSeenVersionKey = @"albrhi_last_seen_version";
 
 /// Raised by hand when the rows below are rewritten: the screen appears for new content, not for
 /// every version number (it used to show the same months-old list after each update).
-static const NSInteger kSCIWhatsNewEdition = 2;
+static const NSInteger kSCIWhatsNewEdition = 3;
 static NSString *const SCISeenEditionKey = @"albrhi_whatsnew_edition";
 
 @implementation SCIWhatsNewItem
@@ -146,7 +146,7 @@ static NSString *const SCISeenEditionKey = @"albrhi_whatsnew_edition";
                                   title:SCILocalized(@"wn_u4_title")
                                  detail:SCILocalized(@"wn_u4_detail")
                                    tint:[UIColor systemGreenColor]],
-        [SCIWhatsNewItem itemWithSymbol:@"checkmark.seal.fill"
+        [SCIWhatsNewItem itemWithSymbol:@"hand.tap.fill"
                                   title:SCILocalized(@"wn_u5_title")
                                  detail:SCILocalized(@"wn_u5_detail")
                                    tint:[UIColor systemBlueColor]]

@@ -119,6 +119,14 @@ static NSDictionary *_arTable = nil;
 
         // Runtime messages
         @"dl_downloading": @"Downloading",
+        @"dm_save_video": @"Save video",
+        @"dm_save_photo": @"Save photo",
+        @"dm_save_all": @"Save all %ld",
+        @"dm_audio": @"Audio only",
+        @"dm_cover": @"Cover image",
+        @"dm_copy_link": @"Copy link",
+        @"dm_link_copied": @"Link copied",
+        @"dm_no_audio": @"This has no sound to save",
         @"download_saved": @"Saved to Photos",
         @"download_failed": @"Download failed",
         @"err_no_photo": @"Could not extract photo URL",
@@ -447,8 +455,8 @@ static NSDictionary *_arTable = nil;
         @"wn_u3_detail": @"Long-press a comment and choose Copy: just the words, no name and no date.",
         @"wn_u4_title": @"New notices",
         @"wn_u4_detail": @"Downloads show their progress in a small capsule at the top, with a button to cancel.",
-        @"wn_u5_title": @"Back on Instagram 457",
-        @"wn_u5_detail": @"Downloads, hiding story views and keeping unsent messages work on the newest Instagram.",
+        @"wn_u5_title": @"Hold the download button",
+        @"wn_u5_detail": @"A menu: save, audio only, cover image or the post's link. A tap still saves as before.",
 
         @"wn_show_again": @"Show the welcome screen again",
         @"wn_footnote_welcome": @"Open source, and not affiliated with Instagram — they have no idea we are here.",
@@ -714,6 +722,14 @@ static NSDictionary *_arTable = nil;
 
         // رسائل التشغيل
         @"dl_downloading": @"جارٍ التحميل",
+        @"dm_save_video": @"حفظ الفيديو",
+        @"dm_save_photo": @"حفظ الصورة",
+        @"dm_save_all": @"حفظ الكل (%ld)",
+        @"dm_audio": @"الصوت فقط",
+        @"dm_cover": @"صورة الغلاف",
+        @"dm_copy_link": @"نسخ الرابط",
+        @"dm_link_copied": @"تم نسخ الرابط",
+        @"dm_no_audio": @"ما فيه صوت للحفظ",
         @"download_saved": @"تم الحفظ في الصور",
         @"download_failed": @"فشل التنزيل",
         @"err_no_photo": @"تعذّر استخراج رابط الصورة",
@@ -1042,8 +1058,8 @@ static NSDictionary *_arTable = nil;
         @"wn_u3_detail": @"اضغط مطولاً على التعليق واختر «نسخ»: الكلام وحده، بدون اسم أو تاريخ.",
         @"wn_u4_title": @"إشعارات بشكل جديد",
         @"wn_u4_detail": @"التحميل يظهر تقدّمه في شريط صغير أعلى الشاشة، مع زر للإلغاء.",
-        @"wn_u5_title": @"رجعت على إنستغرام 457",
-        @"wn_u5_detail": @"التحميل وإخفاء مشاهدة الستوري وإبقاء الرسائل المحذوفة تعمل على أحدث نسخة.",
+        @"wn_u5_title": @"اضغط مطولاً على زر التحميل",
+        @"wn_u5_detail": @"قائمة: حفظ، الصوت فقط، صورة الغلاف، أو رابط المنشور. والضغطة العادية تحمّل مثل قبل.",
 
         @"wn_show_again": @"عرض صفحة الترحيب مرة أخرى",
         @"wn_footnote_welcome": @"مفتوح المصدر، وغير تابع لانستقرام — هم أصلًا لا يعلمون بوجودنا.",
