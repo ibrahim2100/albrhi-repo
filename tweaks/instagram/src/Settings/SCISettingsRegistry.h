@@ -1,4 +1,4 @@
-#import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 #import "SCISetting.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -30,9 +30,13 @@ typedef NSArray * _Nonnull (^SCISectionsBuilder)(void);
 @interface SCISettingsRegistry : NSObject
 
 /// Adds a navigation row to the main feature list.
-/// @param order Ascending. Leave gaps so features can be inserted later.
+/// @param summary One line saying what is inside, localized each time.
+/// @param color   The colour of the row's icon tile.
+/// @param order   Ascending. Leave gaps so features can be inserted later.
 + (void)registerFeaturePageWithTitle:(NSString * _Nonnull (^)(void))titleBuilder
+                             summary:(NSString * _Nonnull (^)(void))summaryBuilder
                                 icon:(NSString *)symbolName
+                               color:(UIColor *)color
                                order:(NSInteger)order
                             sections:(SCISectionsBuilder)sectionsBuilder;
 

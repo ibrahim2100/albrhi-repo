@@ -14,8 +14,10 @@
 
 + (void)load {
     [SCISettingsRegistry registerFeaturePageWithTitle:^NSString *{ return SCILocalized(@"page_privacy"); }
+                                              summary:^NSString *{ return SCILocalized(@"sum_privacy"); }
                                                  icon:@"hand.raised.fill"
-                                                order:30
+                                                color:[UIColor systemIndigoColor]
+                                                order:50
                                              sections:^NSArray *{
         return @[
             @{

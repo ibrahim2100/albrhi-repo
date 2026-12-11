@@ -19,8 +19,10 @@
 
 + (void)load {
     [SCISettingsRegistry registerFeaturePageWithTitle:^NSString *{ return SCILocalized(@"section_downloads"); }
-                                                 icon:@"arrow.down.circle.fill"
-                                                order:20
+                                              summary:^NSString *{ return SCILocalized(@"sum_downloads"); }
+                                                 icon:@"arrow.down"
+                                                color:[UIColor systemGreenColor]
+                                                order:10
                                              sections:^NSArray *{
         // The extras a save can offer: one question ("which") and not four rows.
         SCISetting *extras = [SCISetting checklistCellWithTitle:SCILocalized(@"cl_dl_extras")

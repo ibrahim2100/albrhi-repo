@@ -142,7 +142,7 @@ static NSString *const SCISeenEditionKey = @"albrhi_whatsnew_edition";
                                   title:SCILocalized(@"wn_u3_title")
                                  detail:SCILocalized(@"wn_u3_detail")
                                    tint:[UIColor systemTealColor]],
-        [SCIWhatsNewItem itemWithSymbol:@"arrow.down.circle.fill"
+        [SCIWhatsNewItem itemWithSymbol:@"gearshape.fill"
                                   title:SCILocalized(@"wn_u4_title")
                                  detail:SCILocalized(@"wn_u4_detail")
                                    tint:[UIColor systemGreenColor]],

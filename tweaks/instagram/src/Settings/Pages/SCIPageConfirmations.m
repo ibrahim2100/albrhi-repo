@@ -15,8 +15,10 @@
 
 + (void)load {
     [SCISettingsRegistry registerFeaturePageWithTitle:^NSString *{ return SCILocalized(@"page_confirmations"); }
-                                                 icon:@"checkmark"
-                                                order:90
+                                              summary:^NSString *{ return SCILocalized(@"sum_confirmations"); }
+                                                 icon:@"checkmark.shield.fill"
+                                                color:[UIColor systemTealColor]
+                                                order:70
                                              sections:^NSArray *{
         SCISetting *social = [SCISetting checklistCellWithTitle:SCILocalized(@"cl_conf_social")
                                                            icon:[SCISymbol symbolWithName:@"heart"]

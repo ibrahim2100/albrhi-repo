@@ -4,8 +4,10 @@
 Other versions should work too — the tweak looks for what it needs while the app runs
 rather than expecting a particular version number.
 
-## v4.9.9
+## v4.10.0
 
+- إعدادات بتصميم جديد وترتيب أوضح: أقسام بأيقونات ملوّنة، وقسم «عام» للنسخ الاحتياطي والتحديث.
+- اختيار اللغة من أعلى الإعدادات (تلقائي / العربية / English) ويتغيّر فوراً.
 - ضغطة مطولة على زر التحميل تفتح قائمة: حفظ الفيديو أو الصورة، الصوت فقط، صورة الغلاف، ونسخ رابط المنشور.
 
 ## v4.9.8

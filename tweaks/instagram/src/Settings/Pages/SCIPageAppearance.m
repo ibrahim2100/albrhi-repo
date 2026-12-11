@@ -86,8 +86,10 @@
 
 + (void)load {
     [SCISettingsRegistry registerFeaturePageWithTitle:^NSString *{ return SCILocalized(@"page_appearance"); }
-                                                 icon:@"paintbrush"
-                                                order:70
+                                              summary:^NSString *{ return SCILocalized(@"sum_appearance"); }
+                                                 icon:@"paintbrush.fill"
+                                                color:[UIColor systemPurpleColor]
+                                                order:60
                                              sections:^NSArray *{
         // The date settings, one level down. They are a feature of their own with a preview, and
         // seven rows of it were most of this page.
@@ -127,6 +129,15 @@
         // The row says what a date looks like now, so the effect is visible without opening it.
         dates.subtitleBlock = ^NSString *{ return [SCIDateFormat previewString]; };
 
+        SCISetting *tabs = [SCISetting checklistCellWithTitle:SCILocalized(@"cl_hide_tabs")
+                                                         icon:[SCISymbol symbolWithName:@"rectangle.bottomthird.inset.filled"]
+                                                        items:@[
+            [SCISetting switchCellWithTitle:SCILocalized(@"p_nav_feedtab_t") subtitle:SCILocalized(@"p_nav_feedtab_s") defaultsKey:@"hide_feed_tab" requiresRestart:YES],
+            [SCISetting switchCellWithTitle:SCILocalized(@"p_nav_exploretab_t") subtitle:SCILocalized(@"p_nav_exploretab_s") defaultsKey:@"hide_explore_tab" requiresRestart:YES],
+            [SCISetting switchCellWithTitle:SCILocalized(@"p_nav_reelstab_t") subtitle:SCILocalized(@"p_nav_reelstab_s") defaultsKey:@"hide_reels_tab" requiresRestart:YES],
+            [SCISetting switchCellWithTitle:SCILocalized(@"p_nav_createtab_t") subtitle:SCILocalized(@"p_nav_createtab_s") defaultsKey:@"hide_create_tab" requiresRestart:YES]
+        ]];
+
         return @[
             @{
                 @"header": SCILocalized(@"p_hdr_theme"),
@@ -148,6 +159,14 @@
             @{
                 @"header": @"",
                 @"rows": @[dates]
+            },
+            @{
+                @"header": SCILocalized(@"p_hdr_cleanup_tabs"),
+                @"rows": @[
+                    [SCISetting menuCellWithTitle:SCILocalized(@"p_nav_order_t") subtitle:SCILocalized(@"p_nav_order_s") menu:[SCITweakSettings menus][@"nav_icon_ordering"]],
+                    [SCISetting menuCellWithTitle:SCILocalized(@"p_nav_swipe_t") subtitle:SCILocalized(@"p_nav_swipe_s") menu:[SCITweakSettings menus][@"swipe_nav_tabs"]],
+                    tabs
+                ]
             },
             @{
                 @"header": SCILocalized(@"p_hdr_notes"),

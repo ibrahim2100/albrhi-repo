@@ -21,14 +21,18 @@ static NSMutableArray<NSDictionary *> *_featurePages = nil;
 // MARK: - Registration
 
 + (void)registerFeaturePageWithTitle:(NSString *(^)(void))titleBuilder
+                             summary:(NSString *(^)(void))summaryBuilder
                                 icon:(NSString *)symbolName
+                               color:(UIColor *)color
                                order:(NSInteger)order
                             sections:(SCISectionsBuilder)sectionsBuilder {
-    if (!titleBuilder || !sectionsBuilder) return;
+    if (!titleBuilder || !summaryBuilder || !sectionsBuilder) return;
 
     [_featurePages addObject:@{
         @"order": @(order),
         @"title": [titleBuilder copy],
+        @"summary": [summaryBuilder copy],
+        @"color": color ?: [UIColor systemGrayColor],
         @"icon": symbolName ?: @"square.grid.2x2",
         @"sections": [sectionsBuilder copy]
     }];
@@ -64,13 +68,36 @@ static NSMutableArray<NSDictionary *> *_featurePages = nil;
         // simply doesn't appear — no placeholder row, no crash.
         if (!sections.count) continue;
 
-        [rows addObject:[SCISetting navigationCellWithTitle:titleBuilder()
-                                                   subtitle:@""
-                                                       icon:[SCISymbol symbolWithName:page[@"icon"]]
-                                                navSections:sections]];
+        NSString *(^summaryBuilder)(void) = page[@"summary"];
+        SCISetting *row = [SCISetting navigationCellWithTitle:titleBuilder()
+                                                     subtitle:summaryBuilder()
+                                                         icon:[SCISymbol symbolWithName:page[@"icon"] color:page[@"color"]]
+                                                  navSections:sections];
+        // The line under the name: what is inside, and how much of it is switched on.
+        NSString *summary = summaryBuilder();
+        row.subtitleBlock = ^NSString *{
+            NSInteger on = [SCISettingsRegistry switchesOnIn:sections];
+            return on ? [NSString stringWithFormat:SCILocalized(@"page_on_count"), summary, (long)on] : summary;
+        };
+        [rows addObject:row];
     }
 
     return rows;
+}
+
+/// Switches that are on anywhere under these sections, sub-screens included.
++ (NSInteger)switchesOnIn:(NSArray *)sections {
+    NSInteger on = 0;
+    for (NSDictionary *section in sections) {
+        for (SCISetting *row in section[@"rows"]) {
+            if (row.type == SCITableCellSwitch && row.defaultsKey.length) {
+                on += [[NSUserDefaults standardUserDefaults] boolForKey:row.defaultsKey] ? 1 : 0;
+            } else if (row.navSections.count) {
+                on += [self switchesOnIn:row.navSections];
+            }
+        }
+    }
+    return on;
 }
 
 + (NSArray *)composedSections {
@@ -102,7 +129,7 @@ static NSMutableArray<NSDictionary *> *_featurePages = nil;
     if (!rows.count) return @[];
 
     return @[@{
-        @"header": @"",
+        @"header": SCILocalized(@"root_features"),
         @"rows": rows
     }];
 }

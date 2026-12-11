@@ -42,43 +42,6 @@
 
 + (NSDictionary *)menus {
     return @{
-        @"albrhi_language": [UIMenu menuWithChildren:@[
-            [UICommand commandWithTitle:SCILocalized(@"language_system")
-                                  image:nil
-                                 action:@selector(menuChanged:)
-                           propertyList:@{
-                               @"defaultsKey": @"albrhi_language",
-                               @"value": @"system",
-                               @"requiresRestart": @YES
-                           }
-            ],
-            [UIMenu menuWithTitle:@""
-                            image:nil
-                       identifier:nil
-                          options:UIMenuOptionsDisplayInline
-                         children:@[
-                             [UICommand commandWithTitle:SCILocalized(@"language_arabic")
-                                                   image:nil
-                                                  action:@selector(menuChanged:)
-                                            propertyList:@{
-                                                @"defaultsKey": @"albrhi_language",
-                                                @"value": @"ar",
-                                                @"requiresRestart": @YES
-                                            }
-                             ],
-                             [UICommand commandWithTitle:SCILocalized(@"language_english")
-                                                   image:nil
-                                                  action:@selector(menuChanged:)
-                                            propertyList:@{
-                                                @"defaultsKey": @"albrhi_language",
-                                                @"value": @"en",
-                                                @"requiresRestart": @YES
-                                            }
-                             ]
-                         ]
-            ]
-        ]],
-
         @"media_press_action": [UIMenu menuWithChildren:@[
             [UICommand commandWithTitle:SCILocalized(@"p_press_zoom")
                                   image:nil

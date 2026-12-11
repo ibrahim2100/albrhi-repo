@@ -19,6 +19,14 @@ static char rowStaticRef[] = "row";
 
 @end
 
+/// A view whose backing layer is the gradient, so it follows the view's size.
+@interface SCIGradientView : UIView
+@end
+
+@implementation SCIGradientView
++ (Class)layerClass { return [CAGradientLayer class]; }
+@end
+
 ///
 
 @implementation SCISettingsViewController
@@ -71,7 +79,7 @@ static char rowStaticRef[] = "row";
     [super viewDidLoad];
 
     self.navigationController.navigationBar.prefersLargeTitles = NO;
-    self.view.backgroundColor = UIColor.systemBackgroundColor;
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
 
     // Albrhi accent — tint interactive elements with the brand colour
     UIColor *accent = [SCIUtils SCIColor_Primary];
@@ -83,11 +91,14 @@ static char rowStaticRef[] = "row";
         ? UISemanticContentAttributeForceRightToLeft
         : UISemanticContentAttributeForceLeftToRight;
     self.view.semanticContentAttribute = semantic;
+    self.navigationController.view.semanticContentAttribute = semantic;
+    self.navigationController.navigationBar.semanticContentAttribute = semantic;
 
     self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStyleInsetGrouped];
     self.tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.tableView.dataSource = self;
-    self.tableView.contentInset = UIEdgeInsetsMake(self.reduceMargin ? -30 : -10, 0, 0, 0);
+    // The root page opens on its card; only sub-pages pull the first section up.
+    self.tableView.contentInset = UIEdgeInsetsMake(self.reduceMargin ? 0 : -10, 0, 0, 0);
     self.tableView.delegate = self;
     self.tableView.semanticContentAttribute = semantic;
     self.tableView.tintColor = accent;
@@ -115,59 +126,77 @@ static char rowStaticRef[] = "row";
 
 // MARK: - Brand header
 
+/// The card at the top of the root page: who this is, which versions are running, and the
+/// language, which used to be a "•••" row near the bottom that nobody found.
 - (UIView *)brandHeaderView {
     UIColor *accent = [SCIUtils SCIColor_Primary];
-
     CGFloat width = CGRectGetWidth(self.view.bounds);
-    // Top inset included: the search bar sits directly above this view and the
-    // card was starting under it.
     CGFloat topInset = 14.0;
-    CGFloat cardHeight = 104.0 + topInset;
-    CGFloat height = cardHeight + [SCIQuickPresets shortcutsHeight];
+    CGFloat cardHeight = 142.0;
+    CGFloat height = topInset + 8.0 + cardHeight + [SCIQuickPresets shortcutsHeight];
 
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, height)];
     header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
-    // A card rather than loose text: the settings are a list of grey rows, and the
-    // identity was reading as one more of them.
-    UIView *card = [[UIView alloc] init];
+    SCIGradientView *card = [[SCIGradientView alloc] init];
     card.translatesAutoresizingMaskIntoConstraints = NO;
-    card.backgroundColor = [accent colorWithAlphaComponent:0.12];
-    card.layer.cornerRadius = 20.0;
+    CAGradientLayer *gradient = (CAGradientLayer *)card.layer;
+    gradient.colors = @[(id)accent.CGColor, (id)[UIColor colorWithRed:0.38 green:0.20 blue:0.72 alpha:1.0].CGColor];
+    gradient.startPoint = CGPointMake(0, 0);
+    gradient.endPoint = CGPointMake(1, 1);
+    card.layer.cornerRadius = 24.0;
     card.layer.cornerCurve = kCACornerCurveContinuous;
+    card.clipsToBounds = YES;
     [header addSubview:card];
 
-    UIView *badge = [[UIView alloc] init];
-    badge.translatesAutoresizingMaskIntoConstraints = NO;
-    badge.backgroundColor = accent;
-    badge.layer.cornerRadius = 15.0;
-    badge.layer.cornerCurve = kCACornerCurveContinuous;
-    [card addSubview:badge];
+    UILabel *name = [[UILabel alloc] init];
+    name.text = SCILocalized(@"brand_name");
+    name.font = [UIFont systemFontOfSize:28.0 weight:UIFontWeightHeavy];
+    name.textColor = [UIColor whiteColor];
+
+    UILabel *version = [[UILabel alloc] init];
+    // Latin runs kept whole on an Arabic line.
+    version.text = [NSString stringWithFormat:@"\u2068%@\u2069  ·  \u2068Instagram %@\u2069", SCIVersionString, [SCIUtils IGVersionString]];
+    version.font = [UIFont systemFontOfSize:12.0 weight:UIFontWeightMedium];
+    version.textColor = [UIColor colorWithWhite:1.0 alpha:0.78];
 
     UIImageView *glyph = [[UIImageView alloc] initWithImage:
         [UIImage systemImageNamed:@"sparkles"
-                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20.0 weight:UIImageSymbolWeightBold]]];
-    glyph.translatesAutoresizingMaskIntoConstraints = NO;
-    glyph.tintColor = [UIColor whiteColor];
-    glyph.contentMode = UIViewContentModeScaleAspectFit;
-    [badge addSubview:glyph];
+                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:30.0 weight:UIImageSymbolWeightBold]]];
+    glyph.tintColor = [UIColor colorWithWhite:1.0 alpha:0.9];
+    [glyph setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
 
-    UILabel *name = [[UILabel alloc] init];
-    name.translatesAutoresizingMaskIntoConstraints = NO;
-    name.text = @"Albrhi";
-    name.font = [UIFont systemFontOfSize:26.0 weight:UIFontWeightBold];
-    name.textColor = [UIColor labelColor];
-    [card addSubview:name];
+    UIStackView *names = [[UIStackView alloc] initWithArrangedSubviews:@[name, version]];
+    names.axis = UILayoutConstraintAxisVertical;
+    names.spacing = 1.0;
+    UIStackView *top = [[UIStackView alloc] initWithArrangedSubviews:@[names, glyph]];
+    top.alignment = UIStackViewAlignmentCenter;
 
-    UILabel *version = [[UILabel alloc] init];
-    version.translatesAutoresizingMaskIntoConstraints = NO;
-    version.text = [NSString stringWithFormat:@"%@  ·  Instagram %@", SCIVersionString, [SCIUtils IGVersionString]];
-    version.font = [UIFont systemFontOfSize:12.0 weight:UIFontWeightMedium];
-    version.textColor = [UIColor secondaryLabelColor];
-    [card addSubview:version];
+    UISegmentedControl *language = [[UISegmentedControl alloc] initWithItems:@[SCILocalized(@"lang_auto"), @"العربية", @"English"]];
+    NSString *chosen = [SCILocalize languageOverride];
+    language.selectedSegmentIndex = [chosen isEqualToString:@"ar"] ? 1 : ([chosen isEqualToString:@"en"] ? 2 : 0);
+    language.selectedSegmentTintColor = [UIColor whiteColor];
+    language.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.22];
+    [language setTitleTextAttributes:@{NSForegroundColorAttributeName: [UIColor whiteColor],
+                                       NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold]}
+                            forState:UIControlStateNormal];
+    [language setTitleTextAttributes:@{NSForegroundColorAttributeName: [UIColor blackColor]} forState:UIControlStateSelected];
+    [language addTarget:self action:@selector(languageChanged:) forControlEvents:UIControlEventValueChanged];
+    language.accessibilityLabel = SCILocalized(@"language_title");
+
+    UIStackView *column = [[UIStackView alloc] initWithArrangedSubviews:@[top, language]];
+    column.axis = UILayoutConstraintAxisVertical;
+    column.spacing = 16.0;
+    column.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:column];
+
+    UISemanticContentAttribute direction = [SCILocalize isRTL] ? UISemanticContentAttributeForceRightToLeft
+                                                               : UISemanticContentAttributeForceLeftToRight;
+    for (UIView *view in @[card, column, top, names, language]) view.semanticContentAttribute = direction;
+    name.textAlignment = version.textAlignment = [SCILocalize isRTL] ? NSTextAlignmentRight : NSTextAlignmentLeft;
 
     UIView *shortcuts = [SCIQuickPresets shortcutsViewWithWidth:width];
-    shortcuts.frame = CGRectMake(0, cardHeight, width, [SCIQuickPresets shortcutsHeight]);
+    shortcuts.frame = CGRectMake(0, topInset + 8.0 + cardHeight, width, [SCIQuickPresets shortcutsHeight]);
     shortcuts.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [header addSubview:shortcuts];
 
@@ -175,26 +204,39 @@ static char rowStaticRef[] = "row";
         [card.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16.0],
         [card.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16.0],
         [card.topAnchor constraintEqualToAnchor:header.topAnchor constant:topInset + 8.0],
-        [card.heightAnchor constraintEqualToConstant:cardHeight - topInset - 16.0],
-
-        [badge.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16.0],
-        [badge.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
-        [badge.widthAnchor constraintEqualToConstant:46.0],
-        [badge.heightAnchor constraintEqualToConstant:46.0],
-
-        [glyph.centerXAnchor constraintEqualToAnchor:badge.centerXAnchor],
-        [glyph.centerYAnchor constraintEqualToAnchor:badge.centerYAnchor],
-
-        [name.leadingAnchor constraintEqualToAnchor:badge.trailingAnchor constant:14.0],
-        [name.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16.0],
-        [name.bottomAnchor constraintEqualToAnchor:card.centerYAnchor constant:2.0],
-
-        [version.leadingAnchor constraintEqualToAnchor:name.leadingAnchor],
-        [version.trailingAnchor constraintEqualToAnchor:name.trailingAnchor],
-        [version.topAnchor constraintEqualToAnchor:name.bottomAnchor constant:2.0]
+        [card.heightAnchor constraintEqualToConstant:cardHeight],
+        [column.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18.0],
+        [column.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18.0],
+        [column.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+        [language.heightAnchor constraintEqualToConstant:34.0]
     ]];
 
     return header;
+}
+
+/// The whole screen is rebuilt in the new language at once: every title is asked for again.
+- (void)languageChanged:(UISegmentedControl *)control {
+    [SCILocalize setLanguageOverride:@[@"system", @"ar", @"en"][control.selectedSegmentIndex]];
+    [[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
+    [self.navigationController setViewControllers:@[[SCISettingsViewController new]] animated:NO];
+}
+
+// MARK: - Icon tiles
+
+/// A white symbol on a rounded square of its colour, as the system's own Settings draws one.
+static UIImage *SCITile(NSString *symbolName, UIColor *color) {
+    CGSize size = CGSizeMake(30, 30);
+    UIImage *symbol = [[UIImage systemImageNamed:symbolName
+                               withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:15 weight:UIImageSymbolWeightSemibold]]
+                       imageWithTintColor:[UIColor whiteColor] renderingMode:UIImageRenderingModeAlwaysOriginal];
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:size] imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        [color setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height) cornerRadius:7.5] fill];
+        CGSize glyph = symbol.size;
+        CGFloat scale = MIN(1.0, 21.0 / MAX(glyph.width, glyph.height));
+        glyph = CGSizeMake(glyph.width * scale, glyph.height * scale);
+        [symbol drawInRect:CGRectMake((size.width - glyph.width) / 2, (size.height - glyph.height) / 2, glyph.width, glyph.height)];
+    }];
 }
 
 // MARK: - Search
@@ -350,10 +392,16 @@ static char rowStaticRef[] = "row";
         cellContentConfig.textToSecondaryTextVerticalPadding = 4.5;
     }
     
-    // Icon
+    cellContentConfig.textProperties.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    cellContentConfig.secondaryTextProperties.color = [UIColor secondaryLabelColor];
+    cellContentConfig.secondaryTextProperties.font = [UIFont systemFontOfSize:12.5];
+    cellContentConfig.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(11, 16, 11, 16);
+
+    // Icon: a coloured tile; a row given no colour of its own is grey.
     if (row.icon != nil) {
-        cellContentConfig.image = [row.icon image];
-        cellContentConfig.imageProperties.tintColor = row.icon.color;
+        UIColor *color = [row.icon.color isEqual:[UIColor labelColor]] ? [UIColor systemGrayColor] : row.icon.color;
+        cellContentConfig.image = SCITile(row.icon.name, color);
+        cellContentConfig.imageToTextPadding = 13;
     }
     
     // Image url
@@ -370,13 +418,9 @@ static char rowStaticRef[] = "row";
         }
             
         case SCITableCellLink: {
-            cellContentConfig.textProperties.color = [UIColor systemBlueColor];
-            cellContentConfig.textProperties.font = [UIFont systemFontOfSize:[UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize
-                                                                      weight:UIFontWeightMedium];
-            
             cell.selectionStyle = UITableViewCellSelectionStyleDefault;
             
-            UIImageView *imageView = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"safari"]];
+            UIImageView *imageView = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"arrow.up.forward"]];
             imageView.tintColor = [UIColor systemGray3Color];
             cell.accessoryView = imageView;
             
@@ -426,19 +470,21 @@ static char rowStaticRef[] = "row";
         }
             
         case SCITableCellMenu: {
+            // The chosen value on the button, not a "•••" that has to be opened to be read.
             UIButton *menuButton = [UIButton buttonWithType:UIButtonTypeSystem];
-            [menuButton setTitle:@"•••" forState:UIControlStateNormal];
+            UIButtonConfiguration *config = [UIButtonConfiguration plainButtonConfiguration];
+            config.image = [UIImage systemImageNamed:@"chevron.up.chevron.down"
+                                   withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:11 weight:UIImageSymbolWeightSemibold]];
+            config.imagePlacement = NSDirectionalRectEdgeTrailing;
+            config.imagePadding = 5;
+            config.contentInsets = NSDirectionalEdgeInsetsMake(6, 6, 6, 0);
+            menuButton.configuration = config;
+            // Building the menu is what writes the ticked title onto the button.
             menuButton.menu = [row menuForButton:menuButton];
             menuButton.showsMenuAsPrimaryAction = YES;
-            menuButton.titleLabel.font = [UIFont systemFontOfSize:[UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize
-                                                           weight:UIFontWeightMedium];
-            
-            UIButtonConfiguration *config = menuButton.configuration ?: [UIButtonConfiguration plainButtonConfiguration];
-            menuButton.configuration.contentInsets = NSDirectionalEdgeInsetsMake(8, 8, 8, 8);
-            menuButton.configuration = config;
-
+            menuButton.semanticContentAttribute = tableView.semanticContentAttribute;
             [menuButton sizeToFit];
-            
+
             cell.accessoryView = menuButton;
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             break;
