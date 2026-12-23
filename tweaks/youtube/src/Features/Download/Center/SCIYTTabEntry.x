@@ -54,19 +54,6 @@ static char kSCIIsOurItemView;
 /// Marks a bar whose deferred rebuild has already been queued. See -setRenderer:.
 static char kSCIDeferredOnce;
 
-/// Which of YouTube's own tabs was open before ours took over.
-///
-/// Kept because telling the bar our identifier is selected leaves it holding a name it has
-/// no page for. YouTube works out the next transition from whatever it thinks is currently
-/// selected, and an identifier it does not recognise gives it nothing to transition *from*
-/// -- so it falls back to its default, which is Home. Every tab tapped after visiting the
-/// Centre opened Home, whichever tab was tapped.
-///
-/// So its own answer is put back before it is asked to move, and the pair it computes from
-/// is one it knows.
-static NSString *sciPivotBeforeOurs = nil;
-
-
 /// Whether a pivot item renderer is the one we added.
 static BOOL SCIIsOurRenderer(id renderer) {
     if (!renderer) return NO;
@@ -343,7 +330,6 @@ static void SCIYTCentreSelectionChanged(NSString *identifier, NSUInteger door) {
     if (![SCIYTDownloadCenter isShownInPivotBar]) return;
 
     [SCIYTDownloadCenter removeFromPivotBar];
-    sciPivotBeforeOurs = nil;
     if (door < 3) sciCentreDroppedBy[door]++;
 }
 
@@ -516,6 +502,34 @@ static void SCIReportContentStack(UIViewController *bar) {
 - (void)selectItemWithPivotIdentifier:(NSString *)identifier;
 @end
 
+/// The bar actually on screen: the classic one or the glass one. Both draw the highlight and
+/// neither changes what the app is showing when asked to, which is exactly what is wanted.
+static UIView *SCIYTVisibleBar(UIViewController *controller) {
+    SEL ask = NSSelectorFromString(@"pivotBarView");
+    if (![controller respondsToSelector:ask]) return nil;
+    id bar = ((id (*)(id, SEL))objc_msgSend)(controller, ask);
+    return [bar isKindOfClass:[UIView class]] ? bar : nil;
+}
+
+/// Lights a tab on the bar without telling YouTube anything has been selected.
+static void SCIYTHighlight(UIViewController *controller, NSString *identifier) {
+    UIView *bar = SCIYTVisibleBar(controller);
+    SEL select = NSSelectorFromString(@"selectItemWithPivotIdentifier:");
+    if (!identifier.length || ![bar respondsToSelector:select]) return;
+    ((void (*)(id, SEL, id))objc_msgSend)(bar, select, identifier);
+}
+
+///
+/// **YouTube's own idea of the selected tab is never written.**
+///
+/// It was: the controller was told our identifier was selected so the tab would light up. It has
+/// no page by that name, so what it showed stayed on the tab being left, and every later move was
+/// worked out from a selection it could not make sense of -- open Downloads from Home and Shorts,
+/// Subscriptions and You all showed Home; open it from You and they all showed You. Two releases of
+/// remembering the old tab and putting it back were repairs to a state that need never be broken.
+/// Now the page is laid over whatever YouTube is showing, only the bar is lit, and the moment
+/// another tab is tapped the highlight is handed back and YouTube does the rest itself.
+///
 %hook YTPivotBarViewController
 
 // The bar's own "show this item as selected" step, reached by taps, pill drags and restores alike.
@@ -524,79 +538,24 @@ static void SCIReportContentStack(UIViewController *bar) {
     SCIYTCentreSelectionChanged(identifier, 1);
 }
 
-/// The one place every route through the bar passes.
-///
-/// Taking the page down only on a tap was the mistake, and it read as correct because a tap
-/// is how a person leaves a tab. It is not how the *app* leaves one. A modal being dismissed
-/// restores a selection, a notification opens a tab, YouTube's own code calls
-/// -selectItemWithPivotIdentifier: — none of those is a tap, and after any of them our page
-/// was still sitting in the content area, on top, while YouTube swapped its pages underneath
-/// it. Every tab then showed the same thing, which is exactly what it looked like.
-///
-/// So the page comes down whenever the bar stops saying our name, whoever said so. A tap is
-/// now one caller of this rather than the only one that works.
+/// A selection made by the app rather than by a tap: a notification opening a tab, a modal
+/// restoring one. The page comes down whenever the app names a tab of its own.
 - (void)setSelectedPivotIdentifier:(NSString *)identifier {
     %orig;
-
-    if (![identifier isEqualToString:kSCIPivotIdentifier]) {
-        [SCIYTDownloadCenter removeFromPivotBar];
-
-        // And the remembered tab is forgotten here, which is the part 1.11.0 missed.
-        //
-        // It was only ever cleared on the way out through a tap. Leave the Centre any other
-        // way -- and playing something is exactly that, the full player is a modal and
-        // dismissing it restores a selection -- and it survived, holding the name of a tab
-        // from a visit that had already ended.
-        //
-        // The next tap then wrote that stale name into the selection before %orig, so
-        // YouTube computed its move from a tab you were no longer on. When the stale name
-        // happened to be the tab you tapped, it saw no move to make and did nothing: the
-        // content stayed on whichever page you were last in, whatever you tapped. That is
-        // the "it sticks on Home, or on You, depending where I was" exactly.
-        //
-        // Cleared at the same point the page comes down, so the two can no longer disagree.
-        sciPivotBeforeOurs = nil;
-    }
+    if (![identifier isEqualToString:kSCIPivotIdentifier]) [SCIYTDownloadCenter removeFromPivotBar];
 }
 
 - (void)didTapItemWithRenderer:(id)renderer {
     if (!SCIIsOurRenderer(renderer)) {
-        // Leaving. The page comes down first so YouTube's own tab is not laid out behind
-        // ours -- and it is taken down whether or not it was up, which costs nothing and
-        // means there is no state to get wrong.
+        BOOL showing = [SCIYTDownloadCenter isShownInPivotBar];
         [SCIYTDownloadCenter removeFromPivotBar];
 
-        // And the bar is handed back its own answer before it is asked to move.
-        //
-        // %orig works out the transition from what it believes is selected, and what it
-        // believed was our identifier -- which names no page it has. Given nothing to
-        // transition from it went to its default, so every tab tapped after a visit to the
-        // Centre opened Home. Restoring first means the pair it computes from is one it
-        // knows, and the tab actually tapped is where it goes.
-        // Only while the bar actually believes ours is the selected tab.
-        //
-        // That condition is the whole correctness of this, and leaving it implicit is what
-        // went wrong: restoring is repairing an answer we broke, so if we did not break it
-        // there is nothing to repair and writing anything is inventing a transition YouTube
-        // did not ask for. Checked rather than assumed, because "we remembered a tab" and
-        // "we are on our tab" stopped being the same thing the moment anything but a tap
-        // could take the page down.
-        NSString *believed = nil;
-        @try {
-            believed = SCISafeValueForKey(self, @"selectedPivotIdentifier");
-        } @catch (__unused NSException *exception) { }
-
-        if (sciPivotBeforeOurs && [believed isEqualToString:kSCIPivotIdentifier]) {
-            @try {
-                [self setValue:sciPivotBeforeOurs forKey:@"selectedPivotIdentifier"];
-            } @catch (__unused NSException *exception) { }
+        // The highlight goes back to what the app is really on *before* it moves, so tapping the
+        // tab that was underneath -- where it has nothing to do -- still lights the right one.
+        if (showing) {
+            NSString *real = SCISafeValueForKey(self, @"selectedPivotIdentifier");
+            SCIYTHighlight((UIViewController *)self, real);
         }
-
-        [SCIYTDiagnostics recordTabState:
-            [NSString stringWithFormat:@"leaving: bar said %@, we remembered %@",
-                believed ?: @"nothing", sciPivotBeforeOurs ?: @"nothing"]];
-
-        sciPivotBeforeOurs = nil;
 
         %orig;
 
@@ -616,26 +575,9 @@ static void SCIReportContentStack(UIViewController *bar) {
     // In the content area, under the bar, the way Home and You are. Presenting it slid the
     // whole screen up over YouTube and covered the tab bar, which read as something bolted
     // on -- because a modal is exactly that.
-    if ([SCIYTDownloadCenter showInsidePivotBar:self]) {
+    if ([SCIYTDownloadCenter showInsidePivotBar:(UIViewController *)self]) {
         [SCIYTDiagnostics recordTabState:@"page shown in the content area"];
-
-        // Remembered before it is overwritten, and only the first time -- tapping our own
-        // tab twice must not record our own identifier as the one to go back to.
-        if (!sciPivotBeforeOurs) {
-            @try {
-                NSString *current = SCISafeValueForKey(self, @"selectedPivotIdentifier");
-                if ([current isKindOfClass:[NSString class]] &&
-                    ![current isEqualToString:kSCIPivotIdentifier]) {
-                    sciPivotBeforeOurs = [current copy];
-                }
-            } @catch (__unused NSException *exception) { }
-        }
-
-        // So the tab lights up like any other. Without this the bar still shows whichever
-        // tab was open before, and the page underneath belongs to nothing.
-        if ([self respondsToSelector:@selector(selectItemWithPivotIdentifier:)]) {
-            [self selectItemWithPivotIdentifier:kSCIPivotIdentifier];
-        }
+        SCIYTHighlight((UIViewController *)self, kSCIPivotIdentifier);
         return;
     }
 

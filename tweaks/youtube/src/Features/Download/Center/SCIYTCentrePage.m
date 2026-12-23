@@ -58,9 +58,11 @@
     UISearchController *search = [[UISearchController alloc] initWithSearchResultsController:nil];
     search.searchResultsUpdater = self;
     search.obscuresBackgroundDuringPresentation = NO;
-    search.searchBar.placeholder = SCILocalized(@"dl_search");
+    search.searchBar.placeholder = SCILocalized(@"dl_search_field");
     self.navigationItem.searchController = search;
     self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    // At the top, where it cannot end up under the tab bar.
+    if (@available(iOS 16.0, *)) self.navigationItem.preferredSearchBarPlacement = UINavigationItemSearchBarPlacementStacked;
     self.definesPresentationContext = YES;
 
     // A playlist, downloaded whole: its own button, because the video's download button
@@ -167,6 +169,26 @@
 
 - (void)updateSearchResultsForSearchController:(UISearchController *)search {
     for (SCIYTDownloadList *list in self.lists) list.filter = search.searchBar.text;
+}
+
+/// What the tab bar covers, given to the safe area so the lists scroll under the glass and the
+/// mini player and everything else sit above it.
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+
+    UIView *bar = self.barView;
+    UIViewController *host = self.navigationController ?: self;
+    if (!bar.window || !host.view.window) return;
+
+    CGRect over = [bar convertRect:bar.bounds toView:host.view];
+    CGFloat covered = CGRectGetMaxY(host.view.bounds) - CGRectGetMinY(over);
+    // The device's own inset is already counted.
+    CGFloat extra = MAX(0, covered - host.view.window.safeAreaInsets.bottom);
+
+    // Only when it changes: this runs on every layout pass, and setting it asks for another.
+    if (fabs(host.additionalSafeAreaInsets.bottom - extra) > 0.5) {
+        host.additionalSafeAreaInsets = UIEdgeInsetsMake(0, 0, extra, 0);
+    }
 }
 
 /// The strip along the bottom, and the room it takes from the list.

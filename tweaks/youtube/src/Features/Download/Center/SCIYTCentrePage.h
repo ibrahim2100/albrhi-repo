@@ -27,4 +27,7 @@
 /// another tab, and a Done button there would be a door in the middle of a room.
 - (instancetype)initWithDismissButton:(BOOL)dismissable;
 
+/// The tab bar lying over the bottom of this page, when it is shown as a tab.
+@property (nonatomic, weak, nullable) UIView *barView;
+
 @end

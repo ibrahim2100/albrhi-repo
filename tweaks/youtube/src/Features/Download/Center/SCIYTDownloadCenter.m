@@ -5,6 +5,7 @@
 #import "../../../SCILog.h"
 #import "../../../Localization/SCILocalize.h"
 #import "../../../UI/SCIYTWindow.h"
+#import <objc/message.h>
 
 @implementation SCIYTDownloadCenter
 
@@ -60,6 +61,12 @@ static __weak UIView *sciAttachedView = nil;
     [self removeFromPivotBar];
 
     SCIYTCentrePage *page = [[SCIYTCentrePage alloc] initWithDismissButton:NO];
+
+    // The bar that is drawn, which on the glass design floats well inside its controller's view.
+    SEL ask = NSSelectorFromString(@"pivotBarView");
+    id drawn = [bar respondsToSelector:ask] ? ((id (*)(id, SEL))objc_msgSend)(bar, ask) : nil;
+    page.barView = [drawn isKindOfClass:[UIView class]] ? drawn : bar.view;
+
     UINavigationController *wrapped =
         [[UINavigationController alloc] initWithRootViewController:page];
 
@@ -74,7 +81,9 @@ static __weak UIView *sciAttachedView = nil;
         [wrapped.view.topAnchor constraintEqualToAnchor:container.topAnchor],
         [wrapped.view.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
         [wrapped.view.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
-        [wrapped.view.bottomAnchor constraintEqualToAnchor:bar.view.topAnchor]
+        // To the bottom of the screen, not to the top of the bar: the glass bar floats over the
+        // page, and the page tells its lists how much of them it covers.
+        [wrapped.view.bottomAnchor constraintEqualToAnchor:container.bottomAnchor]
     ]];
 
     [wrapped didMoveToParentViewController:host];

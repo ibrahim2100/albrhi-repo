@@ -1094,7 +1094,7 @@ search skips all of ours (a button that measured its own sibling would walk), an
 painted over the bar; its icon is painted on afterwards because the `iconType` enum is unreadable. **History** (`FEhistory` browse id the app
 already resolves) and the Centre are rows in the tab-bar arranger (Settings › Interface › Tab bar: drag to reorder, drag across to switch a
 tab off, hide the `+`); every decision is on `pivotIdentifier`, never position. The tab bar is changed on the first `didBecomeActive`, not
-during launch (§4.3). The library and player (`SCIYTLibrary`, mini bar, lock-screen remote, PiP, sleep timer, resume) live in `Center/`; `SCIYTHostPlayer.x` stops YouTube's own
+during launch (§4.3). **YouTube's selected tab is never written** (1.52.0): telling the controller our identifier was selected left the content on the tab being left, so every other tab showed it (the owner's report, long-standing). The page is laid over what YouTube shows, only the drawn bar (`pivotBarView`) is highlighted, and it is handed back before `%orig` on the next tap. The page reaches the bottom of the screen and gives the bar's overlap to the safe area, because the glass bar floats. Neither seen on a device yet. The library and player (`SCIYTLibrary`, mini bar, lock-screen remote, PiP, sleep timer, resume) live in `Center/`; `SCIYTHostPlayer.x` stops YouTube's own
 player when ours starts (two videos at once: an audio session only arbitrates between *apps*, and both players are in one process — the other has to be told, by name); files are named by extension; simultaneous downloads is a setting; a finished save of the same kind is
 reported as already saved rather than refetched.
 
