@@ -59,3 +59,13 @@ clang -DSCI_KEYCHAIN_TEST -fobjc-arc -Wall -Wno-unused-function -I"$ROOT" -frame
 # The receipt address rule (a re-signed copy must not look like a TestFlight build).
 clang -fobjc-arc -Wall -I"$ROOT" -framework Foundation "../../src/Features/Sideload/SCIReceipt.m" Test_Receipt.m -o "$OUT/test-receipt"
 "$OUT/test-receipt"
+
+# Finding a class Instagram rewrote in Swift, from the real source.
+mkdir -p "$OUT/Compat"
+cp ../../src/Compat/SCIResolve.[hm] "$OUT/Compat/"
+cp ../../src/SCILog.h "$OUT/"
+swiftc -emit-library -module-name SCIModule SwiftClasses.swift -o "$OUT/libSCIModule.dylib"
+clang -fobjc-arc -Wall -I"$OUT" -I"$ROOT" -framework Foundation \
+    "$OUT/Compat/SCIResolve.m" Test_Resolve.m -L"$OUT" -Wl,-needed-lSCIModule -Wl,-rpath,"$OUT" -o "$OUT/test-resolve"
+install_name_tool -change libSCIModule.dylib "$OUT/libSCIModule.dylib" "$OUT/test-resolve"
+"$OUT/test-resolve"

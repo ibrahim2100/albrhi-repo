@@ -7,7 +7,8 @@
 
 %hook IGMainStoryTrayDataSource
 - (id)initWithUserSession:(id)arg1 {
-    if ([SCIUtils getBoolPref:@"hide_stories_tray"]) {
+    // Not on the Swift rewrite, whose caller may not take nil; see SCIIsSwiftObject.
+    if ([SCIUtils getBoolPref:@"hide_stories_tray"] && !SCIIsSwiftObject(self)) {
         SCILogV(@"[SCInsta] Hiding story tray");
 
         return nil;

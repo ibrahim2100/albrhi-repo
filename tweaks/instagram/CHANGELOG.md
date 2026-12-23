@@ -4,6 +4,10 @@
 Other versions should work too — the tweak looks for what it needs while the app runs
 rather than expecting a particular version number.
 
+## v4.11.1
+
+- زر العين وزر الحفظ في الستوري: لقينا السبب الحقيقي وأصلحناه. نفس السبب كان موقّف ميزات ثانية على الإصدارات الجديدة من إنستغرام.
+
 ## v4.11.0
 
 - رجع زر العين وزر الحفظ في الستوري على آخر إصدار من إنستغرام.

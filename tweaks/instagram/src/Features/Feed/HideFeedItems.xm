@@ -248,7 +248,7 @@ static NSArray *removeItemsInList(NSArray *list, BOOL isFeed) {
 %hook IGStoryAdsOptInTextView
 // 450.1.0 / 456.0.0 (Swift class `_TtC12IGStoryAdsUI23IGStoryAdsOptInTextView`): a third argument was added.
 - (id)initWithBrandedContentStyledString:(id)arg1 sponsoredPostLabel:(id)arg2 adTransparencyDisclaimerStyledString:(id)arg3 {
-    if ([SCIUtils getBoolPref:@"hide_ads"]) {
+    if ([SCIUtils getBoolPref:@"hide_ads"] && !SCIIsSwiftObject(self)) {
         SCILogV(@"[SCInsta] Removing ads");
 
         return nil;
@@ -257,7 +257,7 @@ static NSArray *removeItemsInList(NSArray *list, BOOL isFeed) {
     return %orig;
 }
 - (id)initWithBrandedContentStyledString:(id)arg1 sponsoredPostLabel:(id)arg2 {
-    if ([SCIUtils getBoolPref:@"hide_ads"]) {
+    if ([SCIUtils getBoolPref:@"hide_ads"] && !SCIIsSwiftObject(self)) {
         SCILogV(@"[SCInsta] Removing ads");
 
         return nil;

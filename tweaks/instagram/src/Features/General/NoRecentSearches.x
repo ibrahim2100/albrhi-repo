@@ -26,7 +26,8 @@
 
 %hook IGRecentSearchStore
 - (id)initWithDiskManager:(id)arg1 recentSearchStoreConfiguration:(id)arg2 {
-    if ([SCIUtils getBoolPref:@"no_recent_searches"]) {
+    // The Swift store keeps existing and only refuses to add; see SCIIsSwiftObject.
+    if ([SCIUtils getBoolPref:@"no_recent_searches"] && !SCIIsSwiftObject(self)) {
         SCILogV(@"[SCInsta] Disabling recent searches");
 
         return nil;

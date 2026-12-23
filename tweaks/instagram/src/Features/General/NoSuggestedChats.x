@@ -22,7 +22,8 @@
     id vm = %orig;
     if ([[vm title] isEqualToString:@"Suggested"]) {
 
-        if ([SCIUtils getBoolPref:@"no_suggested_chats"]) {
+        // Not on the Swift rewrite, whose caller may not take nil; see SCIIsSwiftObject.
+        if ([SCIUtils getBoolPref:@"no_suggested_chats"] && !SCIIsSwiftObject(self)) {
             SCILogV(@"[SCInsta] Hiding suggested chats (header: channels tab)");
 
             return nil;

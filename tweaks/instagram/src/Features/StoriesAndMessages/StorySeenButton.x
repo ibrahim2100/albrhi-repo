@@ -98,6 +98,7 @@ static UIButton *SCIStoryControl(NSInteger tag, NSString *glyph, NSString *label
 
 @interface SCIStoryControls : NSObject
 @property (nonatomic, weak) UIButton *eye;
+@property (nonatomic, weak) UIViewController *viewer;
 + (instancetype)shared;
 - (void)attachTo:(UIViewController *)viewer;
 @end
@@ -121,6 +122,7 @@ static UIButton *SCIStoryControl(NSInteger tag, NSString *glyph, NSString *label
 - (void)attachTo:(UIViewController *)viewer {
     UIView *view = viewer.view;
     if (!view) return;
+    self.viewer = viewer;
 
     // Bottom-leading, clear of the reply bar and the progress bars up top. Nothing to override
     // unless receipts are being withheld, so without that there is no eye.
@@ -224,6 +226,12 @@ static UIButton *SCIStoryControl(NSInteger tag, NSString *glyph, NSString *label
 static void SCINoteStory(id controller, id model) {
     sciCurrentStorySection = controller;
     [SCIMediaDownloader noteStorySection:controller model:model];
+
+    // A new story can put views over ours, so they are brought forward again once it is in.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIViewController *viewer = [SCIStoryControls shared].viewer;
+        if (viewer) [[SCIStoryControls shared] attachTo:viewer];
+    });
 }
 
 // The controller 410 to 441 present.

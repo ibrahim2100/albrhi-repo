@@ -212,7 +212,7 @@ cutoutStickerFactorySender:(id)arg7
                      userSession:(id)session
                     mobileConfig:(id)mobileConfig
                           config:(IGDirectComposerConfig *)config
-                           style:(long long)style
+                           style:(id)style
                             text:(id)text
 {
     return %orig(arg1, session, mobileConfig, [self patchConfig:config], style, text);
@@ -222,7 +222,7 @@ cutoutStickerFactorySender:(id)arg7
                      userSession:(id)session
                     mobileConfig:(id)mobileConfig
                           config:(IGDirectComposerConfig *)config
-                           style:(long long)style
+                           style:(id)style
                             text:(id)text
            shouldUpdateModeLater:(BOOL)later
 {

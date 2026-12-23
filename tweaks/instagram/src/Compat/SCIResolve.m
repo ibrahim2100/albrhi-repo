@@ -29,38 +29,18 @@ static NSMutableDictionary<NSString *, NSString *> *SCIAnswers(void) {
     return sciAnswers;
 }
 
-/// Decodes `_TtC<len><Module><len><Class>` and hands back the class half.
+/// The class half of a Swift class's runtime name, or nil for anything else.
 ///
-/// Written against the shape rather than against a demangler: this is the one nesting the
-/// project needs, the numbers are plain decimal lengths, and a wrong read produces nil
-/// rather than a wrong name.
+/// **`class_getName` hands a Swift class back demangled, as `Module.Class`** -- never as the
+/// `_TtC…` string the binary stores. This used to decode `_TtC…`, so it matched nothing, the
+/// index stayed empty and every Swift class without a hint was reported as not in the build.
+/// Two dots is a nested type and `(` a private one: a same-named class of either kind is not
+/// the class asked for.
 static NSString *SCISwiftClassName(const char *runtimeName) {
-    if (strncmp(runtimeName, "_TtC", 4) != 0) return nil;
-
-    const char *cursor = runtimeName + 4;
-
-    // Two length-prefixed components: the module, then the class.
-    for (int part = 0; part < 2; part++) {
-        if (*cursor < '0' || *cursor > '9') return nil;
-
-        NSInteger length = 0;
-        while (*cursor >= '0' && *cursor <= '9') {
-            length = length * 10 + (*cursor - '0');
-            cursor++;
-        }
-        if (length <= 0 || strlen(cursor) < (size_t)length) return nil;
-
-        if (part == 1) {
-            // The class name must be the whole of what is left. A trailing component means
-            // a nested type, and a nested type of the same name is not the same class.
-            if (strlen(cursor) != (size_t)length) return nil;
-            return [[NSString alloc] initWithBytes:cursor
-                                            length:length
-                                          encoding:NSUTF8StringEncoding];
-        }
-        cursor += length;
-    }
-    return nil;
+    const char *dot = strchr(runtimeName, '.');
+    if (!dot || dot == runtimeName || !dot[1]) return nil;
+    if (dot[1] == '(' || strchr(dot + 1, '.')) return nil;
+    return @(dot + 1);
 }
 
 static void SCIBuildIndex(void) {

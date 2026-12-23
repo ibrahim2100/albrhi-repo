@@ -28,6 +28,8 @@
 
 #import <Foundation/Foundation.h>
 
+#import <objc/runtime.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 // The tweak has .x files and .xm files, and the second kind compiles as Objective-C++.
@@ -79,5 +81,14 @@ NSString *_Nullable SCIResolvedNameFor(NSString *name);
 #ifdef __cplusplus
 }
 #endif
+
+/// Whether this is an instance of a Swift class (its runtime name is `Module.Class`).
+///
+/// A hook that answers an initialiser or a getter with nil was written for an Objective-C
+/// class. On the Swift rewrite the caller may not accept nil, so such a hook asks this first
+/// and leaves Instagram's answer alone.
+static inline BOOL SCIIsSwiftObject(id object) {
+    return strchr(class_getName(object_getClass(object)), '.') != NULL;
+}
 
 NS_ASSUME_NONNULL_END
