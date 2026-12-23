@@ -1,73 +1,4 @@
 Package: com.albrhi
-Version: 1.131.0
-Architecture: iphoneos-arm64
-Maintainer: Ibrahim Ismail AL-Rahn <ibrahimalrahan01@gmail.com>
-Installed-Size: 1796
-Depends: mobilesubstrate, preferenceloader
-Conflicts: com.albrhi.roothide, com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide, com.dvntm.ytmultimate
-Replaces: com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide
-Filename: debs/com.albrhi_1.131.0_iphoneos-arm64.deb
-Size: 2808310
-MD5sum: f34aa916767ce8bc87720527eea4cce0
-SHA1: 5c719dfdaf37ec9bf8f98bb7d41588cdc0af4247
-SHA256: 75b77529cb775417df7dcc4de9c5e32aa5c6ef20dd6dacbe27c8d0cfafac8838
-Homepage: https://github.com/ibrahim2100/albrhi-repo
-Description: One tweak for Instagram, YouTube, X and TikTok, switched per app from Settings.
- .
- Everything Albrhi makes for social apps, in a single package. Install this and you have
- the Instagram tweak, the YouTube tweak, the X tweak and the TikTok tweak; there is
- nothing else to download and one thing to update.
- .
- ▍CHOOSE FROM SETTINGS
- Settings › Albrhi lists every app Albrhi patches, with a switch each. Turn one off and
- Albrhi does nothing inside that app — no uninstalling, and your settings are kept for
- when you turn it back on. Close and reopen the app for a change to take effect.
- .
- ▍INSTAGRAM
- A download button in every post and reel, a Download Center with a real queue, a feed
- without ads or suggestions, watching stories without telling anyone, and confirmations
- before a mis-tap becomes a notification.
- .
- ▍YOUTUBE
- Downloads with their own player and Download Centre tab, no ads, SponsorBlock, playback
- that keeps going in the background, and a quality ceiling per connection.
- .
- ▍X
- Save any video, photo or GIF to Photos — a download button on the video itself, at the
- best quality X offers, plus a list of everything it has shown you. Plus no ads, no Promote button, no Grok, no Premium nags,
- less tracking, no view counts and a faster launch. Hold two fingers anywhere in X.
- .
- ▍TIKTOK
- No ads — including the launch splash ad — and a download button right in the feed,
- beside like, comment and share, for the video actually on screen, at the best quality
- TikTok offers — and photo posts save as photos, every image in the post. A seek bar
- that stays under the video instead of appearing only while you drag. Three separate
- privacy switches: no story-seen mark, no read receipt sent for a message, no
- profile-view report — turn off just the one you want. Plus the jailbreak hidden from
- every check TikTok asks. Hold two fingers anywhere in TikTok for a real settings
- screen — a switch and an explanation for each feature, what has been resolved for
- download, and live numbers behind every hook.
- .
- ▍GROWING
- New Albrhi tweaks arrive in this same package and appear in the same list, so there is
- never a second thing to install.
- .
- Arabic and English throughout.
- .
- Developed by Ibrahim Ismail AL-Rahn. Open source under the GNU GPL v3. Where a tweak
- carries code from another open-source project, that project is credited in Settings,
- Albrhi, About and in NOTICE.md; the Instagram tweak began from SCInsta by SoCuul and
- has since grown far beyond it.
-Tag: role::enduser
-Author: Ibrahim Ismail AL-Rahn
-Depiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.html
-SileoDepiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.json
-Name: Albrhi (rootless)
-Sileodepiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.json
-Section: Albrhi
-Icon: https://ibrahim2100.github.io/albrhi-repo/icons/albrhi.png
-
-Package: com.albrhi
 Version: 1.132.0
 Architecture: iphoneos-arm64
 Maintainer: Ibrahim Ismail AL-Rahn <ibrahimalrahan01@gmail.com>
@@ -218,6 +149,75 @@ Size: 2831096
 MD5sum: 7bde2bef81f3305c69380a3bfcd7fdde
 SHA1: db96802a0cf035c3be81b76f73c3ac352c177122
 SHA256: 7b74bcab8b5fe48b6054439f6ede059963accd28b38d673e06506986bd15c93f
+Homepage: https://github.com/ibrahim2100/albrhi-repo
+Description: One tweak for Instagram, YouTube, X and TikTok, switched per app from Settings.
+ .
+ Everything Albrhi makes for social apps, in a single package. Install this and you have
+ the Instagram tweak, the YouTube tweak, the X tweak and the TikTok tweak; there is
+ nothing else to download and one thing to update.
+ .
+ ▍CHOOSE FROM SETTINGS
+ Settings › Albrhi lists every app Albrhi patches, with a switch each. Turn one off and
+ Albrhi does nothing inside that app — no uninstalling, and your settings are kept for
+ when you turn it back on. Close and reopen the app for a change to take effect.
+ .
+ ▍INSTAGRAM
+ A download button in every post and reel, a Download Center with a real queue, a feed
+ without ads or suggestions, watching stories without telling anyone, and confirmations
+ before a mis-tap becomes a notification.
+ .
+ ▍YOUTUBE
+ Downloads with their own player and Download Centre tab, no ads, SponsorBlock, playback
+ that keeps going in the background, and a quality ceiling per connection.
+ .
+ ▍X
+ Save any video, photo or GIF to Photos — a download button on the video itself, at the
+ best quality X offers, plus a list of everything it has shown you. Plus no ads, no Promote button, no Grok, no Premium nags,
+ less tracking, no view counts and a faster launch. Hold two fingers anywhere in X.
+ .
+ ▍TIKTOK
+ No ads — including the launch splash ad — and a download button right in the feed,
+ beside like, comment and share, for the video actually on screen, at the best quality
+ TikTok offers — and photo posts save as photos, every image in the post. A seek bar
+ that stays under the video instead of appearing only while you drag. Three separate
+ privacy switches: no story-seen mark, no read receipt sent for a message, no
+ profile-view report — turn off just the one you want. Plus the jailbreak hidden from
+ every check TikTok asks. Hold two fingers anywhere in TikTok for a real settings
+ screen — a switch and an explanation for each feature, what has been resolved for
+ download, and live numbers behind every hook.
+ .
+ ▍GROWING
+ New Albrhi tweaks arrive in this same package and appear in the same list, so there is
+ never a second thing to install.
+ .
+ Arabic and English throughout.
+ .
+ Developed by Ibrahim Ismail AL-Rahn. Open source under the GNU GPL v3. Where a tweak
+ carries code from another open-source project, that project is credited in Settings,
+ Albrhi, About and in NOTICE.md; the Instagram tweak began from SCInsta by SoCuul and
+ has since grown far beyond it.
+Tag: role::enduser
+Author: Ibrahim Ismail AL-Rahn
+Depiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.html
+SileoDepiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.json
+Name: Albrhi (rootless)
+Sileodepiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.json
+Section: Albrhi
+Icon: https://ibrahim2100.github.io/albrhi-repo/icons/albrhi.png
+
+Package: com.albrhi
+Version: 1.135.0
+Architecture: iphoneos-arm64
+Maintainer: Ibrahim Ismail AL-Rahn <ibrahimalrahan01@gmail.com>
+Installed-Size: 1832
+Depends: mobilesubstrate, preferenceloader
+Conflicts: com.albrhi.roothide, com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide, com.dvntm.ytmultimate
+Replaces: com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide
+Filename: debs/com.albrhi_1.135.0_iphoneos-arm64.deb
+Size: 2834106
+MD5sum: 4a10d2b00c9e4780bfb178dc63f0cb0e
+SHA1: c1949d361cdedeaf7a0c2578a1e4c5de7c11f134
+SHA256: 3e58c206085252ab29e2e4fda216296df5d7e78e22c57fc417e672dce5b2ba06
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: One tweak for Instagram, YouTube, X and TikTok, switched per app from Settings.
  .
@@ -593,75 +593,6 @@ Section: Media
 Icon: https://ibrahim2100.github.io/albrhi-repo/icons/nextup.png
 
 Package: com.albrhi.roothide
-Version: 1.131.0
-Architecture: iphoneos-arm64e
-Maintainer: Ibrahim Ismail AL-Rahn <ibrahimalrahan01@gmail.com>
-Installed-Size: 1796
-Depends: mobilesubstrate, preferenceloader
-Conflicts: com.albrhi.roothide, com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide, com.dvntm.ytmultimate
-Replaces: com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide
-Filename: debs/com.albrhi.roothide_1.131.0_iphoneos-arm64e.deb
-Size: 2805688
-MD5sum: 320fe3f4c404212dcafe3c65eb570352
-SHA1: 3199daa5a3f13506af68626a51d9bf2717f51c76
-SHA256: ce7dc90b9ede21ece5c3a8898e2ac51539c784b221661f6dbf24a335d3614b3e
-Homepage: https://github.com/ibrahim2100/albrhi-repo
-Description: One tweak for Instagram, YouTube, X and TikTok, switched per app from Settings.
- .
- Everything Albrhi makes for social apps, in a single package. Install this and you have
- the Instagram tweak, the YouTube tweak, the X tweak and the TikTok tweak; there is
- nothing else to download and one thing to update.
- .
- ▍CHOOSE FROM SETTINGS
- Settings › Albrhi lists every app Albrhi patches, with a switch each. Turn one off and
- Albrhi does nothing inside that app — no uninstalling, and your settings are kept for
- when you turn it back on. Close and reopen the app for a change to take effect.
- .
- ▍INSTAGRAM
- A download button in every post and reel, a Download Center with a real queue, a feed
- without ads or suggestions, watching stories without telling anyone, and confirmations
- before a mis-tap becomes a notification.
- .
- ▍YOUTUBE
- Downloads with their own player and Download Centre tab, no ads, SponsorBlock, playback
- that keeps going in the background, and a quality ceiling per connection.
- .
- ▍X
- Save any video, photo or GIF to Photos — a download button on the video itself, at the
- best quality X offers, plus a list of everything it has shown you. Plus no ads, no Promote button, no Grok, no Premium nags,
- less tracking, no view counts and a faster launch. Hold two fingers anywhere in X.
- .
- ▍TIKTOK
- No ads — including the launch splash ad — and a download button right in the feed,
- beside like, comment and share, for the video actually on screen, at the best quality
- TikTok offers — and photo posts save as photos, every image in the post. A seek bar
- that stays under the video instead of appearing only while you drag. Three separate
- privacy switches: no story-seen mark, no read receipt sent for a message, no
- profile-view report — turn off just the one you want. Plus the jailbreak hidden from
- every check TikTok asks. Hold two fingers anywhere in TikTok for a real settings
- screen — a switch and an explanation for each feature, what has been resolved for
- download, and live numbers behind every hook.
- .
- ▍GROWING
- New Albrhi tweaks arrive in this same package and appear in the same list, so there is
- never a second thing to install.
- .
- Arabic and English throughout.
- .
- Developed by Ibrahim Ismail AL-Rahn. Open source under the GNU GPL v3. Where a tweak
- carries code from another open-source project, that project is credited in Settings,
- Albrhi, About and in NOTICE.md; the Instagram tweak began from SCInsta by SoCuul and
- has since grown far beyond it.
-Tag: role::enduser
-Author: Ibrahim Ismail AL-Rahn
-Depiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.html
-SileoDepiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.json
-Name: Albrhi (roothide)
-Sileodepiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.json
-Section: Albrhi
-Icon: https://ibrahim2100.github.io/albrhi-repo/icons/albrhi.png
-
-Package: com.albrhi.roothide
 Version: 1.132.0
 Architecture: iphoneos-arm64e
 Maintainer: Ibrahim Ismail AL-Rahn <ibrahimalrahan01@gmail.com>
@@ -868,6 +799,75 @@ Sileodepiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.json
 Section: Albrhi
 Icon: https://ibrahim2100.github.io/albrhi-repo/icons/albrhi.png
 
+Package: com.albrhi.roothide
+Version: 1.135.0
+Architecture: iphoneos-arm64e
+Maintainer: Ibrahim Ismail AL-Rahn <ibrahimalrahan01@gmail.com>
+Installed-Size: 1832
+Depends: mobilesubstrate, preferenceloader
+Conflicts: com.albrhi.roothide, com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide, com.dvntm.ytmultimate
+Replaces: com.albrhi.tweak, com.albrhi.tweak.roothide, com.albrhi.youtube, com.albrhi.youtube.roothide, com.albrhi.twitter, com.albrhi.twitter.roothide, com.albrhi.tiktok, com.albrhi.tiktok.roothide, com.albrhi.ytmusic, com.albrhi.ytmusic.roothide, com.albrhi.panel, com.albrhi.panel.roothide
+Filename: debs/com.albrhi.roothide_1.135.0_iphoneos-arm64e.deb
+Size: 2830922
+MD5sum: 16335ab472e362a4ce5766ff8d4e3924
+SHA1: 41eb07565e36c2d155364abeebff8b025b8bbea4
+SHA256: f80f7b8f2f34ebd3fc64df7422971682068181ba6b22854b90c5be95a025bdcc
+Homepage: https://github.com/ibrahim2100/albrhi-repo
+Description: One tweak for Instagram, YouTube, X and TikTok, switched per app from Settings.
+ .
+ Everything Albrhi makes for social apps, in a single package. Install this and you have
+ the Instagram tweak, the YouTube tweak, the X tweak and the TikTok tweak; there is
+ nothing else to download and one thing to update.
+ .
+ ▍CHOOSE FROM SETTINGS
+ Settings › Albrhi lists every app Albrhi patches, with a switch each. Turn one off and
+ Albrhi does nothing inside that app — no uninstalling, and your settings are kept for
+ when you turn it back on. Close and reopen the app for a change to take effect.
+ .
+ ▍INSTAGRAM
+ A download button in every post and reel, a Download Center with a real queue, a feed
+ without ads or suggestions, watching stories without telling anyone, and confirmations
+ before a mis-tap becomes a notification.
+ .
+ ▍YOUTUBE
+ Downloads with their own player and Download Centre tab, no ads, SponsorBlock, playback
+ that keeps going in the background, and a quality ceiling per connection.
+ .
+ ▍X
+ Save any video, photo or GIF to Photos — a download button on the video itself, at the
+ best quality X offers, plus a list of everything it has shown you. Plus no ads, no Promote button, no Grok, no Premium nags,
+ less tracking, no view counts and a faster launch. Hold two fingers anywhere in X.
+ .
+ ▍TIKTOK
+ No ads — including the launch splash ad — and a download button right in the feed,
+ beside like, comment and share, for the video actually on screen, at the best quality
+ TikTok offers — and photo posts save as photos, every image in the post. A seek bar
+ that stays under the video instead of appearing only while you drag. Three separate
+ privacy switches: no story-seen mark, no read receipt sent for a message, no
+ profile-view report — turn off just the one you want. Plus the jailbreak hidden from
+ every check TikTok asks. Hold two fingers anywhere in TikTok for a real settings
+ screen — a switch and an explanation for each feature, what has been resolved for
+ download, and live numbers behind every hook.
+ .
+ ▍GROWING
+ New Albrhi tweaks arrive in this same package and appear in the same list, so there is
+ never a second thing to install.
+ .
+ Arabic and English throughout.
+ .
+ Developed by Ibrahim Ismail AL-Rahn. Open source under the GNU GPL v3. Where a tweak
+ carries code from another open-source project, that project is credited in Settings,
+ Albrhi, About and in NOTICE.md; the Instagram tweak began from SCInsta by SoCuul and
+ has since grown far beyond it.
+Tag: role::enduser
+Author: Ibrahim Ismail AL-Rahn
+Depiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.html
+SileoDepiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.json
+Name: Albrhi (roothide)
+Sileodepiction: https://ibrahim2100.github.io/albrhi-repo/depictions/albrhi.json
+Section: Albrhi
+Icon: https://ibrahim2100.github.io/albrhi-repo/icons/albrhi.png
+
 Package: com.albrhi.tiktok
 Version: 0.33.0
 Architecture: iphoneos-arm64
@@ -877,10 +877,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.tiktok.roothide
 Replaces: com.albrhi.tiktok.roothide
 Filename: debs/com.albrhi.tiktok_0.33.0_iphoneos-arm64.deb
-Size: 194384
-MD5sum: ccca7fe594f2d99114bd1d18287e2b24
-SHA1: 601202bdbddbba06795b1c230fd0a4a97429feac
-SHA256: 4ae5a0a0d9f3d49ffd66f73ec4611c27421cb1697df3504d1e8bdb32e5375847
+Size: 194154
+MD5sum: db3019b52cc3d8576b1a3f2d1e853f3e
+SHA1: 428284c8e993314feeb79f7652f4fdd5fb060aa2
+SHA256: e4a978ee46759799d72a95f64015aee7fa5010ef95a1c3ad8e566752f09f47e3
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: No ads, downloads, privacy, and TikTok's own checks answered the way an
  unmodified phone would.
@@ -940,10 +940,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.tiktok.roothide
 Replaces: com.albrhi.tiktok.roothide
 Filename: debs/com.albrhi.tiktok_0.34.0_iphoneos-arm64.deb
-Size: 194382
-MD5sum: 3496ba482611ca2e113ecc8c2e8b7172
-SHA1: 50dcfedf7e7018e6fe07368b27864d249ff434b2
-SHA256: 92ed0596a347bcd14585cae713f4b11b85518e1368fe229966db30aa185392d7
+Size: 194522
+MD5sum: 170708791a6fa90af26a1e4d21899fb4
+SHA1: 890500912cf93664ccc11374fb58805015f9801b
+SHA256: b6d455f70d2daa584626e4580d2c0f32e11075bfafab262ba3479f1e1e16817b
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: No ads, downloads, privacy, and TikTok's own checks answered the way an
  unmodified phone would.
@@ -1003,10 +1003,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.tiktok
 Replaces: com.albrhi.tiktok
 Filename: debs/com.albrhi.tiktok.roothide_0.33.0_iphoneos-arm64e.deb
-Size: 194264
-MD5sum: d35169398c62d14e0fd6b280bad0b363
-SHA1: 6aa9816e86e9522d1e9a8e717c126edd7785076b
-SHA256: 3a7a963513f6bea603a3efc85a0d4361bb21fa364675ba34bd3d52075fa7c927
+Size: 194062
+MD5sum: 1aab2407956818dd6effa8355565bfc5
+SHA1: c334357494360fe648c9e310aea60d4e7e0b1e2c
+SHA256: 43ad86eb996f2938b69d79601399bf13b905be0e225743d8f2d536a3b8244317
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: No ads, downloads, privacy, and TikTok's own checks answered the way an
  unmodified phone would.
@@ -1066,10 +1066,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.tiktok
 Replaces: com.albrhi.tiktok
 Filename: debs/com.albrhi.tiktok.roothide_0.34.0_iphoneos-arm64e.deb
-Size: 194420
-MD5sum: c28c5688eb0f5718697bfe3f2890d5d2
-SHA1: f44ce0bf63d3d75480eeeb7c094597ce04d713a8
-SHA256: 7c31eb5f7b535e4d7ace11a335690b6031ddf0e9f3ea9f5b3acab23006cdcc2e
+Size: 194430
+MD5sum: ea01a4904a857d377cbe6607dacb061a
+SHA1: 620ae31b9b2621d1ce8e6a489feb019e5975cb65
+SHA256: 35118c178a6552bf9969db4229f6d8680bbe3e707f669536c951341421eff957
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: No ads, downloads, privacy, and TikTok's own checks answered the way an
  unmodified phone would.
@@ -1269,18 +1269,18 @@ Section: Single apps
 Icon: https://ibrahim2100.github.io/albrhi-repo/icons/instagram.png
 
 Package: com.albrhi.tweak
-Version: 4.9.7
+Version: 4.12.0
 Architecture: iphoneos-arm64
 Maintainer: Ibrahim Ismail AL-Rahn <ibrahimalrahan01@gmail.com>
-Installed-Size: 1796
+Installed-Size: 1832
 Depends: mobilesubstrate
 Conflicts: com.albrhi.tweak.roothide
 Replaces: com.albrhi.tweak.roothide
-Filename: debs/com.albrhi.tweak_4.9.7_iphoneos-arm64.deb
-Size: 534888
-MD5sum: 278d1f72665d81bfcd9f07be797bc66e
-SHA1: 8338b945f002bdd70095537ad36d65ea6d607a1a
-SHA256: c49bbd8567f915418fff6cdca9dde12a15dc52e360ddaf91a05fd6f5a1315c6a
+Filename: debs/com.albrhi.tweak_4.12.0_iphoneos-arm64.deb
+Size: 546758
+MD5sum: fcf9c020409da091b867cb942d53f635
+SHA1: f0e9481d8352e936d04ef03dcecc8e0b0915c981
+SHA256: 1380a107fb3b3763ddfe6fafc9b6fdbe88767b23b77635de239e793d045f8065
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download anything, hide the noise, browse invisibly — in Arabic or English.
  .
@@ -1565,18 +1565,18 @@ Section: Single apps
 Icon: https://ibrahim2100.github.io/albrhi-repo/icons/instagram.png
 
 Package: com.albrhi.tweak.roothide
-Version: 4.9.7
+Version: 4.12.0
 Architecture: iphoneos-arm64e
 Maintainer: Ibrahim Ismail AL-Rahn <ibrahimalrahan01@gmail.com>
-Installed-Size: 1796
+Installed-Size: 1832
 Depends: mobilesubstrate
 Conflicts: com.albrhi.tweak
 Replaces: com.albrhi.tweak
-Filename: debs/com.albrhi.tweak.roothide_4.9.7_iphoneos-arm64e.deb
-Size: 534902
-MD5sum: e352deb63f22bc1d930688d7a773303b
-SHA1: c30d1922961fa6b49c34f637ebc914a1c269113c
-SHA256: 5d6f5845f296bca112fedaeb3afd03b986c2d6f340f7093d3caa5717024206fd
+Filename: debs/com.albrhi.tweak.roothide_4.12.0_iphoneos-arm64e.deb
+Size: 547042
+MD5sum: c0a9266c230cf5766c66fd746b873992
+SHA1: 1736cdbb4322b5698427d31a7481f1d6d0f04392
+SHA256: fbb5142e7c87eb5c0449ebf48f82c28208f53bb0112310e68c22250e9c53ca3d
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download anything, hide the noise, browse invisibly — in Arabic or English.
  .
@@ -1721,10 +1721,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.twitter.roothide
 Replaces: com.albrhi.twitter.roothide
 Filename: debs/com.albrhi.twitter_0.23.1_iphoneos-arm64.deb
-Size: 113812
-MD5sum: 37c3be73504c227920eb05ca3db9fd74
-SHA1: 6f42bbd9b7046d21322fe255a9a0792e3ad30da7
-SHA256: 55a63b94692522fb1f0517dad3983e760b95ca749c628cc65c7b6561e6da8772
+Size: 113682
+MD5sum: 9ca68d18f7b4591d56410244bc15e96a
+SHA1: 223582810ac858bd31229af97eab25f4793c6ba8
+SHA256: 8b122f90a6d85e80d913735a6ad58cb1ce4c696b663fa2569d45412891871c6e
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Save any video, photo or GIF — no ads, no Grok, less tracking. Arabic or English.
  .
@@ -1796,10 +1796,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.twitter
 Replaces: com.albrhi.twitter
 Filename: debs/com.albrhi.twitter.roothide_0.23.1_iphoneos-arm64e.deb
-Size: 113642
-MD5sum: a18bf8236a4b5a85fab6d8b9972d443c
-SHA1: 1fc9fe4db7859d74bf140788a8d9d9cd5693e3cd
-SHA256: f159fed478d4ea65e3d62bd8037d47fe99533ab82161c1923c29b8767aff9414
+Size: 113780
+MD5sum: b409a5a1136d603ab194f4a2c4a7f02b
+SHA1: 42f0f428ce4b8a8941e31d474370e42e6ff34899
+SHA256: bfe26ac9af3a56e39076fc841901b340e9e0c4cc5b00ab6df5b914676b2748d1
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Save any video, photo or GIF — no ads, no Grok, less tracking. Arabic or English.
  .
@@ -2357,10 +2357,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.youtube.roothide
 Replaces: com.albrhi.youtube.roothide
 Filename: debs/com.albrhi.youtube_1.51.3_iphoneos-arm64.deb
-Size: 578730
-MD5sum: 8f825cdd31f4353dc0bd7283558e932e
-SHA1: 8c8860b26b7f0a212079b6d3e59b13c2083b96a7
-SHA256: 5b63772487afa7a493477c328e9851fee273da144cab33a35dcfcbf83a39f426
+Size: 578702
+MD5sum: 5db4b0beda66278c425de14e2eb6c4ba
+SHA1: 670e17c9394858375b447c2da429e63f5cff85b9
+SHA256: e3b9783e8cf231021c9c170844ed849799e8260d3d3a2d1fc834ba4ec9372163
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download videos, no ads, skip the sponsored parts, background playback — in Arabic or English.
  .
@@ -2420,10 +2420,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.youtube.roothide
 Replaces: com.albrhi.youtube.roothide
 Filename: debs/com.albrhi.youtube_1.52.0_iphoneos-arm64.deb
-Size: 584350
-MD5sum: de11e4575728d16905d6c2f02dffbb3a
-SHA1: 71ab1cfcf711c17e462407507aca0db3557fecca
-SHA256: 4018c4653e778327bc09e0ae0af0167d3972cf47e1815dd4aa080f7bdf91b505
+Size: 584410
+MD5sum: 39eac9ffdf64de10002a502cf820ff08
+SHA1: dd5aff12113737e68d7826d2cb2659485296c180
+SHA256: c29a355675e5ec2f8af50a9ce3b3cb01503874a0e595a65227846d47abc535d0
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download videos, no ads, skip the sponsored parts, background playback — in Arabic or English.
  .
@@ -2483,10 +2483,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.youtube
 Replaces: com.albrhi.youtube
 Filename: debs/com.albrhi.youtube.roothide_1.51.3_iphoneos-arm64e.deb
-Size: 578634
-MD5sum: cf8f33e2795e1dcaae5a8ed73f2f3bf2
-SHA1: 81a2495a27c6a0bac9229d7e4ae1cbebf38be1f0
-SHA256: 0972bd5396eabf3ec5714613a29a7735aa6a0beffbf5bf1c3d9bbdc00c1eaec7
+Size: 578772
+MD5sum: 36553275170bb8f86cd5b802f0a20b15
+SHA1: 5c76aa3f457829378dd567f79ec0115a4961b53a
+SHA256: 95e40c6b04680ef68ec7cf2e45fd34eaffe799de5bda74e3b3683f2dd19718e2
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download videos, no ads, skip the sponsored parts, background playback — in Arabic or English.
  .
@@ -2546,10 +2546,10 @@ Depends: mobilesubstrate
 Conflicts: com.albrhi.youtube
 Replaces: com.albrhi.youtube
 Filename: debs/com.albrhi.youtube.roothide_1.52.0_iphoneos-arm64e.deb
-Size: 584784
-MD5sum: 6fc36a015c6e3c7516aedf51620b8536
-SHA1: 59cc6af4b11172a315649cb7df78299230f9332c
-SHA256: 966a947096400216f017b58bc1a332865428297a13467cd82956c3fef3ac0ee1
+Size: 584258
+MD5sum: 57b62b7d7201295f0cf8bc359b042ff8
+SHA1: a010ef4ac4d23fd50a0db3a1becbd3aff6093546
+SHA256: fc3e9a795e94e3941a827eb6fbb523b0e60cc687fd3ec6deec86fb5e9b374ec0
 Homepage: https://github.com/ibrahim2100/albrhi-repo
 Description: Download videos, no ads, skip the sponsored parts, background playback — in Arabic or English.
  .
