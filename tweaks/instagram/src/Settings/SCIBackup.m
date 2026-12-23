@@ -37,7 +37,7 @@ static SCIBackup *sciBackupDelegate = nil;
         @"reels_native_autoscroll_button", @"reels_show_date",
         @"reels_show_scrubber", @"reels_tap_control", @"refresh_chats_confirm", @"refresh_reel_confirm", @"remove_lastseen",
         @"remove_screenshot_alert", @"repost_confirm", @"save_profile", @"settings_shortcut",
-        @"shh_mode_confirm", @"show_follow_status", @"sticker_interact_confirm", @"story_download_button",
+        @"shh_mode_confirm", @"show_follow_status", @"sticker_interact_confirm", @"story_download_button", @"caption_links", @"hide_buttons_capture",
         @"story_seen_button", @"swipe_nav_tabs", @"tweak_settings_app_launch", @"unlimited_replay",
         @"verbose_logging", @"voice_message_confirm"
     ];

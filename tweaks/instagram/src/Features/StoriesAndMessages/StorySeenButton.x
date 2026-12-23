@@ -9,6 +9,7 @@ extern NSString * const SCIStorySeenSentNotification;
 #import "../../Settings/SCIDiagnosticsViewController.h"
 #import "../../Compat/SCIResolve.h"
 #import <objc/runtime.h>
+#import "../../UI/SCIShield.h"
 
 ///
 /// Floating controls over the story viewer.
@@ -82,6 +83,7 @@ static UIViewController *SCIStoryViewerOf(UIView *view) {
 static UIButton *SCIStoryControl(NSInteger tag, NSString *glyph, NSString *label) {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     button.tag = tag;
+    SCIShieldFromCapture(button);
     button.translatesAutoresizingMaskIntoConstraints = NO;
 
     // Dark circular backdrop so the glyph stays legible over any story content.

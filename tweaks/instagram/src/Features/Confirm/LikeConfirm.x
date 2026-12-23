@@ -35,6 +35,19 @@
     }
 }
 %end
+// 457's feed draws its counts in a bar of its own, not a subclass of the one above.
+%hook IGUFIInteractionCountsView
+- (void)_onLikeButtonPressed {
+    if ([SCIUtils getBoolPref:@"like_confirm"]) {
+        SCILogV(@"[SCInsta] Confirm post like triggered");
+        [SCIUtils showConfirmation:^(void) {
+            %orig;
+        }];
+    } else {
+        return %orig;
+    }
+}
+%end
 %hook IGFeedPhotoView
 - (void)_onDoubleTap:(id)arg1 {
     if ([SCIUtils getBoolPref:@"like_confirm"]) {
@@ -50,6 +63,17 @@
 %group SCIgIGVideoPlayerOverlayContainerView
 
 %hook IGVideoPlayerOverlayContainerView
+// The name 457 gives the same gesture.
+- (void)handleDoubleTapGesture:(id)arg1 {
+    if ([SCIUtils getBoolPref:@"like_confirm"]) {
+        SCILogV(@"[SCInsta] Confirm post like triggered");
+        [SCIUtils showConfirmation:^(void) {
+            %orig;
+        }];
+    } else {
+        return %orig;
+    }
+}
 - (void)_handleDoubleTapGesture:(id)arg1 {
     if ([SCIUtils getBoolPref:@"like_confirm"]) {
         SCILogV(@"[SCInsta] Confirm post like triggered");

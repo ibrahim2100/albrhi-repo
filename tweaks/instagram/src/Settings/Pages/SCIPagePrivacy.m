@@ -43,9 +43,16 @@
                 ]
             },
             @{
+                @"header": SCILocalized(@"p_hdr_priv_screen"),
+                @"rows": @[
+                    [SCISetting switchCellWithTitle:SCILocalized(@"p_shield_t") subtitle:SCILocalized(@"p_shield_s") defaultsKey:@"hide_buttons_capture"]
+                ]
+            },
+            @{
                 @"header": SCILocalized(@"p_hdr_priv_links"),
                 @"rows": @[
-                    [SCISetting switchCellWithTitle:SCILocalized(@"p_links_strip_t") subtitle:SCILocalized(@"p_links_strip_s") defaultsKey:@"strip_link_tracking"]
+                    [SCISetting switchCellWithTitle:SCILocalized(@"p_links_strip_t") subtitle:SCILocalized(@"p_links_strip_s") defaultsKey:@"strip_link_tracking"],
+                    [SCISetting switchCellWithTitle:SCILocalized(@"p_links_tap_t") subtitle:SCILocalized(@"p_links_tap_s") defaultsKey:@"caption_links"]
                 ]
             }
         ];

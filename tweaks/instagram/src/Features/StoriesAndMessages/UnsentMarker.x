@@ -66,8 +66,8 @@ static NSArray<NSString *> *SCIIdsForViewModel(id viewModel) {
 }
 
 static UIView *SCIBubbleOf(UIView *cell) {
-    Ivar field = class_getInstanceVariable(object_getClass(cell), "_messageContentContainerView");
-    id bubble = field ? object_getIvar(cell, field) : nil;
+    // The getter first: the Swift cell keeps the view in lazy storage the ivar's name does not reach.
+    id bubble = SCISafeValueForKey(cell, @"messageContentContainerView");
     if ([bubble isKindOfClass:[UIView class]]) return bubble;
     return [cell isKindOfClass:[UICollectionViewCell class]] ? ((UICollectionViewCell *)cell).contentView : cell;
 }
@@ -155,8 +155,7 @@ void SCIUnsentRememberKey(id key) {
         NSArray *cells;
         @synchronized (SCIMarked()) { cells = sCells.allObjects; }
         for (UIView *cell in cells) {
-            NSArray *cellIds = objc_getAssociatedObject(cell, kSCICellMessageIds);
-            if (SCIIsMarked(cellIds)) SCIApplyMark(cell, YES);
+            [cell setNeedsLayout];
         }
     });
 }
@@ -182,14 +181,39 @@ static void SCIConfigureUnsentMark(UIView *cell, id viewModel) {
     SCIApplyMark(cell, marked);
 }
 
+/// The mark as the cell is laid out. **This is the path that counts on the Swift cell**: the code that
+/// fills it is Swift too and may call its own configure method directly, past any hook, while UIKit
+/// always asks for layout through the runtime. The message is read from the cell's own `viewModel`.
+static void SCIRefreshUnsentMark(UIView *cell) {
+    if (![SCIUtils getBoolPref:@"keep_unsent_messages"]) return;
+
+    NSUInteger held;
+    @synchronized (SCIMarked()) {
+        [sCells addObject:cell];
+        held = sMarked.count;
+    }
+    if (!held) return;
+
+    id viewModel = SCISafeValueForKey(cell, @"viewModel");
+    if (!viewModel) {
+        [SCIDiagnostics privacyNote:@"Unsent · mark: cell view model" value:@"none"];
+        return;
+    }
+    NSArray<NSString *> *ids = SCIIdsForViewModel(viewModel);
+    if (!ids.count) {
+        [SCIDiagnostics privacyNote:@"Unsent · mark: last cell without an id"
+                              value:NSStringFromClass([viewModel class]) ?: @"nil"];
+    }
+    SCIApplyMark(cell, SCIIsMarked(ids));
+}
+
 %group SCIgIGDirectMessageCell
 %hook IGDirectMessageCell
 
 - (void)layoutSubviews {
     %orig;
 
-    UIView *bubble = SCIBubbleOf((UIView *)self);
-    SCIPlaceMark(bubble, [bubble viewWithTag:kSCIUnsentBadgeTag]);
+    SCIRefreshUnsentMark((UIView *)self);
 }
 
 - (void)configureWithViewModel:(id)viewModel ringViewSpecFactory:(id)factory launcherSet:(id)launcherSet {

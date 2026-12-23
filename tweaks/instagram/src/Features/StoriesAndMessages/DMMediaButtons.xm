@@ -5,6 +5,7 @@
 #import "../../Downloader/SCIMediaDownloader.h"
 #import <objc/runtime.h>
 #import "../../Compat/SCIResolve.h"
+#import "../../UI/SCIShield.h"
 
 ///
 /// Save button for DM photos & videos.
@@ -78,6 +79,7 @@ threadSubscriptionService:(id)threadSubscriptionService {
 
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     button.tag = kSCIDMSaveButtonTag;
+    SCIShieldFromCapture(button);
     button.translatesAutoresizingMaskIntoConstraints = NO;
     button.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.35];
     button.layer.cornerRadius = 22.0;

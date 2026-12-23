@@ -1020,6 +1020,16 @@ instances taught; here are the facts.
   with `objc_allocateClassPair` or `objc_runtime_name` is not demangled and proves nothing). **A hook that answers an initialiser or a
   getter with nil asks `SCIIsSwiftObject` first**: waking those on a Swift caller is a crash. All of the woken hooks were compared with
   457's encodings; **none has run on a device**.
+- **A selector being there is not a hook that fires on a Swift class** (4.12.0). Swift code may call its own class's method directly,
+  past the runtime. The unsent mark is therefore drawn from the message cell's `-layoutSubviews` (UIKit always asks through the runtime),
+  reading `-viewModel`; its configure hooks stay. Prefer a method UIKit itself calls on a Swift view.
+- **4.12.0 also added**, none seen on a device: tappable addresses in captions and comments (`CaptionLinks.x`, a tap recognizer of ours
+  on `IGCoreTextView`, the character asked of `-_tapIndexForTapAtPoint:size:inString:`, encoding checked); our buttons left out of
+  screenshots (`UI/SCIShield`, `CALayer disableUpdateMask`: **the simulator hides nothing by any method**, only the property's presence
+  on iOS 27 was checked); like confirmation on `IGUFIInteractionCountsView` and on the video overlay's `handleDoubleTapGesture:`.
+  **Asked for and not built:** save a post in one tap past the collection picker, and opening Home on Following (their logic is Swift
+  with no door found yet). "Mark a story seen only for yourself" is what `no_seen_receipt` already intends; whether the ring returns
+  after a refresh is not known.
 - **457 measured again (2026-12-23), and the reader had been blind in two ways.** `objc-classes.py` did not read **categories** (`__objc_catlist`) — every `@objc` method a Swift extension adds — so working hooks read as dead; and `objc-diff --check` filed any method whose class chain left the binary as "probably the system's", which **hid that 457 presents a different story viewer**: `IGStoryViewerViewControllerSwift`, with the `willDisplayStoryModel:` delegate moved to `IGStoryViewerStoryPresentationHandler`. The eye and save buttons drew nothing for exactly that. Both tools are fixed; re-run `tools/audit-features.py` rather than trusting a list made before this date. 457's like, follow and call confirmations kept only some of their doors (the gone handlers are Swift-private now), and the reels pull-to-refresh has none, so that switch is drawn as unavailable (`Compat/SCIAvailability`). **None of it seen on a device.**
 
 ### 5.2 YouTube (`tweaks/youtube`)
@@ -1480,8 +1490,8 @@ the licence symbol now fail on it.
 
 **The next-features round (2026-11-10, branch `next/features-1-9`, built in its own worktree).** New shared modules, each with a host test of its rule: `SCIFileName` (`@account - caption - id.ext`, 47 checks), `SCISafeLaunch` (two launches in a row that neither became active for three seconds nor left on purpose => Albrhi stands down and offers the way back; **seen in the simulator**: two killed launches, the third paused, "Bring it back" restored the Albrhi button), `SCICard` and `SCIWatchBudget` (TikTok: two choices, videos and minutes per day, off by default; **seen in the simulator**: the card after the limit, "keep going" granted ten more). **Finding that shaped them: in TikTok on an Arabic account every system controller presented over the app comes out mirrored (UIAlertController, the Files and Reminders sheets) -- reproduced with stock TikTok, no tweak in it -- so anything Albrhi has to say is drawn by `SCICard`, a view of our own, never a system alert.** **Instagram was deliberately left out of this round (the owner's call: not sure yet) and is excluded from safe launch too** -- a readable share name for it was written and then removed again; the idea is in the git history of the branch. Not done, and why: Instagram "start on Following"/"open on Messages" and X "no refresh at start" need a signed-in account in the simulator to be seen working (selectors alone are not evidence); DeArrow cannot be done in YouTube 21's element-based UI without reading how titles are encoded; a YouTube experiment-flag page means thousands of hooks at launch, against the launch rules in 4.3.
 
-**Versions** (move these with the four numbers, not after them): Instagram **4.11.1** · YouTube **1.52.0** · X **0.23.1** · TikTok **0.34.0** · YouTube Music **0.10.2** ·
-Panel **0.11.1** · Spotify **0.2.5** (unpublished) · NextUp **0.3.1** · Watch **0.6.1** · WhatsApp **0.5.1** (private repository, published here, 2026-11-17) · suite **1.134.1** (1.134.0 is the newest published).
+**Versions** (move these with the four numbers, not after them): Instagram **4.12.0** · YouTube **1.52.0** · X **0.23.1** · TikTok **0.34.0** · YouTube Music **0.10.2** ·
+Panel **0.11.1** · Spotify **0.2.5** (unpublished) · NextUp **0.3.1** · Watch **0.6.1** · WhatsApp **0.5.1** (private repository, published here, 2026-11-17) · suite **1.135.0** (1.134.0 is the newest published).
 
 **Confirmed on a device:** (2026-12-10, the owner) TikTok 0.33.0's welcome and what's-new screens and Instagram's deleted-messages log; the YouTube direct route (1.34.0) and, before it, the Download Centre tab, History, the in-player save button and the action-row Save;
 Instagram unsent-message keeping and its badge (410), story-seen hiding (439), story/repost downloads; X's draggable button, Communities/Profile tabs and Hide Spaces

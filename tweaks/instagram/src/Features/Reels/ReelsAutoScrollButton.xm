@@ -6,6 +6,7 @@
 #import "../../Localization/SCILocalize.h"
 #import "ReelsAutoScrollButton.h"
 #import "../../UI/SCIBanner.h"
+#import "../../UI/SCIShield.h"
 
 ///
 /// A one-tap switch for Instagram's **own** reels auto-scroll, beside the reel's actions.
@@ -108,6 +109,7 @@ void SCIRefreshAutoScrollButton(UIView *bar) {
     if (!button) {
         button = [UIButton buttonWithType:UIButtonTypeCustom];
         button.tag = SCIAutoScrollButtonTag;
+        SCIShieldFromCapture(button);
         button.accessibilityIdentifier = @"albrhi-autoscroll-button";
         button.accessibilityLabel = SCILocalized(@"p_reels_native_autoscroll_t");
         [button addTarget:[SCIAutoScrollTap class] action:@selector(pressed:) forControlEvents:UIControlEventTouchUpInside];

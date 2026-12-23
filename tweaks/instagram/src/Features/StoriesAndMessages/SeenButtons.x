@@ -6,6 +6,7 @@
 #import "../../Downloader/SCIMediaDownloader.h"
 #import "../../Settings/SCIDiagnosticsViewController.h"
 #import <objc/runtime.h>
+#import "../../UI/SCIShield.h"
 
 // Seen buttons (in DMs)
 // - Enables no seen for messages
@@ -271,6 +272,7 @@ static void SCIUpdateVisualSeenIcon(UIButton *button) {
 
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     button.tag = SCIVisualSeenButtonTag;
+    SCIShieldFromCapture(button);
     button.translatesAutoresizingMaskIntoConstraints = NO;
     button.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.35];
     button.layer.cornerRadius = 17.0;
@@ -310,6 +312,7 @@ static void SCIUpdateVisualSeenIcon(UIButton *button) {
 
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     button.tag = SCIVisualSaveButtonTag;
+    SCIShieldFromCapture(button);
     button.translatesAutoresizingMaskIntoConstraints = NO;
     button.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.35];
     button.layer.cornerRadius = 17.0;

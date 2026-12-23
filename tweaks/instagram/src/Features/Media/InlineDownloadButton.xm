@@ -27,6 +27,7 @@
 #import "../../UI/SCIDownloadMenu.h"
 #import "../../UI/SCIBanner.h"
 #import "../../Downloader/SCIAudioExport.h"
+#import "../../UI/SCIShield.h"
 
 static const NSInteger SCIInlineDownloadButtonTag = 0x5CD10;
 static const NSInteger SCIReelDateLabelTag = 0x5CDA7;
@@ -687,6 +688,7 @@ static void SCILayoutInlineButton(UIView *bar, id target) {
     if (!button) {
         button = [UIButton buttonWithType:UIButtonTypeSystem];
         button.tag = SCIInlineDownloadButtonTag;
+        SCIShieldFromCapture(button);
         button.accessibilityIdentifier = @"albrhi-download-button";
         button.accessibilityLabel = SCILocalized(@"inline_download_title");
 

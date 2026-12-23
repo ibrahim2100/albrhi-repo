@@ -24,7 +24,7 @@
 ///////////////////////////////////////////////////////////
 
 // * Tweak version *
-NSString *SCIVersionString = @"v4.11.1";  // Albrhi
+NSString *SCIVersionString = @"v4.12.0";  // Albrhi
 
 // Variables that work across features
 
@@ -44,6 +44,8 @@ NSString *SCIVersionString = @"v4.11.1";  // Albrhi
         @"dl_max_concurrent": @(3),
         @"story_seen_button": @(YES),
         @"story_download_button": @(YES),
+        @"caption_links": @(YES),
+        @"hide_buttons_capture": @(YES),
         @"dm_media_save_button": @(YES),
         // On: view-once photos/videos don't register as seen until you tap the eye
         // toggle in the viewer.
