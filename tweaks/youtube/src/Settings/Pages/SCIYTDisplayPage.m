@@ -1,4 +1,5 @@
 #import "../SCIYTSettingsRegistry.h"
+#import "../SCIYTChecklistRow.h"
 #import "../../Prefs.h"
 #import "../../Localization/SCILocalize.h"
 #import "../../Features/Display/SCIYTDimmer.h"
@@ -131,7 +132,7 @@ static void SCIAskForTime(SCIYTSettingsHostController *host, NSString *key) {
 }
 
 
-#pragma mark - Asking for a direction, and a level
+#pragma mark - Directions and levels
 
 static NSString *SCIDirectionLabel(NSInteger direction) {
     switch (direction) {
@@ -140,38 +141,6 @@ static NSString *SCIDirectionLabel(NSInteger direction) {
         case 3:  return SCILocalized(@"fullscreen_portrait");
         default: return SCILocalized(@"fullscreen_off");
     }
-}
-
-/// Points the sheet at something. Required on iPad and harmless on a phone — without it
-/// UIKit raises rather than guessing where the popover came from.
-static void SCIAnchor(UIAlertController *sheet, SCIYTSettingsHostController *host) {
-    sheet.popoverPresentationController.sourceView = host.view;
-    sheet.popoverPresentationController.sourceRect =
-        CGRectMake(CGRectGetMidX(host.view.bounds), CGRectGetMidY(host.view.bounds), 0, 0);
-}
-
-static void SCIAskForDirection(SCIYTSettingsHostController *host, NSString *key) {
-    if (!host) return;
-
-    UIAlertController *sheet =
-        [UIAlertController alertControllerWithTitle:nil
-                                            message:SCILocalized(@"fullscreen_note")
-                                     preferredStyle:UIAlertControllerStyleActionSheet];
-
-    for (NSNumber *direction in @[@0, @1, @2, @3]) {
-        [sheet addAction:[UIAlertAction actionWithTitle:SCIDirectionLabel(direction.integerValue)
-                                                  style:UIAlertActionStyleDefault
-                                                handler:^(__unused UIAlertAction *action) {
-            [[NSUserDefaults standardUserDefaults] setInteger:direction.integerValue forKey:key];
-            [host reloadSettings];
-        }]];
-    }
-
-    [sheet addAction:[UIAlertAction actionWithTitle:SCILocalized(@"cancel")
-                                              style:UIAlertActionStyleCancel
-                                            handler:nil]];
-    SCIAnchor(sheet, host);
-    [host presentViewController:sheet animated:YES completion:nil];
 }
 
 /// The levels offered. Stopping at 80 rather than at the 85 the dimmer allows, so the
@@ -185,32 +154,54 @@ static NSString *SCIDimLabel(NSInteger level) {
     return [NSString stringWithFormat:SCILocalized(@"dim_level_format"), (long)level];
 }
 
-static void SCIAskForLevel(SCIYTSettingsHostController *host) {
-    if (!host) return;
-
-    UIAlertController *sheet =
-        [UIAlertController alertControllerWithTitle:nil
-                                            message:SCILocalized(@"dim_level_note")
-                                     preferredStyle:UIAlertControllerStyleActionSheet];
-
-    for (NSNumber *level in SCIDimLevels()) {
-        [sheet addAction:[UIAlertAction actionWithTitle:SCIDimLabel(level.integerValue)
-                                                  style:UIAlertActionStyleDefault
-                                                handler:^(__unused UIAlertAction *action) {
-            [[NSUserDefaults standardUserDefaults] setInteger:level.integerValue
-                                                       forKey:SCIPrefDimLevel];
-            [host reloadSettings];
-            [SCIYTDimmer refresh];
-        }]];
-    }
-
-    [sheet addAction:[UIAlertAction actionWithTitle:SCILocalized(@"cancel")
-                                              style:UIAlertActionStyleCancel
-                                            handler:nil]];
-    SCIAnchor(sheet, host);
-    [host presentViewController:sheet animated:YES completion:nil];
+/// A row showing which way a full-screen turns, opening the list to choose it from.
+static SCIRow *SCIDirectionRow(NSString *title, NSString *symbol, NSString *key,
+                               SCIYTSettingsHostController *host) {
+    NSInteger stored = SCIPrefNumber(key);
+    return [SCIRow choiceRow:title
+                      symbol:symbol
+                     options:@[SCIDirectionLabel(0), SCIDirectionLabel(1), SCIDirectionLabel(2), SCIDirectionLabel(3)]
+                    selected:(stored >= 0 && stored <= 3) ? (NSUInteger)stored : 0
+                      footer:SCILocalized(@"fullscreen_note")
+                        host:host
+                      choose:^(NSUInteger index) {
+        [[NSUserDefaults standardUserDefaults] setInteger:(NSInteger)index forKey:key];
+    }];
 }
 
+static SCIRow *SCIDimRow(SCIYTSettingsHostController *host) {
+    NSArray<NSNumber *> *levels = SCIDimLevels();
+    NSMutableArray<NSString *> *titles = [NSMutableArray array];
+    for (NSNumber *level in levels) [titles addObject:SCIDimLabel(level.integerValue)];
+
+    NSUInteger current = [levels indexOfObject:@(SCIPrefNumber(SCIPrefDimLevel))];
+
+    // Nothing chosen yet shows as nothing chosen, not as the first level: the dimmer does
+    // nothing at zero, and a row reading 20% would say otherwise.
+    SCIRow *row = [SCIRow choiceRow:SCILocalized(@"dim_level")
+                             symbol:@"sun.min"
+                            options:titles
+                           selected:current
+                             footer:SCILocalized(@"dim_level_note")
+                               host:host
+                             choose:^(NSUInteger index) {
+        [[NSUserDefaults standardUserDefaults] setInteger:levels[index].integerValue forKey:SCIPrefDimLevel];
+        [SCIYTDimmer refresh];
+    }];
+    if (current == NSNotFound) row.value = SCIDimLabel(0);
+    return row;
+}
+
+
+static SCIRow *SCITimeRow(NSString *title, NSString *symbol, NSString *key,
+                          SCIYTSettingsHostController *host) {
+    SCIRow *row = [SCIRow disclosureRow:title
+                                 detail:nil
+                                 symbol:symbol
+                                 action:^{ SCIAskForTime(host, key); }];
+    row.value = SCITimeLabel(SCIPrefNumber(key));
+    return row;
+}
 
 #pragma mark - The page
 
@@ -218,22 +209,18 @@ static void SCIAskForLevel(SCIYTSettingsHostController *host) {
 
 + (void)load {
     [SCIYTSettingsRegistry registerPageWithOrder:30
-                                        title:SCILocalized(@"page_display")
-                                       detail:SCILocalized(@"page_display_note")
-                                       symbol:@"iphone.gen3"
+                                     titleKey:@"page_display"
+                                    detailKey:@"page_display_note"
+                                       symbol:@"iphone"
+                                        color:UIColor.systemPurpleColor
                                       builder:^NSArray<SCISection *> *(SCIYTSettingsHostController *host) {
         SCISection *fullscreen = [[SCISection alloc] init];
         fullscreen.title = SCILocalized(@"section_fullscreen");
         fullscreen.footer = SCILocalized(@"fullscreen_footer");
         fullscreen.rows = @[
-            [SCIRow disclosureRow:SCILocalized(@"fullscreen_button")
-                           detail:SCIDirectionLabel(SCIPrefNumber(SCIPrefFullscreenButton))
-                           symbol:@"arrow.up.left.and.arrow.down.right"
-                           action:^{ SCIAskForDirection(host, SCIPrefFullscreenButton); }],
-            [SCIRow disclosureRow:SCILocalized(@"fullscreen_swipe")
-                           detail:SCIDirectionLabel(SCIPrefNumber(SCIPrefFullscreenSwipe))
-                           symbol:@"hand.draw"
-                           action:^{ SCIAskForDirection(host, SCIPrefFullscreenSwipe); }],
+            SCIDirectionRow(SCILocalized(@"fullscreen_button"), @"arrow.up.left.and.arrow.down.right",
+                            SCIPrefFullscreenButton, host),
+            SCIDirectionRow(SCILocalized(@"fullscreen_swipe"), @"hand.draw", SCIPrefFullscreenSwipe, host),
         ];
 
         SCISection *brightness = [[SCISection alloc] init];
@@ -244,10 +231,7 @@ static void SCIAskForLevel(SCIYTSettingsHostController *host) {
                        detail:SCILocalized(@"dim_enabled_note")
                        symbol:@"moon.fill"
                       prefKey:SCIPrefDimEnabled],
-            [SCIRow disclosureRow:SCILocalized(@"dim_level")
-                           detail:SCIDimLabel(SCIPrefNumber(SCIPrefDimLevel))
-                           symbol:@"sun.min"
-                           action:^{ SCIAskForLevel(host); }],
+            SCIDimRow(host),
         ];
 
         SCISection *night = [[SCISection alloc] init];
@@ -258,14 +242,8 @@ static void SCIAskForLevel(SCIYTSettingsHostController *host) {
                        detail:SCILocalized(@"night_schedule_note")
                        symbol:@"clock"
                       prefKey:SCIPrefNightSchedule],
-            [SCIRow disclosureRow:SCILocalized(@"night_from")
-                           detail:SCITimeLabel(SCIPrefNumber(SCIPrefNightStart))
-                           symbol:@"moon.stars"
-                           action:^{ SCIAskForTime(host, SCIPrefNightStart); }],
-            [SCIRow disclosureRow:SCILocalized(@"night_to")
-                           detail:SCITimeLabel(SCIPrefNumber(SCIPrefNightEnd))
-                           symbol:@"sunrise"
-                           action:^{ SCIAskForTime(host, SCIPrefNightEnd); }],
+            SCITimeRow(SCILocalized(@"night_from"), @"moon.stars", SCIPrefNightStart, host),
+            SCITimeRow(SCILocalized(@"night_to"), @"sunrise", SCIPrefNightEnd, host),
         ];
 
         return @[fullscreen, brightness, night];

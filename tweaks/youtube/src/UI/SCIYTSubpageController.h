@@ -16,6 +16,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// The page whose sections this screen shows. Its own title becomes the navigation title.
 - (instancetype)initWithPage:(SCIYTPage *)page;
 
+
+/// The colour of the page's icon tiles, handed on to the lists it pushes.
+@property (nonatomic, readonly, nullable) UIColor *pageColor;
 @end
 
 NS_ASSUME_NONNULL_END

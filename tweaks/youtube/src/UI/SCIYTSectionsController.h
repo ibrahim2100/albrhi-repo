@@ -30,6 +30,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// which is the right answer for a screen nobody has told what to show.
 - (void)buildSections;
 
+/// The colour of this screen's icon tiles; nil for the tweak's own accent.
+- (nullable UIColor *)pageColor;
+
 @end
 
 NS_ASSUME_NONNULL_END

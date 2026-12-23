@@ -4,6 +4,10 @@
 Other versions should work too — the tweak looks for what it needs while the app runs
 rather than expecting a particular version number.
 
+## v4.11.0
+
+- أزرار الاختصارات في الإعدادات ما عاد تركب أيقونتها على الكلام، وتبدأ من اليمين بالعربي.
+
 ## v4.10.0
 
 - إعدادات بتصميم جديد وترتيب أوضح: أقسام بأيقونات ملوّنة، وقسم «عام» للنسخ الاحتياطي والتحديث.

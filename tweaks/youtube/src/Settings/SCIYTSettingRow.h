@@ -2,7 +2,7 @@
 //  SCIYTSettingRow.h
 //  Albrhi for YouTube
 //
-//  The two shapes a settings row can take, and the section that holds them.
+//  The shapes a settings row can take, and the section that holds them.
 //
 //  These lived inside the settings controller's own .m until the screen grew past two
 //  hundred lines of section building. They are here now because every feature writes its
@@ -20,15 +20,20 @@ NS_ASSUME_NONNULL_BEGIN
 typedef NS_ENUM(NSInteger, SCIRowKind) {
     SCIRowKindSwitch,
     SCIRowKindDisclosure,
+    SCIRowKindInfo,    ///< something to read; cannot be tapped
+    SCIRowKindCheck,   ///< one option of a list, marked when it is the chosen one
 };
 
 @interface SCIRow : NSObject
 @property (nonatomic, assign) SCIRowKind kind;
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, copy, nullable) NSString *detail;
+@property (nonatomic, copy, nullable) NSString *value;        ///< what is chosen now
 @property (nonatomic, copy, nullable) NSString *symbol;
 @property (nonatomic, copy, nullable) NSString *prefKey;      ///< switch rows only
-@property (nonatomic, copy, nullable) void (^action)(void);   ///< disclosure rows only
+@property (nonatomic, assign) BOOL checked;                   ///< check rows only
+@property (nonatomic, strong, nullable) UIColor *color;       ///< its own tile colour, over the page's
+@property (nonatomic, copy, nullable) void (^action)(void);
 
 + (instancetype)switchRow:(NSString *)title
                    detail:(nullable NSString *)detail
@@ -39,6 +44,14 @@ typedef NS_ENUM(NSInteger, SCIRowKind) {
                        detail:(nullable NSString *)detail
                        symbol:(nullable NSString *)symbol
                        action:(void (^)(void))action;
+
++ (instancetype)infoRow:(NSString *)title
+                 detail:(nullable NSString *)detail
+                 symbol:(nullable NSString *)symbol;
+
++ (instancetype)checkRow:(NSString *)title
+                 checked:(BOOL)checked
+                  action:(void (^)(void))action;
 @end
 
 

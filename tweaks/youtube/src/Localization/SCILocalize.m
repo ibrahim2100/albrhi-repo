@@ -14,6 +14,9 @@ static NSDictionary *_arTable = nil;
 static void SCIBuildTables(void) {
     _enTable = @{
         @"panel_title": @"Albrhi for YouTube",
+        @"brand_name": @"Albrhi",
+        @"lang_auto": @"Automatic",
+        @"language_title": @"Language",
         @"panel_subtitle": @"Hold two fingers anywhere to open this",
 
         @"about_title": @"About",
@@ -30,17 +33,17 @@ static void SCIBuildTables(void) {
         @"identity_partial": @"Some features could not attach",
 
         @"hide_ads": @"Hide ads",
-        @"hide_ads_note": @"Stops the app asking for ads at all, drops promoted rows out of the feed, and refuses ads before, during and inside the video.",
+        @"hide_ads_note": @"Before, during and inside videos, and promoted rows in the feed.",
 
         @"hide_paid_promotion": @"Hide the paid promotion notice",
-        @"hide_paid_promotion_note": @"Removes the banner a creator shows when a video is sponsored. Off by default — it is a disclosure.",
+        @"hide_paid_promotion_note": @"The sponsorship banner on a video. Off by default, since it is a disclosure.",
 
         @"native_pip": @"Picture in picture",
-        @"native_pip_note": @"Shrinks the video into a floating window you can move around, drag off screen, or leave running over another app — the system window iOS already gives Safari a video for. Unlocked rather than built: the player already has it, gated by account plan.",
+        @"native_pip_note": @"The video keeps playing in a floating window over other apps.",
         @"background_playback": @"Keep playing in the background",
         @"background_playback_note": @"Audio carries on when you leave the app or lock the screen.",
         @"offer_watch_on_error": @"Offer to watch here when YouTube stops",
-        @"offer_watch_on_error_note": @"When YouTube's player fails with its own error, ask whether to fetch the video the way a download does and play it in Albrhi's player. It is kept in the Download Centre afterwards.",
+        @"offer_watch_on_error_note": @"When YouTube's player fails, asks to play the video in Albrhi's player and keeps it in the Download Centre.",
         @"decoder_busy_title": @"The phone's video decoder is stuck",
         @"decoder_busy_message": @"The video stopped because iOS reported the decoder as busy. Restarting the phone cleared it on the phone this was measured on. Restart it, then open the video again.",
         @"watch_tab": @"Watch",
@@ -55,7 +58,7 @@ static void SCIBuildTables(void) {
         @"watch_offer_yes": @"Watch here",
         @"watch_offer_no": @"Not now",
         @"fix_playback_errors": @"Recover playback errors",
-        @"fix_playback_errors_note": @"When YouTube says an error occurred, reload the player and carry on from the same second. A few tries per video, then YouTube's own error is shown.",
+        @"fix_playback_errors_note": @"Reloads and carries on from the same second after “an error occurred”.",
         @"diag_playback_fix": @"Playback error recovery",
         @"diag_playback_fix_none": @"Nothing yet. Every playback error the player reports is listed here with how many times.",
 
@@ -121,10 +124,10 @@ static void SCIBuildTables(void) {
         @"dl_progress_format": @"Saving… %d%%",
 
         @"verbose_logging": @"Verbose logging",
-        @"verbose_logging_note": @"Writes what the tweak is doing to the system log. Leave this off unless you are collecting a report — it is noisy and slows things down.",
+        @"verbose_logging_note": @"Only while collecting a report; it slows things down.",
 
         @"diagnostics": @"Diagnostics",
-        @"diagnostics_note": @"What the tweak actually finds in your copy of YouTube, and what YouTube said about the video you last played.",
+        @"diagnostics_note": @"What attached in your copy of YouTube. Send this first when something breaks.",
 
         @"diag_title": @"Diagnostics",
         @"diag_copy": @"Copy report",
@@ -162,13 +165,13 @@ static void SCIBuildTables(void) {
         @"dl_saved_and_removed": @"Saved to Photos and removed from here.",
         @"dl_already_have": @"You already have this one saved.",
         @"set_tidy_photos": @"Remove from here after saving to Photos",
-        @"set_tidy_photos_note": @"Off, a video sent to Photos stays here as well. On, it is removed once Photos has it — which cannot be undone.",
+        @"set_tidy_photos_note": @"Removes the copy here once Photos has it. Cannot be undone.",
         @"notice_done_title": @"Saved",
         @"notice_done_body": @"%@ finished downloading.",
         @"notice_failed_title": @"Could not save",
         @"notice_failed_body": @"%@ — %@",
         @"set_finish_notice": @"Tell me when a download finishes",
-        @"set_finish_notice_note": @"A notification, only when you are not in the app. Downloads carry on when you leave YouTube, so this is how you find out one is done.",
+        @"set_finish_notice_note": @"A notification when a download finishes while you are outside YouTube.",
         @"dl_title": @"Save video",
         @"dl_choose_quality": @"Which quality?",
         @"dl_with_audio": @" (fetches audio too)",
@@ -186,10 +189,10 @@ static void SCIBuildTables(void) {
         @"diag_playback_none": @"None. Everything opened.",
         @"player_unreadable": @"This file will not open",
         @"set_one_player": @"One player at a time",
-        @"set_one_player_note": @"YouTube's own player and the Download Centre's never play together: starting one pauses the other, the lock screen's Play button and the \"now playing\" entry follow the one you last started, and the sound keeps going with the screen off.",
+        @"set_one_player_note": @"Starting one player pauses the other, and the lock screen follows the last one.",
         @"diag_arbiter": @"One player at a time",
         @"set_player_gestures": @"Player gestures",
-        @"set_player_gestures_note": @"In the Centre's player: hold the picture for 2×, drag sideways to seek, drag the left edge for brightness and the right for volume, pinch to fill the screen, tap with two fingers to pause.",
+        @"set_player_gestures_note": @"Hold for 2×, drag to seek, edges for brightness and volume, pinch to fill, two-finger tap to pause.",
         @"player_hud_speed": @"%@× while held",
         @"player_hud_zoom_fill": @"Fill",
         @"player_hud_zoom_fit": @"Fit",
@@ -307,7 +310,7 @@ static void SCIBuildTables(void) {
         @"fullscreen_button": @"Fullscreen button",
         @"fullscreen_swipe": @"Swipe up",
         @"fullscreen_note": @"Which way round the video turns.",
-        @"fullscreen_footer": @"YouTube decides this from how you are holding the phone, which is wrong every time you are lying down. Set a side and it goes that way whatever the phone thinks. If it comes out the other way round on your device, pick the other one.",
+        @"fullscreen_footer": @"Pick a side so full screen turns that way however you hold the phone. If it comes out reversed, pick the other.",
         @"fullscreen_off": @"Leave it to YouTube",
         @"fullscreen_left": @"Turn left",
         @"fullscreen_right": @"Turn right",
@@ -320,7 +323,7 @@ static void SCIBuildTables(void) {
         @"dim_level_none": @"Off",
         @"dim_level_format": @"%ld%%",
         @"dim_level_note": @"How much light to take away.",
-        @"dim_footer": @"This lays a dark layer over the screen rather than turning the backlight down — there is no way to go below the system minimum. On an OLED phone that looks the same; on an LCD the picture dims but the backlight does not. Touch still works through it, and it never goes fully black.",
+        @"dim_footer": @"A dark layer over the screen, below the system's lowest brightness. Touch works through it.",
 
         @"section_night": @"At night",
         @"night_schedule": @"Only between these hours",
@@ -349,7 +352,7 @@ static void SCIBuildTables(void) {
         @"diag_native_button_no_presenter": @"The download button was tapped and there was nothing to present the sheet from. Left to YouTube.",
         @"diag_native_button_ok": @"The download button was tapped and Albrhi answered it.",
         @"set_native_download": @"Use YouTube's download button",
-        @"set_native_download_note": @"Tapping Download under a video saves it with Albrhi instead of YouTube's offline copy. The button is found by the app's own flag, not by where it sits.",
+        @"set_native_download_note": @"YouTube's Download button saves with Albrhi instead of the offline copy.",
         @"diag_shorts": @"Shorts save button",
         @"diag_shorts_none": @"Nothing yet. Open a Short, then come back.",
         @"diag_methods_title": @"THE ACTIONS ROW, AS THIS BUILD DECLARES IT",
@@ -363,12 +366,12 @@ static void SCIBuildTables(void) {
         @"diag_scan_no_window": @"  No window to scan.",
         @"diag_scan_hidden": @"  (hidden)",
         @"scan_watch": @"Scan what is on screen",
-        @"scan_watch_note": @"Open a video first, then run this. It writes down the classes YouTube actually built under the player — which is the only way to know where a button can go, and the answer a class dump cannot give.",
-        @"scan_done": @"Asked for. Close this now and open a video — the scan is taken ten seconds from now, whatever is on screen then.",
+        @"scan_watch_note": @"For reports: open a video, then run this.",
+        @"scan_done": @"Close this and open a video. The scan runs in ten seconds.",
         @"diag_scan_waiting": @"  Asked for — open a video and it is taken from the player itself.",
         @"action_save": @"Save",
         @"set_action_row": @"Save beside Like and Share",
-        @"set_action_row_note": @"Adds a Save button beside Like and Share, built by YouTube itself from one more renderer — so it looks like the buttons next to it and collapses with them when the row runs out of room.",
+        @"set_action_row_note": @"A Save button beside Like and Share under the video.",
         @"diag_action_bar_title": @"THE ACTIONS BAR ITSELF",
         @"diag_action_bar": @"%lu bar cell(s) built · %lu button(s) placed\n  %@",
         @"diag_action_bar_none": @"nothing yet — no actions bar has been built this session",
@@ -389,9 +392,9 @@ static void SCIBuildTables(void) {
         @"diag_action_row_threw": @"refused: %@",
         @"diag_action_row_no_host": @"tapped, but there was no controller to present from",
         @"set_pivot_bar": @"Download Centre and History tabs",
-        @"set_pivot_bar_note": @"Adds them to the tab bar and applies the order you saved. Applied a moment after the app opens, not while it starts — a fault here then costs a tab, never the launch.",
+        @"set_pivot_bar_note": @"Adds them to the tab bar in your saved order, just after the app opens.",
         @"set_shorts_button": @"Save button in Shorts",
-        @"set_shorts_button_note": @"Adds a save button beside like and share. Shorts has no long press to spare, so without this there is no way to save one.",
+        @"set_shorts_button_note": @"A save button beside Like and Share in Shorts.",
         @"diag_feed": @"Feed filtering",
         @"diag_feed_none": @"No feed sections seen. Open Home and scroll once, then come back.",
         @"diag_feed_counts": @"%lu sections seen, %lu dropped as promoted.",
@@ -404,7 +407,7 @@ static void SCIBuildTables(void) {
         @"diag_feed_sample": @"Home feed → kept sections",
         @"diag_feed_sample_none": @"Nothing yet. Recorded on every scroll that loads more of Home.",
         @"set_lock_skip": @"Lock screen jumps 15 seconds",
-        @"set_lock_skip_note": @"Off, the lock screen gets next and previous. On, it gets 15 seconds back and forward instead. iPhone shows one pair or the other, never both.",
+        @"set_lock_skip_note": @"Shows 15-second jumps on the lock screen instead of next and previous.",
         @"player_speed": @"Playback speed",
         @"player_sleep": @"Stop playing after",
         @"player_sleep_minutes": @"%ld minutes",
@@ -413,19 +416,19 @@ static void SCIBuildTables(void) {
         @"section_quality": @"Quality",
         @"section_over_video": @"Over the video",
         @"section_dl_start": @"Save",
-        @"section_dl_start_note": @"Four ways to start a save, each on its own switch. Settings is the way in that does not depend on any button being where it was.",
+        @"section_dl_start_note": @"Each way of saving has its own switch.",
         @"section_dl_size": @"Size and speed",
         @"section_dl_after": @"When it finishes",
         @"section_dl_library": @"Saved videos",
         @"set_hires": @"1440p and 4K",
-        @"set_hires_note": @"YouTube serves these only in AV1, which most iPhones cannot play. “AV1 file” saves it untouched (plays in VLC, Infuse, on a Mac and on iPhone 15 Pro and later; not in Photos). “Converted to HEVC” decodes it on this iPhone and plays everywhere, Photos too — but takes minutes and the app has to stay open; if it cannot finish, the AV1 file is saved as it is.",
+        @"set_hires_note": @"AV1 only. “AV1 file” saves as is (VLC, Mac, iPhone 15 Pro and later; not Photos). “HEVC” converts on this iPhone and plays everywhere, but takes minutes with the app open.",
         @"hires_off": @"Off",
         @"hires_av1": @"AV1 file",
         @"hires_hevc": @"Converted to HEVC",
         @"page_clean": @"Ads and clutter",
         @"page_clean_note": @"Ads, parts of the screen you can switch off, and the tab bar",
         @"section_tools": @"Tools",
-        @"section_tools_note": @"For when something does not work: the diagnostics report is the first thing to send. Logging only matters while collecting one.",
+        @"section_tools_note": @"For when something does not work.",
         @"set_classic_quality": @"Full quality list",
         @"set_classic_quality_note": @"Show every resolution when you tap quality, instead of the two-line shortcut.",
         @"set_cap_wifi": @"Highest on Wi-Fi",
@@ -522,14 +525,14 @@ static void SCIBuildTables(void) {
         @"overlay_quality": @"Quality",
         @"overlay_dislikes": @"Dislikes",
         @"overlay_dislikes_title": @"Dislike count in the player",
-        @"overlay_dislikes_note": @"Shows the dislike count (estimated by Return YouTube Dislike) as a button in the player's top row; tap it for likes, dislikes, rating and views. Off by default: it tells returnyoutubedislikeapi.com which video you are watching, and nothing else. Shows from the next video.",
+        @"overlay_dislikes_note": @"A dislike estimate in the player. Tells returnyoutubedislikeapi.com which video you watch. From the next video.",
         @"ryd_none": @"No figures for this video yet (or the service has none for it).",
         @"ryd_summary": @"👍 %@   👎 %@\nRating %.1f of 5\n%@ views\n\nThe dislike count is an estimate from Return YouTube Dislike.",
         @"overlay_pip": @"Picture in picture",
         @"overlay_quality_title": @"Quality button in the player",
-        @"overlay_quality_note": @"A small label in the player's top row that says what quality is playing (HD, 4K, 720p…) once you pick one, and opens YouTube's own quality sheet when tapped. Shows from the next video.",
+        @"overlay_quality_note": @"Shows the playing quality; tap to change it. From the next video.",
         @"overlay_pip_title": @"Picture-in-picture button in the player",
-        @"overlay_pip_note": @"A button in the player's top row that sends the video to the floating window and brings it back. Needs the picture-in-picture switch above. Shows from the next video.",
+        @"overlay_pip_note": @"Needs picture-in-picture above. From the next video.",
         @"diag_overlay_extras": @"quality button: %lu made, %lu taps, %lu labels set · PiP button: %lu made, %lu taps, %lu refused",
         @"overlay_ends_at": @"ends %@",
         @"overlay_button_title": @"Save button over the video",
@@ -559,12 +562,15 @@ static void SCIBuildTables(void) {
         @"diag_response": @"Full player response",
         @"diag_response_note": @"Everything YouTube told the app about that video. This is the part worth copying — it decides how downloading can work at all.",
         @"set_parallel": @"Simultaneous downloads",
-        @"set_parallel_note": @"How many pieces of a video are fetched at once. Automatic learns from how fast your last downloads went and backs off when YouTube asks it to slow down; a number overrides that.",
+        @"set_parallel_note": @"Parts fetched at once. Automatic learns from your last downloads.",
         @"set_parallel_auto": @"Automatic",
     };
 
     _arTable = @{
         @"panel_title": @"البرهي ليوتيوب",
+        @"brand_name": @"البرهي",
+        @"lang_auto": @"تلقائي",
+        @"language_title": @"اللغة",
         @"panel_subtitle": @"اضغط بإصبعين في أي مكان لفتح هذه اللوحة",
 
         @"about_title": @"عن الأداة",
@@ -581,17 +587,17 @@ static void SCIBuildTables(void) {
         @"identity_partial": @"بعض المميزات لم ترتبط",
 
         @"hide_ads": @"حجب الإعلانات",
-        @"hide_ads_note": @"يمنع التطبيق من طلبها أصلًا، ويُسقط الصفوف المُموّلة من الخصائص، ويرفض الإعلانات قبل الفيديو وأثناءه والمدموجة فيه.",
+        @"hide_ads_note": @"قبل الفيديو وأثناءه وداخله، والصفوف المموّلة في الصفحة.",
 
         @"hide_paid_promotion": @"إخفاء تنبيه الترويج المدفوع",
-        @"hide_paid_promotion_note": @"يُزيل الشريط الذي يظهر عندما يكون الفيديو مموّلًا. مطفأ افتراضيًا — لأنه إفصاح.",
+        @"hide_paid_promotion_note": @"شريط «يتضمن ترويجاً» على الفيديو. مطفأ لأنه إفصاح يهمّك.",
 
         @"native_pip": @"صورة داخل صورة",
-        @"native_pip_note": @"يُصغّر الفيديو إلى نافذة عائمة تحرّكها كما تشاء، أو تتركها فوق تطبيق آخر — نفس النافذة التي يعطيها iOS لفيديو Safari. لم تُبنَ من الصفر، بل فُتحت: المشغّل يملكها أصلاً، وكانت مقفلة بحسب خطة الحساب.",
+        @"native_pip_note": @"يكمل الفيديو في نافذة عائمة فوق التطبيقات الأخرى.",
         @"background_playback": @"الاستمرار في الخلفية",
         @"background_playback_note": @"يكمل الصوت عند خروجك من التطبيق أو قفل الشاشة.",
         @"offer_watch_on_error": @"اعرض المشاهدة هنا عند توقف يوتيوب",
-        @"offer_watch_on_error_note": @"عندما يفشل مشغّل يوتيوب بخطئه، يسأل: هل أجلب الفيديو كما يفعل التنزيل وأشغّله في مشغّل البرهي؟ يبقى بعدها في مركز التنزيلات.",
+        @"offer_watch_on_error_note": @"إذا فشل مشغّل يوتيوب، يعرض تشغيل الفيديو في مشغّل البرهي ويحفظه في مركز التنزيلات.",
         @"decoder_busy_title": @"مفكّ ترميز الفيديو في الهاتف عالق",
         @"decoder_busy_message": @"توقف الفيديو لأن iOS أبلغ أن مفكّ الترميز مشغول. إعادة تشغيل الهاتف أزالته على الهاتف الذي قيس عليه. أعد تشغيل الهاتف ثم افتح الفيديو من جديد.",
         @"watch_tab": @"مشاهدة",
@@ -606,7 +612,7 @@ static void SCIBuildTables(void) {
         @"watch_offer_yes": @"شاهد هنا",
         @"watch_offer_no": @"ليس الآن",
         @"fix_playback_errors": @"إصلاح أخطاء التشغيل",
-        @"fix_playback_errors_note": @"إذا قال يوتيوب «حدث خطأ»، يُعاد تحميل المشغّل ويكمل من الثانية نفسها. بضع محاولات لكل فيديو، ثم يظهر خطأ يوتيوب الأصلي.",
+        @"fix_playback_errors_note": @"عند «حدث خطأ» يعيد التحميل ويكمل من الثانية نفسها.",
         @"diag_playback_fix": @"إصلاح أخطاء التشغيل",
         @"diag_playback_fix_none": @"لا شيء بعد. كل خطأ تشغيل يبلّغ عنه المشغّل يُدرج هنا مع عدد مرّاته.",
 
@@ -672,10 +678,10 @@ static void SCIBuildTables(void) {
         @"dl_progress_format": @"جارٍ الحفظ… %d%%",
 
         @"verbose_logging": @"سجل مفصّل",
-        @"verbose_logging_note": @"يكتب ما تفعله الأداة في سجل النظام. اتركه مطفأً إلا إذا كنت تجمع تقريرًا — فهو مزعج ويُبطئ الأداء.",
+        @"verbose_logging_note": @"فقط وأنت تجمع تقريراً، لأنه يبطئ الأداء.",
 
         @"diagnostics": @"التشخيص",
-        @"diagnostics_note": @"ما تجده الأداة فعلًا في نسختك من يوتيوب، وما قاله يوتيوب عن آخر فيديو شغّلته.",
+        @"diagnostics_note": @"ما ارتبط فعلاً في يوتيوب عندك. أرسله أولاً إذا تعطّل شيء.",
 
         @"diag_title": @"التشخيص",
         @"diag_copy": @"نسخ التقرير",
@@ -713,13 +719,13 @@ static void SCIBuildTables(void) {
         @"dl_saved_and_removed": @"حُفظ في الصور وأُزيل من هنا.",
         @"dl_already_have": @"هذا محفوظ عندك بالفعل.",
         @"set_tidy_photos": @"إزالته من هنا بعد الحفظ في الصور",
-        @"set_tidy_photos_note": @"مطفأ: يبقى الفيديو هنا أيضاً بعد إرساله إلى الصور. مشغّل: يُزال بمجرّد وصوله — ولا يمكن التراجع.",
+        @"set_tidy_photos_note": @"يحذف النسخة من هنا بعد وصولها للصور، ولا يمكن التراجع.",
         @"notice_done_title": @"حُفظ",
         @"notice_done_body": @"انتهى تنزيل %@.",
         @"notice_failed_title": @"تعذّر الحفظ",
         @"notice_failed_body": @"%@ — %@",
         @"set_finish_notice": @"أخبرني عند انتهاء التنزيل",
-        @"set_finish_notice_note": @"إشعار، ولا يظهر إلا وأنت خارج التطبيق. التنزيل يكمل بعد مغادرتك يوتيوب، وهذه طريقتك لمعرفة أنه انتهى.",
+        @"set_finish_notice_note": @"إشعار عند اكتمال التنزيل وأنت خارج يوتيوب.",
         @"dl_title": @"حفظ الفيديو",
         @"dl_choose_quality": @"أي جودة؟",
         @"dl_with_audio": @" (يجلب الصوت أيضًا)",
@@ -737,10 +743,10 @@ static void SCIBuildTables(void) {
         @"diag_playback_none": @"لا شيء. كل شيء فُتح.",
         @"player_unreadable": @"هذا الملف لا يُفتح",
         @"set_one_player": @"مشغّل واحد في كل مرة",
-        @"set_one_player_note": @"مشغّل يوتيوب الأصلي ومشغّل مركز التحميلات لا يعملان معاً أبداً: بدء أحدهما يوقف الآخر، وزر التشغيل في شاشة القفل وبطاقة «يُشغَّل الآن» يتبعان آخر ما بدأتَه، ويستمر الصوت والشاشة مطفأة.",
+        @"set_one_player_note": @"تشغيل أحد المشغّلين يوقف الآخر، وشاشة القفل تتبع آخر واحد.",
         @"diag_arbiter": @"مشغّل واحد في كل مرة",
         @"set_player_gestures": @"إيماءات المشغّل",
-        @"set_player_gestures_note": @"في مشغّل المركز: اضغط مطولاً على الصورة لسرعة ×2، اسحب أفقياً للتقديم والتأخير، اسحب الحافة اليسرى للإضاءة واليمنى للصوت، قرّب بإصبعين لملء الشاشة، والمس بإصبعين للإيقاف المؤقت.",
+        @"set_player_gestures_note": @"اضغط مطولاً لسرعة ×2، اسحب للتقديم، الحواف للإضاءة والصوت، قرّب للملء، ولمسة بإصبعين للإيقاف.",
         @"player_hud_speed": @"×%@ أثناء الضغط",
         @"player_hud_zoom_fill": @"ملء",
         @"player_hud_zoom_fit": @"مناسب",
@@ -858,7 +864,7 @@ static void SCIBuildTables(void) {
         @"fullscreen_button": @"زرّ ملء الشاشة",
         @"fullscreen_swipe": @"السحب لأعلى",
         @"fullscreen_note": @"إلى أيّ جهة يدور الفيديو.",
-        @"fullscreen_footer": @"يوتيوب يُقرّر هذا من طريقة إمساكك بالهاتف، وهو خطأ في كل مرّة تكون فيها مُستلقياً. اختر جهة فيذهب إليها مهما ظنّ الهاتف. وإن جاء بالعكس على جهازك، اختر الجهة الأخرى.",
+        @"fullscreen_footer": @"اختر جهة يلتفّ إليها ملء الشاشة مهما كانت مسكتك للجوال. إذا طلعت معكوسة اختر الثانية.",
         @"fullscreen_off": @"اتركه ليوتيوب",
         @"fullscreen_left": @"يساراً",
         @"fullscreen_right": @"يميناً",
@@ -871,7 +877,7 @@ static void SCIBuildTables(void) {
         @"dim_level_none": @"مُطفأ",
         @"dim_level_format": @"%ld٪",
         @"dim_level_note": @"كم من الضوء يُؤخذ.",
-        @"dim_footer": @"هذا يضع طبقة داكنة فوق الشاشة ولا يُخفّض الإضاءة الخلفيّة — لا سبيل للنزول تحت حدّ النظام. على شاشة OLED تبدو النتيجة واحدة؛ على LCD تُعتم الصورة دون الإضاءة. اللمس يعمل من خلالها، ولا تصل إلى السواد الكامل أبداً.",
+        @"dim_footer": @"طبقة داكنة فوق الشاشة، أعتم من أقل إضاءة في النظام. واللمس يعمل من خلالها.",
 
         @"section_night": @"في الليل",
         @"night_schedule": @"بين هاتين الساعتين فقط",
@@ -900,7 +906,7 @@ static void SCIBuildTables(void) {
         @"diag_native_button_no_presenter": @"ضُغط زر التحميل ولم يوجد ما تُعرض منه النافذة. تُرك ليوتيوب.",
         @"diag_native_button_ok": @"ضُغط زر التحميل وأجابه البرهي.",
         @"set_native_download": @"استخدم زر التنزيل في يوتيوب",
-        @"set_native_download_note": @"الضغط على «تنزيل» تحت الفيديو يحفظه عبر البرهي بدل نسخة يوتيوب دون اتصال. يُعرَف الزر بعلامة التطبيق نفسه لا بموضعه.",
+        @"set_native_download_note": @"زر «تنزيل» في يوتيوب يحفظ عبر البرهي بدل نسخة بلا إنترنت.",
         @"diag_shorts": @"زر الحفظ في الشورتس",
         @"diag_shorts_none": @"لا شيء بعد. افتح شورت ثم عد.",
         @"diag_methods_title": @"صفّ الأزرار كما يعلنه هذا البناء",
@@ -914,12 +920,12 @@ static void SCIBuildTables(void) {
         @"diag_scan_no_window": @"  لا توجد نافذة تُفحص.",
         @"diag_scan_hidden": @"  (مخفي)",
         @"scan_watch": @"افحص ما هو معروض",
-        @"scan_watch_note": @"افتح فيديو أولاً ثم شغّل هذا. يسجّل الأصناف التي بناها اليوتيوب فعلاً تحت المشغّل — وهي الطريقة الوحيدة لمعرفة أين يمكن وضع زر، والجواب الذي لا يعطيه تفريغ الأصناف.",
-        @"scan_done": @"طُلب الفحص. أغلق هذه الشاشة الآن وافتح فيديو — يُلتقط الفحص بعد عشر ثوانٍ مهما كان المعروض حينها.",
+        @"scan_watch_note": @"للتقارير: افتح فيديو ثم شغّله.",
+        @"scan_done": @"أغلق هذه الشاشة وافتح فيديو. يبدأ الفحص بعد عشر ثوانٍ.",
         @"diag_scan_waiting": @"  طُلب — افتح فيديو ويُؤخذ من المشغّل نفسه.",
         @"action_save": @"حفظ",
         @"set_action_row": @"حفظ بجانب الإعجاب والمشاركة",
-        @"set_action_row_note": @"يضيف زرّ حفظ بجانب الإعجاب والمشاركة، يبنيه اليوتيوب نفسه من مُصيّرٍ إضافي — فيبدو كالأزرار المجاورة له وينطوي معها حين يضيق الصفّ.",
+        @"set_action_row_note": @"زر حفظ بجانب الإعجاب والمشاركة تحت الفيديو.",
         @"diag_action_bar_title": @"شريط الأزرار نفسه",
         @"diag_action_bar": @"‏%lu خليّة شريط بُنيت · %lu زرّاً وُضع\n  %@",
         @"diag_action_bar_none": @"لا شيء بعد — لم يُبنَ شريط أزرار في هذه الجلسة",
@@ -940,9 +946,9 @@ static void SCIBuildTables(void) {
         @"diag_action_row_threw": @"رُفض: %@",
         @"diag_action_row_no_host": @"ضُغط، لكن لم يوجد متحكّم يُعرض منه",
         @"set_pivot_bar": @"تبويبا مركز التحميلات والسجل",
-        @"set_pivot_bar_note": @"يضيفهما إلى شريط التبويبات ويطبّق الترتيب الذي حفظته. يُطبَّق بعد فتح التطبيق بلحظة لا أثناء إقلاعه — فالعطل هنا يكلّف تبويباً ولا يكلّف الإقلاع.",
+        @"set_pivot_bar_note": @"يضيفها لشريط التبويبات بترتيبك، بعد فتح التطبيق بلحظة.",
         @"set_shorts_button": @"زر الحفظ في الشورتس",
-        @"set_shorts_button_note": @"يضيف زر حفظ بجانب الإعجاب والمشاركة. الشورتس لا يملك ضغطة مطوّلة فارغة، فبدونه لا سبيل لحفظه.",
+        @"set_shorts_button_note": @"زر حفظ بجانب الإعجاب والمشاركة في Shorts.",
         @"diag_feed": @"ترشيح الصفحة الرئيسية",
         @"diag_feed_none": @"لم تُرَ أقسام. افتح الرئيسية ومرّر مرّة، ثم عد.",
         @"diag_feed_counts": @"%lu قسمًا شوهد، و%lu أُسقط كإعلان.",
@@ -955,7 +961,7 @@ static void SCIBuildTables(void) {
         @"diag_feed_sample": @"صفحة الهوم ← الأقسام المُبقاة",
         @"diag_feed_sample_none": @"لا شيء بعد. يُسجَّل عند كل تمرير يحمّل المزيد من الهوم.",
         @"set_lock_skip": @"قفزة ١٥ ثانية في شاشة القفل",
-        @"set_lock_skip_note": @"مطفأ: تظهر أزرار التالي والسابق. مشغّل: تظهر بدلها قفزة ١٥ ثانية للأمام والخلف. الآيفون يعرض زوجاً واحداً لا الاثنين.",
+        @"set_lock_skip_note": @"تظهر قفزة ١٥ ثانية على شاشة القفل بدل التالي والسابق.",
         @"player_speed": @"سرعة التشغيل",
         @"player_sleep": @"إيقاف التشغيل بعد",
         @"player_sleep_minutes": @"%ld دقيقة",
@@ -964,19 +970,19 @@ static void SCIBuildTables(void) {
         @"section_quality": @"الجودة",
         @"section_over_video": @"فوق الفيديو",
         @"section_dl_start": @"الحفظ",
-        @"section_dl_start_note": @"أربع طرق لبدء الحفظ، لكلٍّ مفتاحه. والإعدادات هي الطريق الذي لا يعتمد على وجود زرٍّ في مكانه.",
+        @"section_dl_start_note": @"لكل طريقة حفظ مفتاحها.",
         @"section_dl_size": @"الحجم والسرعة",
         @"section_dl_after": @"عند الانتهاء",
         @"section_dl_library": @"الفيديوهات المحفوظة",
         @"set_hires": @"1440p و4K",
-        @"set_hires_note": @"يقدّمها يوتيوب بصيغة AV1 فقط، ومعظم الآيفونات لا تشغّلها. «ملف AV1» يحفظه كما هو (يعمل في VLC وInfuse وعلى الماك وعلى آيفون 15 Pro وما بعده، لا في الصور). «محوَّل إلى HEVC» يفكّه على هذا الآيفون ويعمل في كل مكان، وفي الصور أيضاً — لكنه يستغرق دقائق ويجب أن يبقى التطبيق مفتوحاً، وإن تعذّر إتمامه يُحفظ ملف AV1 كما هو.",
+        @"set_hires_note": @"متوفرة بصيغة AV1 فقط. «ملف AV1» يحفظه كما هو (VLC والماك وآيفون 15 Pro وما بعده، لا في الصور). «HEVC» يحوّله على جوالك ويعمل في كل مكان، لكنه يأخذ دقائق والتطبيق مفتوح.",
         @"hires_off": @"متوقف",
         @"hires_av1": @"ملف AV1",
         @"hires_hevc": @"محوَّل إلى HEVC",
         @"page_clean": @"الإعلانات والتشويش",
         @"page_clean_note": @"الإعلانات، وأجزاء من الشاشة يمكن إطفاؤها، وشريط التبويبات",
         @"section_tools": @"أدوات",
-        @"section_tools_note": @"لحين لا يعمل شيء: تقرير التشخيص أول ما يُرسَل. والتسجيل لا يهمّ إلا أثناء جمعه.",
+        @"section_tools_note": @"عند تعطّل شيء.",
         @"set_classic_quality": @"قائمة الجودة الكاملة",
         @"set_classic_quality_note": @"إظهار كل الدقّات عند الضغط على الجودة، بدل الاختصار ذي السطرين.",
         @"set_cap_wifi": @"الأعلى على الواي فاي",
@@ -1073,14 +1079,14 @@ static void SCIBuildTables(void) {
         @"overlay_quality": @"الجودة",
         @"overlay_dislikes": @"عدم الإعجاب",
         @"overlay_dislikes_title": @"عدّاد عدم الإعجاب في المشغّل",
-        @"overlay_dislikes_note": @"يعرض عدد عدم الإعجاب (تقدير من Return YouTube Dislike) كزر في صف المشغّل العلوي؛ اضغطه لترى الإعجابات وعدم الإعجاب والتقييم والمشاهدات. مطفأ افتراضياً: يُخبر returnyoutubedislikeapi.com أي فيديو تشاهد ولا شيء غيره. يظهر من الفيديو التالي.",
+        @"overlay_dislikes_note": @"تقدير عدم الإعجاب في المشغّل. يعرف موقع returnyoutubedislikeapi.com أي فيديو تشاهد. يظهر من الفيديو التالي.",
         @"ryd_none": @"لا أرقام لهذا الفيديو بعد (أو لا تملكها الخدمة).",
         @"ryd_summary": @"👍 %@   👎 %@\nالتقييم %.1f من 5\n%@ مشاهدة\n\nعدد عدم الإعجاب تقدير من Return YouTube Dislike.",
         @"overlay_pip": @"صورة داخل صورة",
         @"overlay_quality_title": @"زرّ الجودة في المشغّل",
-        @"overlay_quality_note": @"علامة صغيرة في صف المشغّل العلوي تقول أي جودة تعمل (HD وَ4K وَ720p…) بعد أن تختار واحدة، وتفتح ورقة الجودة الأصلية من يوتيوب عند الضغط. تظهر من الفيديو التالي.",
+        @"overlay_quality_note": @"تعرض الجودة الحالية، واضغطها لتغييرها. تظهر من الفيديو التالي.",
         @"overlay_pip_title": @"زرّ الصورة داخل الصورة في المشغّل",
-        @"overlay_pip_note": @"زرّ في صف المشغّل العلوي يرسل الفيديو إلى النافذة العائمة ويعيده. يحتاج مفتاح الصورة داخل الصورة أعلاه. يظهر من الفيديو التالي.",
+        @"overlay_pip_note": @"يحتاج «صورة داخل صورة» بالأعلى. يظهر من الفيديو التالي.",
         @"diag_overlay_extras": @"زرّ الجودة: %lu مصنوع، %lu ضغطة، %lu تسمية · زرّ الصورة داخل الصورة: %lu مصنوع، %lu ضغطة، %lu رُفضت",
         @"overlay_ends_at": @"ينتهي %@",
         @"overlay_button_title": @"زر الحفظ فوق الفيديو",
@@ -1110,9 +1116,29 @@ static void SCIBuildTables(void) {
         @"diag_response": @"استجابة المشغّل كاملة",
         @"diag_response_note": @"كل ما قاله يوتيوب للتطبيق عن ذلك الفيديو. هذا هو الجزء الذي يستحق النسخ — فهو يحدّد كيف يمكن للتحميل أن يعمل أصلًا.",
         @"set_parallel": @"التنزيلات المتزامنة",
-        @"set_parallel_note": @"كم قطعة من الفيديو تُجلب في وقتٍ واحد. «تلقائي» يتعلّم من سرعة آخر تحميلاتك ويتراجع حين يطلب يوتيوب التمهّل؛ والرقم الثابت يتقدّم عليه.",
+        @"set_parallel_note": @"عدد القطع التي تُجلب معاً. «تلقائي» يتعلّم من تنزيلاتك السابقة.",
         @"set_parallel_auto": @"تلقائي",
     };
+}
+
+static NSString *const kSCILanguageKey = @"albrhi_language";
+
+NSString *SCILanguageOverride(void) {
+    NSString *chosen = [[NSUserDefaults standardUserDefaults] stringForKey:kSCILanguageKey];
+    return ([chosen isEqualToString:@"ar"] || [chosen isEqualToString:@"en"]) ? chosen : nil;
+}
+
+void SCISetLanguageOverride(NSString *code) {
+    if (code) [[NSUserDefaults standardUserDefaults] setObject:code forKey:kSCILanguageKey];
+    else [[NSUserDefaults standardUserDefaults] removeObjectForKey:kSCILanguageKey];
+}
+
+BOOL SCIInterfaceIsArabic(void) {
+    // What was chosen here, otherwise the device's own preference rather than the app's.
+    // Someone whose phone is Arabic is an Arabic reader even if they left YouTube in English,
+    // and this tweak's strings are its own rather than YouTube's.
+    NSString *language = SCILanguageOverride() ?: ([[NSLocale preferredLanguages] firstObject] ?: @"en");
+    return [language hasPrefix:@"ar"];
 }
 
 NSString *SCILocalized(NSString *key) {
@@ -1121,13 +1147,7 @@ NSString *SCILocalized(NSString *key) {
         SCIBuildTables();
     });
 
-    // The device's own preference, not the app's. Someone whose phone is Arabic is an
-    // Arabic reader even if they left YouTube in English, and this tweak's strings are
-    // its own rather than YouTube's.
-    NSString *language = [[NSLocale preferredLanguages] firstObject] ?: @"en";
-    BOOL arabic = [language hasPrefix:@"ar"];
-
-    NSDictionary *table = arabic ? _arTable : _enTable;
+    NSDictionary *table = SCIInterfaceIsArabic() ? _arTable : _enTable;
     NSString *value = table[key];
 
     return value ?: (_enTable[key] ?: key);

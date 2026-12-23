@@ -15,6 +15,10 @@
     return self;
 }
 
+- (UIColor *)pageColor {
+    return self.page.color;
+}
+
 /// Nothing here decides what a page contains -- the page does, in its own file, exactly as
 /// it did when every page was a heading on one long scroll. The only thing that changed is
 /// that its sections are the whole of a screen instead of part of one.

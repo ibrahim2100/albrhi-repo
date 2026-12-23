@@ -409,7 +409,7 @@
         chip.accessibilityIdentifier = preset[0];
 
         CGSize size = [chip sizeThatFits:CGSizeMake(CGFLOAT_MAX, 40)];
-        CGFloat chipWidth = MAX(size.width + 28.0, 96.0);
+        CGFloat chipWidth = MAX(ceil(size.width), 96.0);
 
         chip.frame = CGRectMake(x, 17.0, chipWidth, 40.0);
         [scroller addSubview:chip];
@@ -418,29 +418,47 @@
     }
 
     scroller.contentSize = CGSizeMake(x + 8.0, [self shortcutsHeight]);
+
+    // In Arabic the first shortcut is the right-hand one, and the row starts scrolled to it.
+    if ([SCILocalize isRTL]) {
+        CGFloat span = MAX(scroller.contentSize.width, width);
+        for (UIView *chip in scroller.subviews) {
+            if (![chip isKindOfClass:[UIButton class]]) continue;
+            CGRect frame = chip.frame;
+            frame.origin.x = span - CGRectGetMaxX(frame);
+            chip.frame = frame;
+        }
+        scroller.contentSize = CGSizeMake(span, [self shortcutsHeight]);
+        scroller.contentOffset = CGPointMake(span - width, 0);
+    }
     return scroller;
 }
 
+/// A capsule with its symbol beside its words. Built from a configuration, which mirrors itself:
+/// the hand-set image and title insets did not, and in Arabic the symbol sat on the first letter.
 + (UIButton *)chipWithSymbol:(NSString *)symbol title:(NSString *)title {
-    UIButton *chip = [UIButton buttonWithType:UIButtonTypeSystem];
+    UIColor *accent = [SCIUtils SCIColor_Primary];
 
-    chip.backgroundColor = [[SCIUtils SCIColor_Primary] colorWithAlphaComponent:0.14];
-    chip.layer.cornerRadius = 20.0;
-    chip.layer.cornerCurve = kCACornerCurveContinuous;
-    chip.tintColor = [SCIUtils SCIColor_Primary];
+    UIButtonConfiguration *config = [UIButtonConfiguration plainButtonConfiguration];
+    config.title = title;
+    config.image = [UIImage systemImageNamed:symbol
+                           withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13.0
+                                                                                             weight:UIImageSymbolWeightSemibold]];
+    config.imagePadding = 7.0;
+    config.contentInsets = NSDirectionalEdgeInsetsMake(0, 16, 0, 16);
+    config.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+    config.background.backgroundColor = [accent colorWithAlphaComponent:0.14];
+    config.baseForegroundColor = [UIColor labelColor];
+    config.imageColorTransformer = ^UIColor *(__unused UIColor *color) { return accent; };
+    config.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey, id> *(NSDictionary<NSAttributedStringKey, id> *incoming) {
+        NSMutableDictionary *attributes = [incoming mutableCopy];
+        attributes[NSFontAttributeName] = [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold];
+        return attributes;
+    };
 
-    [chip setTitle:title forState:UIControlStateNormal];
-    [chip setTitleColor:[UIColor labelColor] forState:UIControlStateNormal];
-    chip.titleLabel.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold];
-
-    UIImageSymbolConfiguration *config =
-        [UIImageSymbolConfiguration configurationWithPointSize:13.0 weight:UIImageSymbolWeightSemibold];
-    [chip setImage:[UIImage systemImageNamed:symbol withConfiguration:config] forState:UIControlStateNormal];
-
-    chip.contentEdgeInsets = UIEdgeInsetsMake(0, 12, 0, 12);
-    chip.imageEdgeInsets = UIEdgeInsetsMake(0, -4, 0, 4);
-    chip.titleEdgeInsets = UIEdgeInsetsMake(0, 4, 0, -4);
-
+    UIButton *chip = [UIButton buttonWithConfiguration:config primaryAction:nil];
+    chip.semanticContentAttribute = [SCILocalize isRTL] ? UISemanticContentAttributeForceRightToLeft
+                                                        : UISemanticContentAttributeForceLeftToRight;
     return chip;
 }
 

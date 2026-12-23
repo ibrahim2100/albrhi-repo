@@ -35,6 +35,8 @@ extern NSString *const kSCISectionTitle;
 /// Optional.
 extern NSString *const kSCISectionIcon;
 extern NSString *const kSCISectionColor;
+/// One line saying what is inside.
+extern NSString *const kSCISectionNote;
 extern NSString *const kSCISectionRows;
 
 /// One row by the key of its title (`row_…`), built fresh (its note can carry a live number), or nil.

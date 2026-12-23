@@ -1,9 +1,18 @@
 #import "SCIYTSettingsRegistry.h"
+#import "../Localization/SCILocalize.h"
 
 /// Registrations, kept in the order they must appear rather than the order they arrived.
 static NSMutableArray<SCIYTPage *> *sciPages = nil;
 
 @implementation SCIYTPage
+
+- (NSString *)title {
+    return self.titleKey ? SCILocalized(self.titleKey) : _title;
+}
+
+- (NSString *)detail {
+    return self.detailKey ? SCILocalized(self.detailKey) : _detail;
+}
 
 - (NSArray<SCISection *> *)sectionsFor:(SCIYTSettingsHostController *)host {
     if (!self.builder) return @[];
@@ -27,11 +36,12 @@ static NSMutableArray<SCIYTPage *> *sciPages = nil;
 @implementation SCIYTSettingsRegistry
 
 + (void)registerPageWithOrder:(NSInteger)order
-                        title:(NSString *)title
-                       detail:(NSString *)detail
+                     titleKey:(NSString *)titleKey
+                    detailKey:(NSString *)detailKey
                        symbol:(NSString *)symbol
+                        color:(UIColor *)color
                       builder:(SCIYTSectionsBuilder)builder {
-    if (!builder || !title.length) return;
+    if (!builder || !titleKey.length) return;
 
     // +load ordering is undefined, so this can run before any +initialize would have. Built
     // here rather than relying on one.
@@ -39,9 +49,10 @@ static NSMutableArray<SCIYTPage *> *sciPages = nil;
 
     SCIYTPage *page = [[SCIYTPage alloc] init];
     page.order = order;
-    page.title = title;
-    page.detail = detail;
+    page.titleKey = titleKey;
+    page.detailKey = detailKey;
     page.symbol = symbol;
+    page.color = color;
     page.builder = builder;
 
     [sciPages addObject:page];

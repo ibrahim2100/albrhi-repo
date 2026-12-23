@@ -28,6 +28,24 @@
     return row;
 }
 
++ (instancetype)infoRow:(NSString *)title detail:(NSString *)detail symbol:(NSString *)symbol {
+    SCIRow *row = [[SCIRow alloc] init];
+    row.kind = SCIRowKindInfo;
+    row.title = title;
+    row.detail = detail;
+    row.symbol = symbol;
+    return row;
+}
+
++ (instancetype)checkRow:(NSString *)title checked:(BOOL)checked action:(void (^)(void))action {
+    SCIRow *row = [[SCIRow alloc] init];
+    row.kind = SCIRowKindCheck;
+    row.title = title;
+    row.checked = checked;
+    row.action = action;
+    return row;
+}
+
 @end
 
 

@@ -60,9 +60,10 @@ static void SCIOpenDiagnostics(SCIYTSettingsHostController *host) {
 
 + (void)load {
     [SCIYTSettingsRegistry registerPageWithOrder:90
-                                        title:SCILocalized(@"page_general")
-                                       detail:SCILocalized(@"page_general_note")
+                                     titleKey:@"page_general"
+                                    detailKey:@"page_general_note"
                                        symbol:@"gearshape.fill"
+                                        color:UIColor.systemGrayColor
                                       builder:^NSArray<SCISection *> *(SCIYTSettingsHostController *host) {
         SCISection *tools = [[SCISection alloc] init];
         tools.title = SCILocalized(@"section_tools");
@@ -104,18 +105,15 @@ static void SCIOpenDiagnostics(SCIYTSettingsHostController *host) {
         SCISection *about = [[SCISection alloc] init];
         about.title = SCILocalized(@"about_title");
         about.rows = @[
-            [SCIRow disclosureRow:SCILocalized(@"about_author")
-                           detail:SCILocalized(@"about_author_note")
-                           symbol:@"person.fill"
-                           action:^{ }],
-            [SCIRow disclosureRow:SCILocalized(@"about_version")
-                           detail:SCIVersionString
-                           symbol:@"number"
-                           action:^{ }],
-            [SCIRow disclosureRow:SCILocalized(@"about_licence")
-                           detail:SCILocalized(@"about_licence_note")
-                           symbol:@"doc.text"
-                           action:^{ }],
+            [SCIRow infoRow:SCILocalized(@"about_author")
+                     detail:SCILocalized(@"about_author_note")
+                     symbol:@"person.fill"],
+            [SCIRow infoRow:SCILocalized(@"about_version")
+                     detail:SCIVersionString
+                     symbol:@"number"],
+            [SCIRow infoRow:SCILocalized(@"about_licence")
+                     detail:SCILocalized(@"about_licence_note")
+                     symbol:@"doc.text"],
         ];
         // The source, because GPLv3 requires it to be offered; and how to get back here -- a
         // two-finger long press is safe and reliable and completely undiscoverable.

@@ -16,9 +16,10 @@
 
 + (void)load {
     [SCIYTSettingsRegistry registerPageWithOrder:50
-                                        title:SCILocalized(@"page_sponsor")
-                                       detail:SCILocalized(@"page_sponsor_note")
+                                     titleKey:@"page_sponsor"
+                                    detailKey:@"page_sponsor_note"
                                        symbol:@"forward.end.fill"
+                                        color:UIColor.systemGreenColor
                                       builder:^NSArray<SCISection *> *(SCIYTSettingsHostController *host) {
         SCISection *sponsor = [[SCISection alloc] init];
         sponsor.title = SCILocalized(@"section_sponsorblock");

@@ -7,6 +7,35 @@
 #import "../Diagnostics/SCIYTDiagnostics.h"
 #import "SCIYTWindow.h"
 
+/// A view whose own layer is the gradient, so it follows the view's size with no help.
+@interface SCIYTGradientView : UIView
+@end
+
+@implementation SCIYTGradientView
++ (Class)layerClass { return [CAGradientLayer class]; }
+@end
+
+/// Makes a presented screen read in the direction of the language chosen in it, which may not
+/// be the device's.
+static void SCIApplyDirection(UIViewController *presented) {
+    UITraitCollection *traits = nil;
+    if (SCILanguageOverride()) {
+        traits = [UITraitCollection traitCollectionWithLayoutDirection:
+                  SCIInterfaceIsArabic() ? UITraitEnvironmentLayoutDirectionRightToLeft
+                                         : UITraitEnvironmentLayoutDirectionLeftToRight];
+    }
+    presented.presentationController.overrideTraitCollection = traits;
+
+    // The navigation bar takes its direction from the app, not from the traits, and would
+    // otherwise draw a back arrow pointing the wrong way.
+    if ([presented isKindOfClass:[UINavigationController class]]) {
+        ((UINavigationController *)presented).navigationBar.semanticContentAttribute =
+            !SCILanguageOverride() ? UISemanticContentAttributeUnspecified
+                : (SCIInterfaceIsArabic() ? UISemanticContentAttributeForceRightToLeft
+                                          : UISemanticContentAttributeForceLeftToRight);
+    }
+}
+
 @implementation SCIYTSettingsController
 
 - (void)viewDidLoad {
@@ -41,10 +70,12 @@
         // The page is captured, not its index: a block reading `pages[i]` at tap time would
         // read whatever the array holds then, which is a different page the moment anything
         // else registers one.
-        [rows addObject:[SCIRow disclosureRow:page.title
-                                       detail:page.detail
-                                       symbol:page.symbol
-                                       action:^{ [weakSelf openPage:page]; }]];
+        SCIRow *row = [SCIRow disclosureRow:page.title
+                                     detail:page.detail
+                                     symbol:page.symbol
+                                     action:^{ [weakSelf openPage:page]; }];
+        row.color = page.color;
+        [rows addObject:row];
     }
 
     SCISection *index = [[SCISection alloc] init];
@@ -62,65 +93,108 @@
     [self.navigationController pushViewController:screen animated:YES];
 }
 
+static UILabel *SCIHeaderLabel(NSString *text, CGFloat size, UIFontWeight weight, CGFloat alpha) {
+    UILabel *label = [[UILabel alloc] init];
+    label.text = text;
+    label.font = [UIFont systemFontOfSize:size weight:weight];
+    label.textColor = [UIColor colorWithWhite:1.0 alpha:alpha];
+    // Explicit: "natural" follows the app's direction, not the language chosen here.
+    label.textAlignment = SCIInterfaceIsArabic() ? NSTextAlignmentRight : NSTextAlignmentLeft;
+    label.adjustsFontSizeToFitWidth = YES;
+    label.minimumScaleFactor = 0.7;
+    return label;
+}
+
 ///
-/// The identity card, and it reports its own health.
+/// The identity card: who this is, what it is running on, whether it took, and the language.
 ///
-/// The badge reads the runtime, not a constant: if the classes the features hook are not
+/// The health line reads the runtime, not a constant: if the classes the features hook are not
 /// there, it says so here, at the top, before anything else is read. Every earlier version
 /// put that answer somewhere the user had to go looking for -- and in 0.1.0 it was behind
 /// the very thing that had failed.
 ///
 - (UIView *)identityHeader {
-    UIView *host = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 108)];
+    UIView *host = [[UIView alloc] initWithFrame:CGRectMake(0, 0, CGRectGetWidth(self.view.bounds), 180)];
+    host.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
-    UIView *card = [[UIView alloc] initWithFrame:CGRectMake(20, 12, 0, 84)];
-    card.backgroundColor = [SCIAccent() colorWithAlphaComponent:0.10];
-    card.layer.borderColor = [SCIAccent() colorWithAlphaComponent:0.28].CGColor;
-    card.layer.borderWidth = 0.5;
-    card.layer.cornerRadius = 16;
+    SCIYTGradientView *card = [[SCIYTGradientView alloc] init];
+    CAGradientLayer *gradient = (CAGradientLayer *)card.layer;
+    gradient.colors = @[(id)SCIAccent().CGColor,
+                        (id)[UIColor colorWithRed:0.40 green:0.05 blue:0.35 alpha:1.0].CGColor];
+    gradient.startPoint = CGPointMake(0, 0);
+    gradient.endPoint = CGPointMake(1, 1);
+    card.layer.cornerRadius = 24;
     card.layer.cornerCurve = kCACornerCurveContinuous;
-
-    // Sized by the autoresizing mask rather than by constraints. A table header is laid out
-    // by the table, which sets its width and asks nothing else of it, so a mask is both
-    // sufficient and impossible to over-constrain.
-    card.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    card.clipsToBounds = YES;
+    card.translatesAutoresizingMaskIntoConstraints = NO;
     [host addSubview:card];
-
-    UIView *badge = [[UIView alloc] initWithFrame:CGRectMake(14, 20, 44, 44)];
-    badge.backgroundColor = SCIAccent();
-    badge.layer.cornerRadius = 13;
-    badge.layer.cornerCurve = kCACornerCurveContinuous;
-    [card addSubview:badge];
-
-    UIImageView *icon = [[UIImageView alloc] initWithFrame:CGRectMake(11, 11, 22, 22)];
-    icon.image = [UIImage systemImageNamed:@"play.rectangle.fill"];
-    icon.tintColor = UIColor.whiteColor;
-    icon.contentMode = UIViewContentModeScaleAspectFit;
-    [badge addSubview:icon];
-
-    UILabel *name = [[UILabel alloc] initWithFrame:CGRectMake(70, 22, 200, 20)];
-    name.text = SCILocalized(@"panel_title");
-    name.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-    name.textColor = UIColor.whiteColor;
-    [card addSubview:name];
-
-    UILabel *version = [[UILabel alloc] initWithFrame:CGRectMake(70, 42, 220, 18)];
-    version.text = [NSString stringWithFormat:@"%@ · %@ %@",
-        SCIVersionString, SCILocalized(@"diag_app_version"), [SCIYTDiagnostics appVersion]];
-    version.font = [UIFont systemFontOfSize:12];
-    version.textColor = [UIColor.whiteColor colorWithAlphaComponent:0.6];
-    [card addSubview:version];
 
     BOOL healthy = [SCIYTDiagnostics featuresAttached];
 
-    UILabel *status = [[UILabel alloc] initWithFrame:CGRectMake(70, 60, 220, 16)];
-    status.text = healthy ? SCILocalized(@"identity_attached") : SCILocalized(@"identity_partial");
-    status.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
-    status.textColor = healthy ? [UIColor colorWithRed:0.36 green:0.79 blue:0.65 alpha:1.0]
-                              : [UIColor colorWithRed:0.94 green:0.62 blue:0.15 alpha:1.0];
-    [card addSubview:status];
+    UILabel *name = SCIHeaderLabel(SCILocalized(@"brand_name"), 28, UIFontWeightHeavy, 1.0);
+    // Latin runs kept whole on an Arabic line.
+    UILabel *version = SCIHeaderLabel([NSString stringWithFormat:@"\u2068%@\u2069  ·  \u2068YouTube %@\u2069",
+                                       SCIVersionString, [SCIYTDiagnostics appVersion]],
+                                      12, UIFontWeightMedium, 0.80);
+    UILabel *status = SCIHeaderLabel([NSString stringWithFormat:@"%@ %@", healthy ? @"●" : @"▲",
+                                      healthy ? SCILocalized(@"identity_attached") : SCILocalized(@"identity_partial")],
+                                     12, UIFontWeightSemibold, 1.0);
+
+    UIImageView *glyph = [[UIImageView alloc] initWithImage:
+        [UIImage systemImageNamed:@"play.rectangle.fill"
+                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:30 weight:UIImageSymbolWeightBold]]];
+    glyph.tintColor = [UIColor colorWithWhite:1.0 alpha:0.9];
+    [glyph setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+
+    UIStackView *names = [[UIStackView alloc] initWithArrangedSubviews:@[name, version, status]];
+    names.axis = UILayoutConstraintAxisVertical;
+    names.spacing = 2;
+    UIStackView *top = [[UIStackView alloc] initWithArrangedSubviews:@[names, glyph]];
+    top.alignment = UIStackViewAlignmentCenter;
+    top.spacing = 12;
+
+    UISegmentedControl *language = [[UISegmentedControl alloc]
+        initWithItems:@[SCILocalized(@"lang_auto"), @"العربية", @"English"]];
+    NSString *chosen = SCILanguageOverride();
+    language.selectedSegmentIndex = [chosen isEqualToString:@"ar"] ? 1 : ([chosen isEqualToString:@"en"] ? 2 : 0);
+    language.selectedSegmentTintColor = UIColor.whiteColor;
+    language.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.22];
+    [language setTitleTextAttributes:@{NSForegroundColorAttributeName: UIColor.whiteColor,
+                                       NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold]}
+                            forState:UIControlStateNormal];
+    [language setTitleTextAttributes:@{NSForegroundColorAttributeName: UIColor.blackColor}
+                            forState:UIControlStateSelected];
+    [language addTarget:self action:@selector(languageChanged:) forControlEvents:UIControlEventValueChanged];
+    language.accessibilityLabel = SCILocalized(@"language_title");
+
+    UIStackView *column = [[UIStackView alloc] initWithArrangedSubviews:@[top, language]];
+    column.axis = UILayoutConstraintAxisVertical;
+    column.spacing = 14;
+    column.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:column];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [card.leadingAnchor constraintEqualToAnchor:host.layoutMarginsGuide.leadingAnchor],
+        [card.trailingAnchor constraintEqualToAnchor:host.layoutMarginsGuide.trailingAnchor],
+        [card.topAnchor constraintEqualToAnchor:host.topAnchor constant:8],
+        [card.heightAnchor constraintEqualToConstant:164],
+        [column.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18],
+        [column.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18],
+        [column.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+        [language.heightAnchor constraintEqualToConstant:32],
+    ]];
 
     return host;
+}
+
+/// The whole screen is rebuilt in the new language at once: every title is asked for again.
+- (void)languageChanged:(UISegmentedControl *)control {
+    SCISetLanguageOverride(control.selectedSegmentIndex == 1 ? @"ar" : (control.selectedSegmentIndex == 2 ? @"en" : nil));
+    [[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
+
+    UINavigationController *nav = self.navigationController;
+    SCIApplyDirection(nav);
+    [nav setViewControllers:@[[[SCIYTSettingsController alloc] init]] animated:NO];
 }
 
 - (void)close {
@@ -155,8 +229,8 @@
             [[UINavigationController alloc] initWithRootViewController:settings];
 
         nav.modalPresentationStyle = UIModalPresentationFullScreen;
-        nav.navigationBar.barStyle = UIBarStyleBlack;
         nav.navigationBar.tintColor = SCIAccent();
+        SCIApplyDirection(nav);
 
         // Forced inside the guard, so a layout fault lands here rather than later inside
         // UIKit's transition where it would be out of reach.

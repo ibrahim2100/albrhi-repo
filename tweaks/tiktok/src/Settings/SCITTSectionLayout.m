@@ -28,6 +28,7 @@ static void SCITTSection(NSInteger order, NSString *titleKey, NSString *icon, UI
             kSCISectionIcon: icon,
             kSCISectionColor: color(),
             kSCISectionTitle: SCILocalized(titleKey),
+            kSCISectionNote: SCILocalized([titleKey stringByAppendingString:@"_note"]),
             kSCISectionRows: SCITTRows(rows),
         };
     });

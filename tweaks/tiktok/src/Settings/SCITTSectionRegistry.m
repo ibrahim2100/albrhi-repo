@@ -29,6 +29,7 @@ NSString *const kSCIDestinationWelcome = @"welcome";
 NSString *const kSCISectionTitle = @"section";
 NSString *const kSCISectionIcon = @"sectionIcon";
 NSString *const kSCISectionColor = @"sectionColor";
+NSString *const kSCISectionNote = @"sectionNote";
 NSString *const kSCISectionRows = @"rows";
 
 /// Order and builder, kept together so they cannot be sorted apart.

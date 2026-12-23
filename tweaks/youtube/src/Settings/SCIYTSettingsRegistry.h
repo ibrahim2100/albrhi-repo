@@ -57,6 +57,9 @@ typedef NSArray<SCISection *> * _Nonnull (^SCIYTSectionsBuilder)(SCIYTSettingsHo
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, copy, nullable) NSString *detail;
 @property (nonatomic, copy, nullable) NSString *symbol;
+@property (nonatomic, strong, nullable) UIColor *color;          ///< the page's icon tiles
+@property (nonatomic, copy, nullable) NSString *titleKey;        ///< asked for at draw time, so the language can change
+@property (nonatomic, copy, nullable) NSString *detailKey;
 @property (nonatomic, copy) SCIYTSectionsBuilder builder;
 
 /// This page's sections, built for a given screen.
@@ -75,10 +78,14 @@ typedef NSArray<SCISection *> * _Nonnull (^SCIYTSectionsBuilder)(SCIYTSettingsHo
 /// @param order Ascending, and gaps are deliberate: pages are registered in whatever order
 ///        +load happens to run them, which is not defined, so the number is the only thing
 ///        that decides what appears above what.
+///
+/// Takes localisation *keys*, not strings: registration happens in +load, and a string made
+/// there would stay in the language the phone had at launch.
 + (void)registerPageWithOrder:(NSInteger)order
-                        title:(NSString *)title
-                       detail:(nullable NSString *)detail
+                     titleKey:(NSString *)titleKey
+                    detailKey:(nullable NSString *)detailKey
                        symbol:(nullable NSString *)symbol
+                        color:(nullable UIColor *)color
                       builder:(SCIYTSectionsBuilder)builder;
 
 /// Every registered page, in order.

@@ -1,9 +1,9 @@
 #import "../SCIYTSettingsRegistry.h"
+#import "../SCIYTChecklistRow.h"
 #import "../../Prefs.h"
 #import "../../Localization/SCILocalize.h"
 #import "../../Features/Download/Center/SCIYTDownloadCenter.h"
 #import "../../Features/Download/SCIYTDownload.h"
-#import "../../UI/SCIYTWindow.h"
 
 ///
 /// Downloads.
@@ -21,56 +21,31 @@
 @interface SCIYTDownloadsPage : NSObject
 @end
 
-@implementation SCIYTDownloadsPage
-
-/// Four, six or eight simultaneous segment downloads.
+/// Four, six or eight simultaneous segment downloads, or automatic.
 ///
 /// **The right value is a fact about somebody's network, not about this source.** More connections
 /// finish a few-hundred-segment playlist sooner, and Google may throttle a client that opens too
-/// many -- which cannot be measured from a build machine. So the question is asked, the tested
-/// value is marked, and an untouched preference behaves exactly as every previous release did.
-+ (void)askForParallel {
-    UIAlertController *sheet =
-        [UIAlertController alertControllerWithTitle:SCILocalized(@"set_parallel")
-                                            message:SCILocalized(@"set_parallel_note")
-                                     preferredStyle:UIAlertControllerStyleActionSheet];
+/// many -- which cannot be measured from a build machine. So the question is asked, and an
+/// untouched preference behaves exactly as every previous release did: the count is learned from
+/// how fast the last downloads went (SCIYTConcurrency). A fixed number overrides that.
+static SCIRow *SCIParallelRow(SCIYTSettingsHostController *host) {
+    NSArray<NSNumber *> *values = @[@0, @4, @6, @8];
+    NSUInteger current = [values indexOfObject:@(SCIPrefNumber(SCIPrefParallel))];
 
-    NSInteger current = SCIPrefNumber(SCIPrefParallel);
-
-    // Unset is the default and means automatic: the count is learned from how fast the last downloads
-    // went (SCIYTConcurrency). A fixed number overrides that.
-    [sheet addAction:[UIAlertAction actionWithTitle:[SCILocalized(@"set_parallel_auto") stringByAppendingString:(current < 1 ? @" ✓" : @"")]
-                                              style:UIAlertActionStyleDefault
-                                            handler:^(__unused UIAlertAction *action) {
-        [[NSUserDefaults standardUserDefaults] removeObjectForKey:SCIPrefParallel];
-    }]];
-
-    for (NSNumber *value in @[@4, @6, @8]) {
-        NSString *title = [NSString stringWithFormat:@"%@%@",
-                           value,
-                           value.integerValue == current ? @" ✓" : @""];
-
-        [sheet addAction:[UIAlertAction actionWithTitle:title
-                                                  style:UIAlertActionStyleDefault
-                                                handler:^(__unused UIAlertAction *action) {
-            [[NSUserDefaults standardUserDefaults] setInteger:value.integerValue forKey:SCIPrefParallel];
-        }]];
-    }
-
-    [sheet addAction:[UIAlertAction actionWithTitle:SCILocalized(@"cancel")
-                                              style:UIAlertActionStyleCancel
-                                            handler:nil]];
-
-    UIViewController *top = SCIYTTopViewController();
-
-    // An iPad refuses an action sheet with no anchor, and this screen is reachable there.
-    sheet.popoverPresentationController.sourceView = top.view;
-    sheet.popoverPresentationController.sourceRect =
-        CGRectMake(CGRectGetMidX(top.view.bounds), CGRectGetMidY(top.view.bounds), 1, 1);
-
-    [top presentViewController:sheet animated:YES completion:nil];
+    return [SCIRow choiceRow:SCILocalized(@"set_parallel")
+                      symbol:@"square.stack.3d.down.right"
+                     options:@[SCILocalized(@"set_parallel_auto"), @"4", @"6", @"8"]
+                    selected:current == NSNotFound ? 0 : current
+                      footer:SCILocalized(@"set_parallel_note")
+                        host:host
+                      choose:^(NSUInteger index) {
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        if (index == 0) [defaults removeObjectForKey:SCIPrefParallel];
+        else [defaults setInteger:values[index].integerValue forKey:SCIPrefParallel];
+    }];
 }
 
+@implementation SCIYTDownloadsPage
 
 /// What the 1440p / 4K row says about itself, from the two switches behind it.
 ///
@@ -93,44 +68,12 @@ static NSString *SCIHiResLabel(SCIHiRes value) {
     return @"";
 }
 
-+ (void)askForHiRes:(SCIYTSettingsHostController *)host {
-    if (!host) return;
-
-    UIAlertController *sheet =
-        [UIAlertController alertControllerWithTitle:SCILocalized(@"set_hires")
-                                            message:SCILocalized(@"set_hires_note")
-                                     preferredStyle:UIAlertControllerStyleActionSheet];
-
-    SCIHiRes current = SCICurrentHiRes();
-    for (NSNumber *choice in @[@(SCIHiResOff), @(SCIHiResAV1), @(SCIHiResHEVC)]) {
-        SCIHiRes value = (SCIHiRes)choice.integerValue;
-        NSString *title = [NSString stringWithFormat:@"%@%@", SCIHiResLabel(value),
-                           value == current ? @" ✓" : @""];
-        [sheet addAction:[UIAlertAction actionWithTitle:title
-                                                  style:UIAlertActionStyleDefault
-                                                handler:^(__unused UIAlertAction *action) {
-            NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-            [defaults setBool:(value != SCIHiResOff) forKey:SCIPrefOffer4K];
-            [defaults setBool:(value == SCIHiResHEVC) forKey:SCIPrefConvertAV1];
-            [host reloadSettings];
-        }]];
-    }
-
-    [sheet addAction:[UIAlertAction actionWithTitle:SCILocalized(@"cancel")
-                                              style:UIAlertActionStyleCancel
-                                            handler:nil]];
-
-    sheet.popoverPresentationController.sourceView = host.view;
-    sheet.popoverPresentationController.sourceRect =
-        CGRectMake(CGRectGetMidX(host.view.bounds), CGRectGetMidY(host.view.bounds), 1, 1);
-    [host presentViewController:sheet animated:YES completion:nil];
-}
-
 + (void)load {
     [SCIYTSettingsRegistry registerPageWithOrder:10
-                                        title:SCILocalized(@"page_downloads")
-                                       detail:SCILocalized(@"page_downloads_note")
-                                       symbol:@"arrow.down.circle.fill"
+                                     titleKey:@"page_downloads"
+                                    detailKey:@"page_downloads_note"
+                                       symbol:@"arrow.down"
+                                        color:UIColor.systemRedColor
                                       builder:^NSArray<SCISection *> *(SCIYTSettingsHostController *host) {
         // How a save starts.
         SCISection *start = [[SCISection alloc] init];
@@ -168,14 +111,18 @@ static NSString *SCIHiResLabel(SCIHiRes value) {
         SCISection *size = [[SCISection alloc] init];
         size.title = SCILocalized(@"section_dl_size");
         size.rows = @[
-            [SCIRow disclosureRow:SCILocalized(@"set_hires")
-                           detail:SCIHiResLabel(SCICurrentHiRes())
-                           symbol:@"4k.tv"
-                           action:^{ [SCIYTDownloadsPage askForHiRes:host]; }],
-            [SCIRow disclosureRow:SCILocalized(@"set_parallel")
-                           detail:SCILocalized(@"set_parallel_note")
-                           symbol:@"arrow.down.to.line"
-                           action:^{ [SCIYTDownloadsPage askForParallel]; }],
+            [SCIRow choiceRow:SCILocalized(@"set_hires")
+                       symbol:@"4k.tv"
+                      options:@[SCIHiResLabel(SCIHiResOff), SCIHiResLabel(SCIHiResAV1), SCIHiResLabel(SCIHiResHEVC)]
+                     selected:(NSUInteger)SCICurrentHiRes()
+                       footer:SCILocalized(@"set_hires_note")
+                         host:host
+                       choose:^(NSUInteger index) {
+                           NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+                           [defaults setBool:(index != SCIHiResOff) forKey:SCIPrefOffer4K];
+                           [defaults setBool:(index == SCIHiResHEVC) forKey:SCIPrefConvertAV1];
+                       }],
+            SCIParallelRow(host),
         ];
 
         // When it finishes.

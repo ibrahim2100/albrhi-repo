@@ -1,4 +1,5 @@
 #import "../SCIYTSettingsRegistry.h"
+#import "../SCIYTChecklistRow.h"
 #import "../../Prefs.h"
 #import "../../Localization/SCILocalize.h"
 
@@ -28,42 +29,6 @@ static NSString *SCISeekLabel(NSInteger seconds) {
     return [NSString stringWithFormat:SCILocalized(@"seek_seconds_format"), (long)seconds];
 }
 
-/// Asks how far, and remembers.
-///
-/// Presented from the screen it was tapped on rather than from the key window — the settings
-/// panel is itself presented over YouTube, and a sheet asking the window arrives underneath.
-static void SCIAskForSeek(SCIYTSettingsHostController *host) {
-    if (!host) return;
-
-    UIAlertController *sheet =
-        [UIAlertController alertControllerWithTitle:nil
-                                            message:SCILocalized(@"seek_seconds_note")
-                                     preferredStyle:UIAlertControllerStyleActionSheet];
-
-    for (NSNumber *seconds in SCISeekChoices()) {
-        [sheet addAction:[UIAlertAction actionWithTitle:SCISeekLabel(seconds.integerValue)
-                                                  style:UIAlertActionStyleDefault
-                                                handler:^(__unused UIAlertAction *action) {
-            [[NSUserDefaults standardUserDefaults] setInteger:seconds.integerValue
-                                                       forKey:SCIPrefSeekSeconds];
-
-            // Rebuilt rather than redrawn: the row's subtitle is the chosen value, and it is
-            // made when the section is made.
-            [host reloadSettings];
-        }]];
-    }
-
-    [sheet addAction:[UIAlertAction actionWithTitle:SCILocalized(@"cancel")
-                                              style:UIAlertActionStyleCancel
-                                            handler:nil]];
-
-    sheet.popoverPresentationController.sourceView = host.view;
-    sheet.popoverPresentationController.sourceRect =
-        CGRectMake(CGRectGetMidX(host.view.bounds), CGRectGetMidY(host.view.bounds), 0, 0);
-
-    [host presentViewController:sheet animated:YES completion:nil];
-}
-
 /// The ceilings offered, highest first, with "no limit" as the default.
 ///
 /// Real resolutions, not menu positions: the stored value is 1080 rather than "the third one
@@ -77,51 +42,33 @@ static NSString *SCIQualityLabel(NSInteger cap) {
     return [NSString stringWithFormat:SCILocalized(@"quality_cap_format"), (long)cap];
 }
 
-/// Asks which ceiling, and remembers the answer.
-///
-/// Presented from the screen it was tapped on rather than from the key window: the settings
-/// panel is itself presented over YouTube, and a sheet asking the window would arrive
-/// underneath it.
-static void SCIAskForCap(SCIYTSettingsHostController *host, NSString *key) {
-    if (!host) return;
+/// A row showing one stored number, opening the list to choose it from.
+static SCIRow *SCINumberChoice(NSString *title, NSString *symbol, NSString *footer, NSString *key,
+                               NSArray<NSNumber *> *values, NSString *(*label)(NSInteger),
+                               SCIYTSettingsHostController *host) {
+    NSMutableArray<NSString *> *titles = [NSMutableArray array];
+    for (NSNumber *value in values) [titles addObject:label(value.integerValue)];
 
-    UIAlertController *sheet =
-        [UIAlertController alertControllerWithTitle:nil
-                                            message:SCILocalized(@"set_cap_note")
-                                     preferredStyle:UIAlertControllerStyleActionSheet];
-
-    for (NSNumber *cap in SCIQualityCaps()) {
-        [sheet addAction:[UIAlertAction actionWithTitle:SCIQualityLabel(cap.integerValue)
-                                                  style:UIAlertActionStyleDefault
-                                                handler:^(__unused UIAlertAction *action) {
-            [[NSUserDefaults standardUserDefaults] setInteger:cap.integerValue forKey:key];
-
-            // Rebuilt, not just reloaded: the row's subtitle is the chosen value, and it is
-            // made when the section is made.
-            [host reloadSettings];
-        }]];
-    }
-
-    [sheet addAction:[UIAlertAction actionWithTitle:SCILocalized(@"cancel")
-                                              style:UIAlertActionStyleCancel
-                                            handler:nil]];
-
-    // Required on iPad and harmless on a phone. Without it the sheet has nothing to point at
-    // and UIKit raises rather than guessing.
-    sheet.popoverPresentationController.sourceView = host.view;
-    sheet.popoverPresentationController.sourceRect =
-        CGRectMake(CGRectGetMidX(host.view.bounds), CGRectGetMidY(host.view.bounds), 0, 0);
-
-    [host presentViewController:sheet animated:YES completion:nil];
+    NSUInteger current = [values indexOfObject:@(SCIPrefNumber(key))];
+    return [SCIRow choiceRow:title
+                      symbol:symbol
+                     options:titles
+                    selected:current == NSNotFound ? 0 : current
+                      footer:footer
+                        host:host
+                      choose:^(NSUInteger index) {
+        [[NSUserDefaults standardUserDefaults] setInteger:values[index].integerValue forKey:key];
+    }];
 }
 
 @implementation SCIYTPlaybackPage
 
 + (void)load {
     [SCIYTSettingsRegistry registerPageWithOrder:20
-                                        title:SCILocalized(@"page_playback")
-                                       detail:SCILocalized(@"page_playback_note")
-                                       symbol:@"play.circle.fill"
+                                     titleKey:@"page_playback"
+                                    detailKey:@"page_playback_note"
+                                       symbol:@"play.fill"
+                                        color:UIColor.systemBlueColor
                                       builder:^NSArray<SCISection *> *(SCIYTSettingsHostController *host) {
         SCISection *player = [[SCISection alloc] init];
         player.title = SCILocalized(@"section_player");
@@ -142,10 +89,8 @@ static void SCIAskForCap(SCIYTSettingsHostController *host, NSString *key) {
                        detail:SCILocalized(@"native_pip_note")
                        symbol:@"pip.fill"
                       prefKey:SCIPrefNativePIP],
-            [SCIRow disclosureRow:SCILocalized(@"seek_seconds")
-                           detail:SCISeekLabel(SCIPrefNumber(SCIPrefSeekSeconds))
-                           symbol:@"goforward"
-                           action:^{ SCIAskForSeek(host); }],
+            SCINumberChoice(SCILocalized(@"seek_seconds"), @"goforward", SCILocalized(@"seek_seconds_note"),
+                            SCIPrefSeekSeconds, SCISeekChoices(), SCISeekLabel, host),
             [SCIRow switchRow:SCILocalized(@"extra_speeds")
                        detail:SCILocalized(@"extra_speeds_note")
                        symbol:@"gauge.high"
@@ -156,14 +101,10 @@ static void SCIAskForCap(SCIYTSettingsHostController *host, NSString *key) {
         quality.title = SCILocalized(@"section_quality");
         quality.footer = SCILocalized(@"set_cap_note");
         quality.rows = @[
-            [SCIRow disclosureRow:SCILocalized(@"set_cap_wifi")
-                           detail:SCIQualityLabel(SCIPrefNumber(SCIPrefCapWiFi))
-                           symbol:@"wifi"
-                           action:^{ SCIAskForCap(host, SCIPrefCapWiFi); }],
-            [SCIRow disclosureRow:SCILocalized(@"set_cap_cellular")
-                           detail:SCIQualityLabel(SCIPrefNumber(SCIPrefCapCellular))
-                           symbol:@"antenna.radiowaves.left.and.right"
-                           action:^{ SCIAskForCap(host, SCIPrefCapCellular); }],
+            SCINumberChoice(SCILocalized(@"set_cap_wifi"), @"wifi", SCILocalized(@"set_cap_note"),
+                            SCIPrefCapWiFi, SCIQualityCaps(), SCIQualityLabel, host),
+            SCINumberChoice(SCILocalized(@"set_cap_cellular"), @"antenna.radiowaves.left.and.right", SCILocalized(@"set_cap_note"),
+                            SCIPrefCapCellular, SCIQualityCaps(), SCIQualityLabel, host),
             [SCIRow switchRow:SCILocalized(@"set_classic_quality")
                        detail:SCILocalized(@"set_classic_quality_note")
                        symbol:@"list.bullet"

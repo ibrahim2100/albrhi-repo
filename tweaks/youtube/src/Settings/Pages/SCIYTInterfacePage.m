@@ -21,9 +21,10 @@
 
 + (void)load {
     [SCIYTSettingsRegistry registerPageWithOrder:40
-                                        title:SCILocalized(@"page_clean")
-                                       detail:SCILocalized(@"page_clean_note")
+                                     titleKey:@"page_clean"
+                                    detailKey:@"page_clean_note"
                                        symbol:@"hand.raised.fill"
+                                        color:UIColor.systemOrangeColor
                                       builder:^NSArray<SCISection *> *(SCIYTSettingsHostController *host) {
         SCISection *ads = [[SCISection alloc] init];
         ads.title = SCILocalized(@"section_ads");

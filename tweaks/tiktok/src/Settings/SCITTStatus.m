@@ -22,11 +22,47 @@
 
 // MARK: - The identity header
 
-/// The only custom cell on the screen.
+/// A view whose own layer is the gradient, so it follows the view's size with no help.
+@interface SCITTGradientView : UIView
+@end
+
+@implementation SCITTGradientView
++ (Class)layerClass { return [CAGradientLayer class]; }
+@end
+
+/// Text aligned for the language chosen here. "Natural" alignment follows the app's direction,
+/// so English on an Arabic account wrapped against the right edge.
+static NSAttributedString *SCITTAligned(NSString *text, UIFont *font, UIColor *color) {
+    NSMutableParagraphStyle *paragraph = [[NSMutableParagraphStyle alloc] init];
+    BOOL arabic = SCIInterfaceIsArabic();
+    paragraph.alignment = arabic ? NSTextAlignmentRight : NSTextAlignmentLeft;
+    paragraph.baseWritingDirection = arabic ? NSWritingDirectionRightToLeft : NSWritingDirectionLeftToRight;
+    return [[NSAttributedString alloc] initWithString:text attributes:@{
+        NSParagraphStyleAttributeName: paragraph,
+        NSFontAttributeName: font,
+        NSForegroundColorAttributeName: color,
+    }];
+}
+
+/// Makes the settings sheet read in the direction of the language chosen in it.
+static void SCITTApplyDirection(UIViewController *presented) {
+    UITraitCollection *traits = nil;
+    if (SCILanguageOverride()) {
+        traits = [UITraitCollection traitCollectionWithLayoutDirection:
+                  SCIInterfaceIsArabic() ? UITraitEnvironmentLayoutDirectionRightToLeft
+                                         : UITraitEnvironmentLayoutDirectionLeftToRight];
+    }
+    presented.presentationController.overrideTraitCollection = traits;
+}
+
+/// The card at the top: who this is, what it is running on, how much is on, and the language.
 @interface SCITTHeader : UICollectionViewCell
+@property (nonatomic, strong) SCITTGradientView *card;
 @property (nonatomic, strong) UILabel *name;
 @property (nonatomic, strong) UILabel *versions;
 @property (nonatomic, strong) UILabel *state;
+@property (nonatomic, strong) UISegmentedControl *language;
+@property (nonatomic, copy) void (^languagePicked)(NSString *_Nullable code);
 @end
 
 @implementation SCITTHeader
@@ -34,43 +70,73 @@
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
 
-    UIImageView *mark = [[UIImageView alloc] initWithImage:SCITTMarkImage(64, SCIAccent())];
+    self.card = [[SCITTGradientView alloc] init];
+    CAGradientLayer *gradient = (CAGradientLayer *)self.card.layer;
+    gradient.colors = @[(id)SCIAccent().CGColor,
+                        (id)[UIColor colorWithRed:0.33 green:0.10 blue:0.45 alpha:1.0].CGColor];
+    gradient.startPoint = CGPointMake(0, 0);
+    gradient.endPoint = CGPointMake(1, 1);
+    self.card.layer.cornerRadius = 24;
+    self.card.layer.cornerCurve = kCACornerCurveContinuous;
+    self.card.clipsToBounds = YES;
+
+    UIImageView *mark = [[UIImageView alloc] initWithImage:SCITTMarkImage(40, UIColor.whiteColor)];
     mark.contentMode = UIViewContentModeScaleAspectFit;
     mark.isAccessibilityElement = NO;
+    [mark setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+
     self.name = [[UILabel alloc] init];
-    self.name.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold];
-    self.name.textColor = [UIColor labelColor];
-    self.name.textAlignment = NSTextAlignmentCenter;
-
+    self.name.font = [UIFont systemFontOfSize:28 weight:UIFontWeightHeavy];
+    self.name.textColor = UIColor.whiteColor;
     self.versions = [[UILabel alloc] init];
-    self.versions.font = [UIFont monospacedDigitSystemFontOfSize:12.5 weight:UIFontWeightRegular];
-    self.versions.textColor = [UIColor secondaryLabelColor];
-    self.versions.textAlignment = NSTextAlignmentCenter;
-
+    self.versions.font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightMedium];
+    self.versions.textColor = [UIColor colorWithWhite:1.0 alpha:0.80];
     self.state = [[UILabel alloc] init];
-    self.state.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-    self.state.textAlignment = NSTextAlignmentCenter;
+    self.state.font = [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+    self.state.textColor = UIColor.whiteColor;
     self.state.numberOfLines = 0;
 
-    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[mark, self.name, self.versions, self.state]];
-    stack.axis = UILayoutConstraintAxisVertical;
-    stack.alignment = UIStackViewAlignmentCenter;
-    stack.spacing = 4;
-    [stack setCustomSpacing:12 afterView:mark];
-    [stack setCustomSpacing:10 afterView:self.versions];
-    stack.translatesAutoresizingMaskIntoConstraints = NO;
-    mark.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.contentView addSubview:stack];
+    self.language = [[UISegmentedControl alloc] initWithItems:@[SCILocalized(@"lang_auto"), @"العربية", @"English"]];
+    self.language.selectedSegmentTintColor = UIColor.whiteColor;
+    self.language.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.22];
+    [self.language setTitleTextAttributes:@{NSForegroundColorAttributeName: UIColor.whiteColor,
+                                            NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold]}
+                                 forState:UIControlStateNormal];
+    [self.language setTitleTextAttributes:@{NSForegroundColorAttributeName: UIColor.blackColor}
+                                 forState:UIControlStateSelected];
+    [self.language addTarget:self action:@selector(picked) forControlEvents:UIControlEventValueChanged];
+
+    UIStackView *names = [[UIStackView alloc] initWithArrangedSubviews:@[self.name, self.versions, self.state]];
+    names.axis = UILayoutConstraintAxisVertical;
+    names.spacing = 2;
+    UIStackView *top = [[UIStackView alloc] initWithArrangedSubviews:@[names, mark]];
+    top.alignment = UIStackViewAlignmentCenter;
+    top.spacing = 12;
+    UIStackView *column = [[UIStackView alloc] initWithArrangedSubviews:@[top, self.language]];
+    column.axis = UILayoutConstraintAxisVertical;
+    column.spacing = 14;
+
+    self.card.translatesAutoresizingMaskIntoConstraints = NO;
+    column.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.contentView addSubview:self.card];
+    [self.card addSubview:column];
 
     [NSLayoutConstraint activateConstraints:@[
-        [mark.widthAnchor constraintEqualToConstant:64],
-        [mark.heightAnchor constraintEqualToConstant:64],
-        [stack.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:8],
-        [stack.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-12],
-        [stack.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:24],
-        [stack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-24],
+        [self.card.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:4],
+        [self.card.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-4],
+        [self.card.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
+        [self.card.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
+        [column.topAnchor constraintEqualToAnchor:self.card.topAnchor constant:18],
+        [column.bottomAnchor constraintEqualToAnchor:self.card.bottomAnchor constant:-16],
+        [column.leadingAnchor constraintEqualToAnchor:self.card.leadingAnchor constant:18],
+        [column.trailingAnchor constraintEqualToAnchor:self.card.trailingAnchor constant:-18],
     ]];
     return self;
+}
+
+- (void)picked {
+    NSInteger index = self.language.selectedSegmentIndex;
+    if (self.languagePicked) self.languagePicked(index == 1 ? @"ar" : (index == 2 ? @"en" : nil));
 }
 
 @end
@@ -88,6 +154,8 @@
 @property (nonatomic, strong) UICollectionViewCellRegistration *categoryRegistration;
 @property (nonatomic, strong) UICollectionViewCellRegistration *optionRegistration;
 @property (nonatomic, strong) UISelectionFeedbackGenerator *haptic;
+/// The cache-size observer, removed with the page so pushed pages do not pile observers up.
+@property (nonatomic, strong, nullable) id cacheObserver;
 @end
 
 @implementation SCITTStatus
@@ -98,6 +166,8 @@
     UINavigationController *host = [[UINavigationController alloc] initWithRootViewController:screen];
     host.modalPresentationStyle = UIModalPresentationPageSheet;
     host.view.tintColor = SCIAccent();
+    host.navigationBar.tintColor = SCIAccent();
+    SCITTApplyDirection(host);
 
     UIWindow *key = nil;
     for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
@@ -157,8 +227,13 @@
         configurationHandler:^(SCITTHeader *cell, NSIndexPath *indexPath, id item) {
         typeof(self) self = weakSelf;
         if (!self) return;
-        cell.name.text = SCILocalized(@"title");
-        cell.versions.text = [NSString stringWithFormat:@"%@ · TikTok %@", SCIVersionString,
+        cell.name.text = SCILocalized(@"brand_name");
+        NSTextAlignment side = SCIInterfaceIsArabic() ? NSTextAlignmentRight : NSTextAlignmentLeft;
+        cell.name.textAlignment = cell.versions.textAlignment = cell.state.textAlignment = side;
+        NSString *chosen = SCILanguageOverride();
+        cell.language.selectedSegmentIndex = [chosen isEqualToString:@"ar"] ? 1 : ([chosen isEqualToString:@"en"] ? 2 : 0);
+        cell.languagePicked = ^(NSString *code) { [weakSelf useLanguage:code]; };
+        cell.versions.text = [NSString stringWithFormat:@"\u2068%@\u2069  ·  \u2068TikTok %@\u2069", SCIVersionString,
             [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?"];
 
         if (SCIPanelAllowsThisApp()) {
@@ -169,10 +244,8 @@
                 on += sectionOn; total += sectionTotal;
             }
             cell.state.text = [NSString stringWithFormat:SCILocalized(@"hero_tally"), (long)on, (long)total];
-            cell.state.textColor = SCIAccent();
         } else {
-            cell.state.text = SCILocalized(@"gate_off");
-            cell.state.textColor = [UIColor systemOrangeColor];
+            cell.state.text = [@"▲ " stringByAppendingString:SCILocalized(@"gate_off")];
         }
     }];
 }
@@ -186,8 +259,16 @@
         typeof(self) self = weakSelf;
         if (!self) return;
 
-        UIListContentConfiguration *content = [UIListContentConfiguration cellConfiguration];
+        UIListContentConfiguration *content = [UIListContentConfiguration subtitleCellConfiguration];
         content.text = section[kSCISectionTitle];
+        content.secondaryText = section[kSCISectionNote];
+        content.secondaryTextProperties.color = [UIColor secondaryLabelColor];
+        content.textToSecondaryTextVerticalPadding = 3;
+        if (SCILanguageOverride()) {
+            content.attributedText = SCITTAligned(content.text, content.textProperties.font, UIColor.labelColor);
+            content.secondaryAttributedText = SCITTAligned(content.secondaryText, content.secondaryTextProperties.font,
+                                                           UIColor.secondaryLabelColor);
+        }
         content.image = SCITTTileIcon(section[kSCISectionIcon] ?: @"square.grid.2x2", section[kSCISectionColor]);
         content.imageProperties.reservedLayoutSize = CGSizeMake(30, 30);
         content.imageProperties.maximumSize = CGSizeMake(30, 30);
@@ -246,6 +327,15 @@
         content.imageToTextPadding = 12;
         cell.contentConfiguration = content;
 
+        if (SCILanguageOverride()) {
+            content.attributedText = SCITTAligned(content.text, content.textProperties.font, UIColor.labelColor);
+            if (content.secondaryText.length) {
+                content.secondaryAttributedText = SCITTAligned(content.secondaryText, content.secondaryTextProperties.font,
+                                                               content.secondaryTextProperties.color);
+            }
+            cell.contentConfiguration = content;
+        }
+
         NSString *kind = row[kSCIRowKind];
         BOOL isChoice = [kind isEqualToString:kSCIKindChoice];
         BOOL isLink = [kind isEqualToString:kSCIKindLink];
@@ -254,6 +344,7 @@
         if (isAction) {
             // Nothing at the end: a row that acts is told apart by its tint and its note, not by a control that would invite a second kind of tap.
             content.textProperties.color = SCIAccent();
+            if (SCILanguageOverride()) content.attributedText = SCITTAligned(content.text, content.textProperties.font, SCIAccent());
             cell.contentConfiguration = content;
             cell.accessories = @[];
         } else if (isChoice) {
@@ -269,6 +360,11 @@
                         NSFontAttributeName: noteFont,
                         NSForegroundColorAttributeName: [UIColor secondaryLabelColor],
                     }]];
+                }
+                if (SCILanguageOverride()) {
+                    NSMutableParagraphStyle *paragraph = [[NSMutableParagraphStyle alloc] init];
+                    paragraph.alignment = SCIInterfaceIsArabic() ? NSTextAlignmentRight : NSTextAlignmentLeft;
+                    [text addAttribute:NSParagraphStyleAttributeName value:paragraph range:NSMakeRange(0, text.length)];
                 }
                 content.secondaryAttributedText = text;
                 cell.contentConfiguration = content;
@@ -299,7 +395,7 @@
 
     // A live number in a row's note (the cache size) arrives after the page is drawn; the sections are rebuilt and the list redrawn when it does.
     __weak typeof(self) weakCache = self;
-    [[NSNotificationCenter defaultCenter] addObserverForName:SCITTCacheDidChange object:nil queue:[NSOperationQueue mainQueue]
+    self.cacheObserver = [[NSNotificationCenter defaultCenter] addObserverForName:SCITTCacheDidChange object:nil queue:[NSOperationQueue mainQueue]
                                                   usingBlock:^(NSNotification *note) {
         typeof(self) strong = weakCache;
         if (!strong || !strong.isViewLoaded) return;
@@ -323,6 +419,7 @@
                                              style:UIBarButtonItemStyleDone
                                             target:self
                                             action:@selector(dismissSelf)];
+        self.navigationItem.rightBarButtonItem.tintColor = SCIAccent();
     }
 
     self.collection = [[UICollectionView alloc] initWithFrame:self.view.bounds collectionViewLayout:[self buildLayout]];
@@ -352,6 +449,19 @@
     self.sections = SCITTSections();
     [self.collection reloadData];
     SCITTCacheRefreshSize();
+}
+
+- (void)dealloc {
+    if (self.cacheObserver) [[NSNotificationCenter defaultCenter] removeObserver:self.cacheObserver];
+}
+
+/// The whole sheet is rebuilt in the new language: every title is asked for again.
+- (void)useLanguage:(NSString *)code {
+    SCISetLanguageOverride(code);
+    [self.haptic selectionChanged];
+    UINavigationController *host = self.navigationController;
+    SCITTApplyDirection(host);
+    [host setViewControllers:@[[[SCITTStatus alloc] init]] animated:NO];
 }
 
 - (void)dismissSelf {
