@@ -4,16 +4,17 @@
 #import "SCIYTMiniPlayer.h"
 #import "SCIYTPlayer.h"
 #import "SCIYTJob.h"
+#import "SCIYTLibrary.h"
 #import "SCIYTPlaylistSheet.h"
 #import "../../../Localization/SCILocalize.h"
 
 
-@interface SCIYTCentrePage ()
+@interface SCIYTCentrePage () <UISearchResultsUpdating>
 @property (nonatomic, strong) NSArray<SCIYTDownloadList *> *lists;
 @property (nonatomic, strong) SCIYTDownloadList *showing;
-@property (nonatomic, strong) NSArray<UIButton *> *chips;
-@property (nonatomic, strong) UIView *chipBar;
-@property (nonatomic) NSInteger selected;
+@property (nonatomic, strong) UISegmentedControl *sections;
+@property (nonatomic, strong) UILabel *summary;
+@property (nonatomic, strong) UIBarButtonItem *sortItem;
 @property (nonatomic) BOOL dismissable;
 @property (nonatomic, strong) SCIYTMiniPlayer *mini;
 @property (nonatomic, strong) NSLayoutConstraint *miniHeight;
@@ -34,25 +35,16 @@
 
     self.title = SCILocalized(@"dl_centre_title");
 
-    // Flat, the way the app's own dark mode actually is. The gradient this used to carry
-    // read as a mood board -- Apple Music's colour, not YouTube's -- and the ask was for
-    // this to look like it belongs to the app, not like a skin over it.
-    self.view.backgroundColor = [UIColor colorWithWhite:0.043 alpha:1];
+    // Dark like the player it opens, whatever YouTube is set to; the colours below are the
+    // system's own dark ones rather than hand-picked greys.
+    self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    self.navigationController.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    self.view.backgroundColor = UIColor.systemBackgroundColor;
+    self.view.tintColor = SCIAccent();
+    self.navigationController.navigationBar.tintColor = SCIAccent();
 
-    // A real large title rather than a control standing in the bar's title slot. The bar's
-    // own tabs read this way, and a page reached from one of them should look like it grew
-    // out of the same navigation stack rather than borrowed the space at the top of it.
-    self.navigationController.navigationBar.prefersLargeTitles = YES;
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
-
-    UINavigationBarAppearance *appearance = [[UINavigationBarAppearance alloc] init];
-    [appearance configureWithOpaqueBackground];
-    appearance.backgroundColor = self.view.backgroundColor;
-    appearance.shadowColor = nil;
-    appearance.titleTextAttributes = @{NSForegroundColorAttributeName: [UIColor whiteColor]};
-    appearance.largeTitleTextAttributes = @{NSForegroundColorAttributeName: [UIColor whiteColor]};
-    self.navigationItem.standardAppearance = appearance;
-    self.navigationItem.scrollEdgeAppearance = appearance;
+    self.navigationController.navigationBar.prefersLargeTitles = NO;
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
 
     // Video, Shorts, Audio -- video and Shorts are the same SCIYTJobKind and split only by
     // the isShort flag set at the moment a download starts, see SCIYTJob.h. Audio has no
@@ -61,7 +53,15 @@
                    [[SCIYTDownloadList alloc] initWithKind:SCIYTJobKindVideo shorts:YES],
                    [[SCIYTDownloadList alloc] initWithKind:SCIYTJobKindAudio shorts:NO]];
 
-    [self buildChipBar];
+    [self buildHeader];
+
+    UISearchController *search = [[UISearchController alloc] initWithSearchResultsController:nil];
+    search.searchResultsUpdater = self;
+    search.obscuresBackgroundDuringPresentation = NO;
+    search.searchBar.placeholder = SCILocalized(@"dl_search");
+    self.navigationItem.searchController = search;
+    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.definesPresentationContext = YES;
 
     // A playlist, downloaded whole: its own button, because the video's download button
     // belongs to a video and a playlist is not one.
@@ -72,100 +72,102 @@
                                         action:@selector(addPlaylist)];
     playlist.accessibilityLabel = SCILocalized(@"pl_title");
 
+    self.sortItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.up.arrow.down"]
+                                                      menu:[self sortMenu:SCIYTListSortNewest]];
+    self.sortItem.accessibilityLabel = SCILocalized(@"dl_sort");
+
     if (self.dismissable) {
-        self.navigationItem.rightBarButtonItems =
-            @[[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-                                                             target:self
-                                                             action:@selector(close)],
-              playlist];
-    } else {
-        self.navigationItem.rightBarButtonItem = playlist;
+        self.navigationItem.leftBarButtonItem =
+            [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
+                                                          target:self
+                                                          action:@selector(close)];
     }
+    self.navigationItem.rightBarButtonItems = @[playlist, self.sortItem];
 
     [self buildMiniPlayer];
     [self show:self.lists.firstObject];
+
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(recount)
+                                                 name:SCIYTLibraryDidChangeNotification
+                                               object:nil];
+    [self recount];
 }
 
-/// A row of pills under the title, the exact shape the app's own filter chips already
-/// are: a capsule each, dim and grey until picked, solid white with black text once it
-/// is -- not this tweak's accent colour standing in for a selection, but the same colour
-/// switch the real filter row already makes.
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
 - (void)addPlaylist {
     [SCIYTPlaylistSheet presentFrom:self];
 }
 
-- (void)buildChipBar {
-    self.chipBar = [[UIView alloc] init];
-    self.chipBar.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:self.chipBar];
+/// Which kind, and underneath it how much is there.
+- (void)buildHeader {
+    self.sections = [[UISegmentedControl alloc] initWithItems:@[SCILocalized(@"dl_kind_video"),
+                                                                SCILocalized(@"dl_kind_shorts"),
+                                                                SCILocalized(@"dl_kind_audio")]];
+    self.sections.selectedSegmentIndex = 0;
+    [self.sections addTarget:self action:@selector(sectionChanged) forControlEvents:UIControlEventValueChanged];
 
-    NSArray<NSString *> *titles = @[SCILocalized(@"dl_kind_video"),
-                                     SCILocalized(@"dl_kind_shorts"),
-                                     SCILocalized(@"dl_kind_audio")];
+    self.summary = [[UILabel alloc] init];
+    self.summary.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    self.summary.textColor = UIColor.secondaryLabelColor;
+    self.summary.textAlignment = NSTextAlignmentNatural;
 
-    NSMutableArray<UIButton *> *chips = [NSMutableArray array];
-    UIButton *previous = nil;
-
-    for (NSUInteger i = 0; i < titles.count; i++) {
-        UIButton *chip = [UIButton buttonWithType:UIButtonTypeSystem];
-        [chip setTitle:titles[i] forState:UIControlStateNormal];
-        chip.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
-        chip.tag = (NSInteger)i;
-        chip.contentEdgeInsets = UIEdgeInsetsMake(8, 16, 8, 16);
-        chip.layer.cornerCurve = kCACornerCurveContinuous;
-        chip.translatesAutoresizingMaskIntoConstraints = NO;
-        [chip addTarget:self action:@selector(chipTapped:) forControlEvents:UIControlEventTouchUpInside];
-        [self.chipBar addSubview:chip];
-
-        [NSLayoutConstraint activateConstraints:@[
-            [chip.topAnchor constraintEqualToAnchor:self.chipBar.topAnchor],
-            [chip.bottomAnchor constraintEqualToAnchor:self.chipBar.bottomAnchor],
-            previous
-                ? [chip.leadingAnchor constraintEqualToAnchor:previous.trailingAnchor constant:8]
-                : [chip.leadingAnchor constraintEqualToAnchor:self.chipBar.leadingAnchor constant:16],
-        ]];
-
-        [chips addObject:chip];
-        previous = chip;
+    for (UIView *view in @[self.sections, self.summary]) {
+        view.translatesAutoresizingMaskIntoConstraints = NO;
+        [self.view addSubview:view];
     }
 
-    self.chips = chips;
-    self.selected = 0;
-    [self restyleChips];
-
     [NSLayoutConstraint activateConstraints:@[
-        [self.chipBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:8],
-        [self.chipBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [self.chipBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.chipBar.heightAnchor constraintEqualToConstant:36],
+        [self.sections.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:8],
+        [self.sections.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [self.sections.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [self.summary.topAnchor constraintEqualToAnchor:self.sections.bottomAnchor constant:10],
+        [self.summary.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:18],
+        [self.summary.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-18],
     ]];
 }
 
-- (void)restyleChips {
-    for (UIButton *chip in self.chips) {
-        BOOL on = chip.tag == self.selected;
-        chip.backgroundColor = on ? [UIColor whiteColor] : [UIColor colorWithWhite:1 alpha:0.12];
-        [chip setTitleColor:(on ? [UIColor blackColor] : [UIColor whiteColor])
-                   forState:UIControlStateNormal];
-
-        // Sized after the colour is set, not before -- the corner radius is half of
-        // whatever height auto layout actually gave the button, measured rather than
-        // guessed at the point sizes above suggest.
-        [chip layoutIfNeeded];
-        chip.layer.cornerRadius = chip.bounds.size.height / 2;
-    }
+- (void)sectionChanged {
+    NSInteger index = self.sections.selectedSegmentIndex;
+    if (index < 0 || index >= (NSInteger)self.lists.count) return;
+    [[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
+    [self show:self.lists[(NSUInteger)index]];
+    [self recount];
 }
 
-- (void)chipTapped:(UIButton *)sender {
-    if (sender.tag == self.selected) return;
-    self.selected = sender.tag;
-    [self restyleChips];
+/// The line under the switcher: how many of this kind, and the room they take.
+- (void)recount {
+    long long bytes = 0;
+    NSArray<SCIYTJob *> *jobs = [self.showing everything];
+    for (SCIYTJob *job in jobs) bytes += job.bytes;
 
-    if ((NSUInteger)self.selected < self.lists.count) {
-        [self show:self.lists[(NSUInteger)self.selected]];
-    }
+    self.summary.text = !jobs.count ? @"" : [NSString stringWithFormat:SCILocalized(@"dl_summary"), (unsigned long)jobs.count,
+        [NSByteCountFormatter stringFromByteCount:bytes countStyle:NSByteCountFormatterCountStyleFile]];
 }
 
+- (UIMenu *)sortMenu:(SCIYTListSort)chosen {
+    NSArray<NSString *> *keys = @[@"dl_sort_newest", @"dl_sort_largest", @"dl_sort_name"];
+    NSMutableArray<UIAction *> *actions = [NSMutableArray array];
+
+    __weak __typeof(self) weakSelf = self;
+    for (NSUInteger i = 0; i < keys.count; i++) {
+        UIAction *action = [UIAction actionWithTitle:SCILocalized(keys[i]) image:nil identifier:nil
+                                             handler:^(__unused UIAction *picked) {
+            for (SCIYTDownloadList *list in weakSelf.lists) list.sort = (SCIYTListSort)i;
+            weakSelf.sortItem.menu = [weakSelf sortMenu:(SCIYTListSort)i];
+        }];
+        action.state = (SCIYTListSort)i == chosen ? UIMenuElementStateOn : UIMenuElementStateOff;
+        [actions addObject:action];
+    }
+    return [UIMenu menuWithTitle:SCILocalized(@"dl_sort") children:actions];
+}
+
+- (void)updateSearchResultsForSearchController:(UISearchController *)search {
+    for (SCIYTDownloadList *list in self.lists) list.filter = search.searchBar.text;
+}
 
 /// The strip along the bottom, and the room it takes from the list.
 ///
@@ -242,7 +244,7 @@
     }
 
     self.listConstraints = @[
-        [list.view.topAnchor constraintEqualToAnchor:self.chipBar.bottomAnchor constant:8],
+        [list.view.topAnchor constraintEqualToAnchor:self.summary.bottomAnchor constant:6],
         [list.view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [list.view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [list.view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],

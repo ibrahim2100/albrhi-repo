@@ -72,7 +72,9 @@ static SCIFeatureAuditResult *SCICheckAny(NSString *feature, NSArray<NSArray<NSS
     ])];
 
     [results addObject:SCICheck(SCILocalized(@"audit_story_download"),
-                                @"IGStoryViewerViewController", @"viewDidAppear:")];
+                                SCIResolveClass(@"IGStoryViewerViewControllerSwift") ? @"IGStoryViewerViewControllerSwift"
+                                                                                     : @"IGStoryViewerViewController",
+                                @"viewDidAppear:")];
 
     // Reels
     // Privacy

@@ -246,6 +246,36 @@ def class_ro(cls_vm):
     data_vm = unchain(struct.unpack('<Q', c[32:40])[0]) & ~7
     return c, read(data_vm, 72)
 
+def class_name(cls_vm):
+    c = read(cls_vm, 40)
+    if not c: return None
+    ro = read(unchain(struct.unpack('<Q', c[32:40])[0]) & ~7, 72)
+    return cstr(unchain(struct.unpack('<Q', ro[24:32])[0])) if ro else None
+
+# **A category's methods are not in its class's method list.** Every `@objc` method a Swift extension adds, and every
+# ObjC category, sits in __objc_catlist and is attached at load time. Reading only the class list reported those
+# selectors as "gone" -- a working hook called dead -- so they are merged into the class they extend. A category on a
+# class from another image (UIView, or a class in an app's shared framework) is named by the bind it points at, and is
+# kept under that name with no superclass, to be merged with the other binary's dump.
+categories = {}   # class name -> (instance methods, class methods)
+for (seg, sect), (caddr, csize) in list(sections.items()):
+    if not sect.startswith('__objc_catlist'): continue
+    cblob = read(caddr, csize) or b''
+    for i in range(csize // 8):
+        cat_vm = unchain(struct.unpack('<Q', cblob[i*8:(i+1)*8])[0])
+        cat = read(cat_vm, 32) if cat_vm else None
+        if not cat: continue
+        _, cls_raw, inst, meta = struct.unpack('<4Q', cat)
+        bound = bind_name(cls_raw)
+        if bound:
+            owner = bound[len('_OBJC_CLASS_$_'):] if bound.startswith('_OBJC_CLASS_$_') else bound
+        else:
+            owner = class_name(unchain(cls_raw)) if unchain(cls_raw) else None
+        if not owner: continue
+        ims, cms = categories.setdefault(owner, ([], []))
+        ims.extend(methods(unchain(inst)))
+        cms.extend(methods(unchain(meta)))
+
 addr, size = sections[('__DATA', '__objc_classlist')] if ('__DATA','__objc_classlist') in sections \
     else sections[('__DATA_CONST', '__objc_classlist')]
 blob = read(addr, size)
@@ -288,17 +318,21 @@ for i in range(size // 8):
             _, mro = class_ro(meta_vm)
             if mro:
                 cms = methods(unchain(struct.unpack('<Q', mro[32:40])[0]))
+        cat_ims, cat_cms = categories.pop(name, ([], []))
         dumped[name] = {
             'super': super_name,
-            'methods': dict(methods(unchain(struct.unpack('<Q', ro[32:40])[0]))),
-            'class_methods': dict(cms),
+            'methods': dict(methods(unchain(struct.unpack('<Q', ro[32:40])[0])) + cat_ims),
+            'class_methods': dict(cms + cat_cms),
             'ivars': ivars(ivars_vm),
             'properties': properties(unchain(struct.unpack('<Q', ro[64:72])[0])),
         }
         continue
     if find_method:
-        for sel, types in methods(unchain(struct.unpack('<Q', ro[32:40])[0])):
+        cat_ims, cat_cms = categories.get(name, ([], []))
+        for sel, types in methods(unchain(struct.unpack('<Q', ro[32:40])[0])) + cat_ims:
             if sel == find_method: print('-[%s %s]  %s' % (name, sel, types))
+        for sel, types in cat_cms:
+            if sel == find_method: print('+[%s %s]  %s' % (name, sel, types))
         meta_vm = unchain(struct.unpack('<Q', c[0:8])[0])
         if meta_vm:
             _, mro = class_ro(meta_vm)
@@ -322,10 +356,17 @@ for i in range(size // 8):
             _, mro = class_ro(meta_vm)
             if mro:
                 class_methods = sorted(set(methods(unchain(struct.unpack('<Q', mro[32:40])[0]))))
-        found[name] = (sorted(set(methods(methods_vm))), sorted(set(properties(props_vm))),
-                       super_name, class_methods, ivars(ivars_vm))
+        cat_ims, cat_cms = categories.get(name, ([], []))
+        found[name] = (sorted(set(methods(methods_vm) + cat_ims)), sorted(set(properties(props_vm))),
+                       super_name, sorted(set(class_methods + cat_cms)), ivars(ivars_vm))
 
 if dump_path:
+    # What is left belongs to classes defined elsewhere.
+    for owner, (ims, cms) in categories.items():
+        entry = dumped.setdefault(owner, {'super': None, 'methods': {}, 'class_methods': {}, 'ivars': [],
+                                          'properties': [], 'category_only': True})
+        entry['methods'].update(dict(ims))
+        entry['class_methods'].update(dict(cms))
     with open(dump_path, 'w') as out:
         json.dump({'binary': path, 'classes': dumped}, out, sort_keys=True)
     print('%d classes -> %s' % (len(dumped), dump_path))

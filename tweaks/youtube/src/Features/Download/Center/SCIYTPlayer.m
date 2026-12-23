@@ -62,6 +62,7 @@ static const double kSCINudge = 10;
 @property (nonatomic, strong) UISlider *scrubber;
 @property (nonatomic, strong) UIButton *playPause;
 @property (nonatomic, strong) UIButton *pipButton;
+@property (nonatomic, strong) UIButton *shareButton;
 @property (nonatomic, strong) UIButton *closeButton;
 
 @property (nonatomic, strong) NSLayoutConstraint *stageBottomToChrome;
@@ -494,6 +495,42 @@ static SCIYTPlayer *sciCurrent = nil;
     [self.stage.layer addSublayer:self.layer];
 }
 
+/// The cover in the middle of the screen. A sound with none gets a tile with a note on it: an
+/// empty screen above a title reads as something that failed to load.
+- (void)showCover:(UIImage *)cover video:(BOOL)isVideo {
+    UIImage *shown = cover;
+    if (!shown && !isVideo) {
+        CGSize size = CGSizeMake(600, 600);
+        UIImage *note = [[UIImage systemImageNamed:@"music.note"
+                                 withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:200 weight:UIImageSymbolWeightSemibold]]
+                         imageWithTintColor:[UIColor colorWithWhite:1 alpha:0.9] renderingMode:UIImageRenderingModeAlwaysOriginal];
+        shown = [[[UIGraphicsImageRenderer alloc] initWithSize:size] imageWithActions:^(UIGraphicsImageRendererContext *context) {
+            NSArray *colors = @[(id)SCIAccent().CGColor, (id)[UIColor colorWithRed:0.30 green:0.05 blue:0.30 alpha:1].CGColor];
+            CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+            CGGradientRef gradient = CGGradientCreateWithColors(space, (__bridge CFArrayRef)colors, NULL);
+            CGContextDrawLinearGradient(context.CGContext, gradient, CGPointZero, CGPointMake(size.width, size.height), 0);
+            CGGradientRelease(gradient);
+            CGColorSpaceRelease(space);
+            [note drawAtPoint:CGPointMake((size.width - note.size.width) / 2, (size.height - note.size.height) / 2)];
+        }];
+    }
+
+    self.artwork.image = shown;
+    self.artwork.hidden = isVideo || !shown;
+    self.backdrop.image = shown;
+    if (!isVideo) [self dressForCover:shown];
+}
+
+- (void)shareCurrent {
+    NSURL *file = [[self current] fileURL];
+    if (!file) return;
+
+    UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[file] applicationActivities:nil];
+    sheet.popoverPresentationController.sourceView = self.shareButton;
+    sheet.popoverPresentationController.sourceRect = self.shareButton.bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+
 /// Takes the screen's colours from the cover, and cross-fades to them.
 ///
 /// Off the main thread, because reading a picture is work and this runs on every track
@@ -616,11 +653,16 @@ static SCIYTPlayer *sciCurrent = nil;
     [self.scrubber addTarget:self action:@selector(scrubEnded)
             forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
 
+    // Time runs left to right whatever the language: the system's players keep their transport
+    // and timeline unmirrored, and a mirrored one puts "forward" on the left.
+    self.scrubber.semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
+
     self.elapsed = [self timeLabel:NSTextAlignmentLeft];
     self.remaining = [self timeLabel:NSTextAlignmentRight];
 
     UIStackView *times = [[UIStackView alloc] initWithArrangedSubviews:@[self.elapsed, self.remaining]];
     times.axis = UILayoutConstraintAxisHorizontal;
+    times.semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
     times.distribution = UIStackViewDistributionFillEqually;
 
     UIButton *back = [self control:@"gobackward.10" size:24 action:@selector(nudgeBack)];
@@ -640,6 +682,7 @@ static SCIYTPlayer *sciCurrent = nil;
     UIStackView *transport = [[UIStackView alloc] initWithArrangedSubviews:
         @[previous, back, self.playPause, ahead, next]];
     transport.axis = UILayoutConstraintAxisHorizontal;
+    transport.semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
     transport.distribution = UIStackViewDistributionEqualCentering;
     transport.alignment = UIStackViewAlignmentCenter;
     transport.translatesAutoresizingMaskIntoConstraints = NO;
@@ -693,6 +736,11 @@ static SCIYTPlayer *sciCurrent = nil;
     self.closeButton = [self control:@"chevron.down" size:18 action:@selector(close)];
     self.closeButton.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.closeButton];
+
+    self.shareButton = [self control:@"square.and.arrow.up" size:18 action:@selector(shareCurrent)];
+    self.shareButton.accessibilityLabel = SCILocalized(@"dl_share");
+    self.shareButton.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.shareButton];
 
     self.pipButton = [self control:@"pip.enter" size:18 action:@selector(enterPiP)];
     self.pipButton.translatesAutoresizingMaskIntoConstraints = NO;
@@ -749,8 +797,13 @@ static SCIYTPlayer *sciCurrent = nil;
         [self.closeButton.widthAnchor constraintEqualToConstant:44],
         [self.closeButton.heightAnchor constraintEqualToConstant:44],
 
+        [self.shareButton.centerYAnchor constraintEqualToAnchor:self.closeButton.centerYAnchor],
+        [self.shareButton.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-14],
+        [self.shareButton.widthAnchor constraintEqualToConstant:44],
+        [self.shareButton.heightAnchor constraintEqualToConstant:44],
+
         [self.pipButton.centerYAnchor constraintEqualToAnchor:self.closeButton.centerYAnchor],
-        [self.pipButton.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-14],
+        [self.pipButton.trailingAnchor constraintEqualToAnchor:self.shareButton.leadingAnchor constant:-4],
         [self.pipButton.widthAnchor constraintEqualToConstant:44],
         [self.pipButton.heightAnchor constraintEqualToConstant:44]
     ]];
@@ -1155,6 +1208,7 @@ static SCIYTPlayer *sciCurrent = nil;
         self.chrome.alpha = alpha;
         self.closeButton.alpha = alpha;
         self.pipButton.alpha = alpha;
+        self.shareButton.alpha = alpha;
     };
 
     if (animated) {
@@ -1401,15 +1455,19 @@ static SCIYTPlayer *sciCurrent = nil;
     BOOL isVideo = (job.kind == SCIYTJobKindVideo);
     self.layer.player = isVideo ? self.player : nil;
 
-    UIImage *still = [SCIYTThumbnails cached:job];
-    self.artwork.image = still;
-    self.artwork.hidden = isVideo || !still;
-    self.backdrop.image = still;
     self.blur.hidden = isVideo;
     self.backdrop.hidden = isVideo;
     self.wash.hidden = isVideo;
+    [self showCover:[SCIYTThumbnails cached:job] video:isVideo];
 
-    if (!isVideo) [self dressForCover:still];
+    // A sound played before its row was ever drawn has no cover yet: fetched now, and put up
+    // only if this is still the track when it arrives.
+    if (!isVideo && ![SCIYTThumbnails cached:job]) {
+        __weak __typeof(self) weakCover = self;
+        [SCIYTThumbnails prepare:job completion:^(UIImage *image) {
+            if (image && weakCover.loadedJob == job) [weakCover showCover:image video:NO];
+        }];
+    }
 
     self.name.text = job.title;
     self.subtitle.text = job.quality;

@@ -34,6 +34,19 @@ NS_ASSUME_NONNULL_BEGIN
 /// other saved sound, so there is nothing about it worth a fourth list.
 - (instancetype)initWithKind:(SCIYTJobKind)kind shorts:(BOOL)shorts;
 
+typedef NS_ENUM(NSInteger, SCIYTListSort) {
+    SCIYTListSortNewest,
+    SCIYTListSortLargest,
+    SCIYTListSortName,
+};
+
+/// Only titles containing this are shown; empty or nil shows everything.
+@property (nonatomic, copy, nullable) NSString *filter;
+@property (nonatomic) SCIYTListSort sort;
+
+/// Everything of this kind, filtered or not: what the section switcher and the summary count.
+- (NSArray<SCIYTJob *> *)everything;
+
 /// Closes the Centre. UIKit forwards this up to whatever presented it, so a list asking
 /// to be dismissed takes the whole sheet with it.
 - (void)close;

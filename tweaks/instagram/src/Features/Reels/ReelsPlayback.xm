@@ -1,4 +1,6 @@
 #import "../../Utils.h"
+#import "../../Compat/SCIAvailability.h"
+#import <objc/runtime.h>
 
 %hook IGSundialPlaybackControlsTestConfiguration
 - (id)initWithLauncherSet:(id)set
@@ -28,6 +30,10 @@
 }
 %end
 
+// Installed only where the method exists: without it Logos has nothing to attach to, and the
+// switch would be one that asks before a refresh it never hears about.
+%group SCIgReelsRefresh
+
 %hook IGSundialFeedViewController
 - (void)_refreshReelsWithParamsForNetworkRequest:(NSInteger)arg1 userDidPullToRefresh:(BOOL)arg2 {
     if ([SCIUtils getBoolPref:@"refresh_reel_confirm"]) {
@@ -45,6 +51,8 @@
         return %orig;
     }
 }
+%end
+
 %end
 
 // * Sound: always on, or never unmuting by itself. "Always" wins when both switches are on.
@@ -95,3 +103,15 @@ static BOOL SCIKeepsMuted(void) {
     }
 }
 %end
+
+%ctor {
+    // The ungrouped hooks above; Logos stops writing this call once a file has a %ctor.
+    %init;
+
+    Class feed = objc_getClass("IGSundialFeedViewController");
+    if (feed && class_getInstanceMethod(feed, NSSelectorFromString(@"_refreshReelsWithParamsForNetworkRequest:userDidPullToRefresh:"))) {
+        %init(SCIgReelsRefresh);
+    } else {
+        SCIMarkUnavailable(@"refresh_reel_confirm");
+    }
+}

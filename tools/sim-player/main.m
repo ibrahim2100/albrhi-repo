@@ -11,6 +11,8 @@
 #import "Features/Download/Center/SCIYTHostPlayer.h"
 #import "Features/Download/Center/SCIYTArbiter.h"
 #import "Features/Download/Center/SCIYTChoiceSheet.h"
+#import "Features/Download/Center/SCIYTDownloadCenter.h"
+#import "Features/Download/Center/SCIYTPlaylistSheet.h"
 #import "Diagnostics/SCIYTDiagnostics.h"
 #import "SCIYTLaunchGuard.h"
 #import "Features/Download/SCIYTParts.h"
@@ -25,6 +27,10 @@ NSString *SCIVersionString = @"harness";
 BOOL SCIPanelAllowsThisApp(void) { return YES; }
 
 #ifndef SIM_FULL
+NSNotificationName const SCIYTLibraryDidChangeNotification = @"SCIYTLibraryDidChangeNotification";
+@implementation SCIYTPlaylistSheet
++ (void)presentFrom:(UIViewController *)host {}
+@end
 @implementation SCIYTLibrary
 + (instancetype)shared { static SCIYTLibrary *l; static dispatch_once_t o; dispatch_once(&o, ^{ l = [SCIYTLibrary new]; }); return l; }
 + (NSURL *)folder {
@@ -33,6 +39,17 @@ BOOL SCIPanelAllowsThisApp(void) { return YES; }
     return u;
 }
 - (void)save {}
+// The Centre's list reads these; -centre fills them.
+static NSArray<SCIYTJob *> *gCentreJobs;
+- (NSArray<SCIYTJob *> *)jobs { return gCentreJobs ?: @[]; }
+- (void)remove:(SCIYTJob *)job {
+    NSMutableArray *left = [gCentreJobs mutableCopy]; [left removeObject:job]; gCentreJobs = left;
+    [[NSNotificationCenter defaultCenter] postNotificationName:SCIYTLibraryDidChangeNotification object:nil];
+}
+- (void)retry:(SCIYTJob *)job {}
+- (BOOL)rename:(SCIYTJob *)job to:(NSString *)title { job.title = title; return YES; }
+- (void)export:(SCIYTJob *)job completion:(void (^)(BOOL, NSString *))completion { completion(YES, nil); }
+- (long long)totalBytes { long long t = 0; for (SCIYTJob *j in gCentreJobs) t += j.bytes; return t; }
 - (void)ensureSponsorSegmentsFor:(SCIYTJob *)job completion:(void (^)(void))completion { if (completion) completion(); }
 @end
 #endif
@@ -222,6 +239,26 @@ static void SCIAfter(double seconds, void (^block)(void)) {
     // which is the "remembered per video" path; -capdelay <s> sets the timing offset.
     if ([d stringForKey:@"caplang"].length) ((SCIYTJob *)jobs.firstObject).captionChoice = [d stringForKey:@"caplang"];
     if ([d objectForKey:@"capdelay"]) ((SCIYTJob *)jobs.firstObject).captionDelay = [d doubleForKey:@"capdelay"];
+    // -centre YES: the Download Centre with one job in every state it can be in.
+    if ([d boolForKey:@"centre"]) {
+        NSArray *more = @[
+            @[@"شرح طويل لعنوان فيديو عربي يمتد على سطرين كاملين لنشوف كيف يلتف", @"clipA.mp4", @0, @"1080p", @(SCIYTJobStateDone), @NO, @(48300000)],
+            @[@"Downloading now: a talk about something", @"", @0, @"720p", @(SCIYTJobStateWorking), @NO, @(21000000)],
+            @[@"مقطع فشل تنزيله", @"", @0, @"480p", @(SCIYTJobStateFailed), @NO, @0],
+            @[@"A Short, saved", @"clipB.mp4", @0, @"720p", @(SCIYTJobStateDone), @YES, @(3100000)],
+            @[@"أغنية محفوظة", @"songC.m4a", @1, @"128 kbps", @(SCIYTJobStateDone), @NO, @(4200000)]];
+        for (NSArray *s in more) {
+            SCIYTJob *j = [SCIYTJob jobWithTitle:s[0] quality:s[3] kind:[s[2] integerValue] videoID:nil];
+            if ([s[1] length]) j.fileName = s[1];
+            j.state = [s[4] integerValue]; j.isShort = [s[5] boolValue]; j.bytes = [s[6] longLongValue];
+            j.duration = 214; j.progress = 0.42;
+            if (j.state == SCIYTJobStateFailed) j.failure = @"انقطع الاتصال. اضغط لإعادة المحاولة.";
+            [jobs addObject:j];
+        }
+        gCentreJobs = jobs;
+        [SCIYTDownloadCenter present];
+        return;
+    }
     [SCIYTPlayer presentFrom:self jobs:jobs start:[d integerForKey:@"start"]];
     // -nextcheck: after 13 s of the first track, press Next; the next one must start near its own beginning,
     // not at the 13 s the last one reached.

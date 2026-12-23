@@ -20,6 +20,23 @@
 }
 %end
 
+// 457 moved the search bar's Meta AI buttons to the search controller; the inbox no longer
+// declares either, and a hook left only on it was never sent.
+%hook IGDirectInboxSearchController
+- (void)searchBarMetaAIButtonTappedOnSearchBar:(id)arg1 {
+    if ([SCIUtils getBoolPref:@"hide_meta_ai"]) {
+        return;
+    }
+    %orig;
+}
+- (void)searchBarMetaAIVoiceButtonTappedOnSearchBar:(id)arg1 {
+    if ([SCIUtils getBoolPref:@"hide_meta_ai"]) {
+        return;
+    }
+    %orig;
+}
+%end
+
 // AI agents in direct new message view
 %hook IGDirectRecipientGenAIBotsResult
 - (id)initWithGenAIBots:(id)arg1 lastFetchedTimestamp:(id)arg2 {
@@ -138,6 +155,33 @@
 
     return %orig(arg1, [config copy], arg3, arg4, arg5, arg6, arg7, arg8, arg9);
 }
+
+// 457's initialiser, with the two cutout senders added after the message sender.
+- (id)initWithUserSession:(id)arg1
+                   config:(IGDirectMediaPickerConfig *)config
+             capabilities:(id)arg3
+           threadMetadata:(id)arg4
+            messageSender:(id)arg5
+   cutoutOptimisticSender:(id)arg6
+cutoutStickerFactorySender:(id)arg7
+    threadAnalyticsLogger:(id)arg8
+     multimodalPerfLogger:(id)arg9
+     localSendSpeedLogger:(id)arg10
+   sendAttributionFactory:(id)arg11
+{
+    if ([SCIUtils getBoolPref:@"hide_meta_ai"]) {
+        @try {
+            IGDirectMediaPickerGalleryConfig *galleryConfig = SCISafeValueForKey(config, @"galleryConfig");
+            [galleryConfig setValue:0 forKey:@"isImagineEntryPointEnabled"];
+        }
+        @catch (NSException *exception) {
+            SCILogV(@"[SCInsta] WARNING: %@", exception.reason);
+        }
+        return %orig(arg1, [config copy], arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11);
+    }
+
+    return %orig;
+}
 %end
 
 // Write with meta ai in message composer
@@ -161,6 +205,28 @@
            shouldUpdateModeLater:(BOOL)arg6
 {
     return %orig(arg1, arg2, [self patchConfig:config], arg4, arg5, arg6);
+}
+
+// 457's initialisers: the user session and mobile config replaced the launcher-set provider.
+- (id)initWithLayoutSpecProvider:(id)arg1
+                     userSession:(id)session
+                    mobileConfig:(id)mobileConfig
+                          config:(IGDirectComposerConfig *)config
+                           style:(long long)style
+                            text:(id)text
+{
+    return %orig(arg1, session, mobileConfig, [self patchConfig:config], style, text);
+}
+
+- (id)initWithLayoutSpecProvider:(id)arg1
+                     userSession:(id)session
+                    mobileConfig:(id)mobileConfig
+                          config:(IGDirectComposerConfig *)config
+                           style:(long long)style
+                            text:(id)text
+           shouldUpdateModeLater:(BOOL)later
+{
+    return %orig(arg1, session, mobileConfig, [self patchConfig:config], style, text, later);
 }
 
 - (void)setConfig:(IGDirectComposerConfig *)config {
@@ -590,6 +656,18 @@ static id SCIWithoutAIOptions(id options) {
 
 // Share menu recipients
 %hook IGDirectRecipientListViewController
+- (void)searchBarMetaAIButtonTappedOnSearchBar:(id)arg1 {
+    if ([SCIUtils getBoolPref:@"hide_meta_ai"]) {
+        return;
+    }
+    %orig;
+}
+- (void)searchBarMetaAIVoiceButtonTappedOnSearchBar:(id)arg1 {
+    if ([SCIUtils getBoolPref:@"hide_meta_ai"]) {
+        return;
+    }
+    %orig;
+}
 - (id)objectsForListAdapter:(id)arg1 {
     NSArray *originalObjs = %orig();
     NSMutableArray *filteredObjs = [NSMutableArray arrayWithCapacity:[originalObjs count]];

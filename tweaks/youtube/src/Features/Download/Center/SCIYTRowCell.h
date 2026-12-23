@@ -25,6 +25,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface SCIYTRowCell : UITableViewCell
 
+/// The button at the end of the row. The list gives it its menu.
+@property (nonatomic, readonly) UIButton *menuButton;
+
 /// The height a row of this kind wants. Asked by the table rather than guessed at.
 + (CGFloat)heightForKind:(SCIYTJobKind)kind;
 

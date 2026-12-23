@@ -1,4 +1,5 @@
 #import "SCISettingsViewController.h"
+#import "../Compat/SCIAvailability.h"
 #import "../SCILog.h"
 #import "../Tweak.h"   // SCIVersionString
 #import "SCIQuickPresets.h"
@@ -435,6 +436,15 @@ static UIImage *SCITile(NSString *symbolName, UIColor *color) {
             objc_setAssociatedObject(toggle, rowStaticRef, row, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             
             [toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
+
+            // Nothing on this build of Instagram answers it: shown, so it is not looked for, and dimmed.
+            if (SCIIsUnavailable(row.defaultsKey)) {
+                toggle.on = NO;
+                toggle.enabled = NO;
+                cellContentConfig.secondaryText = SCILocalized(@"row_unavailable");
+                cellContentConfig.secondaryTextProperties.color = [UIColor systemOrangeColor];
+                cellContentConfig.textProperties.color = [UIColor secondaryLabelColor];
+            }
             
             cell.accessoryView = toggle;
             cell.selectionStyle = UITableViewCellSelectionStyleNone;

@@ -26,6 +26,7 @@ static const CGFloat kSCIInset = 16;
 @property (nonatomic, strong) UIView *separator;
 @property (nonatomic, strong) NSLayoutConstraint *progressWidth;
 @property (nonatomic, strong) NSLayoutConstraint *artworkWidth;
+@property (nonatomic, strong, readwrite) UIButton *menuButton;
 @end
 
 
@@ -53,7 +54,7 @@ static const CGFloat kSCIInset = 16;
     self.artwork = [[UIImageView alloc] init];
     self.artwork.contentMode = UIViewContentModeScaleAspectFill;
     self.artwork.clipsToBounds = YES;
-    self.artwork.backgroundColor = [UIColor colorWithWhite:1 alpha:0.06];
+    self.artwork.backgroundColor = UIColor.secondarySystemBackgroundColor;
     self.artwork.layer.cornerRadius = 8;
     self.artwork.layer.cornerCurve = kCACornerCurveContinuous;
     self.artwork.translatesAutoresizingMaskIntoConstraints = NO;
@@ -81,26 +82,33 @@ static const CGFloat kSCIInset = 16;
 
     self.name = [[UILabel alloc] init];
     self.name.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-    self.name.textColor = [UIColor whiteColor];
+    self.name.textColor = UIColor.labelColor;
     self.name.numberOfLines = 2;
     self.name.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:self.name];
 
     self.meta = [[UILabel alloc] init];
     self.meta.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
-    self.meta.textColor = [UIColor colorWithWhite:1 alpha:0.5];
+    self.meta.textColor = UIColor.secondaryLabelColor;
     self.meta.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:self.meta];
 
+    // Over the artwork, where it costs the title no width.
     self.bars = [self buildBars];
     self.bars.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.contentView addSubview:self.bars];
+    [self.artwork addSubview:self.bars];
+
+    self.menuButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.menuButton.showsMenuAsPrimaryAction = YES;
+    self.menuButton.tintColor = UIColor.secondaryLabelColor;
+    self.menuButton.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.contentView addSubview:self.menuButton];
 
     // Progress along the foot of the row, edge to edge under the text column -- not under
     // the artwork, which already has its own duration badge and does not need a second
     // read on how far along the file is.
     self.progressTrack = [[UIView alloc] init];
-    self.progressTrack.backgroundColor = [UIColor colorWithWhite:1 alpha:0.12];
+    self.progressTrack.backgroundColor = UIColor.tertiarySystemFillColor;
     self.progressTrack.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:self.progressTrack];
 
@@ -113,7 +121,7 @@ static const CGFloat kSCIInset = 16;
     // column only, the way a list that puts its picture flush left already does, so the
     // line reads as ending one row's text rather than crossing under the artwork too.
     self.separator = [[UIView alloc] init];
-    self.separator.backgroundColor = [UIColor colorWithWhite:1 alpha:0.08];
+    self.separator.backgroundColor = UIColor.separatorColor;
     self.separator.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:self.separator];
 
@@ -140,20 +148,25 @@ static const CGFloat kSCIInset = 16;
         [self.badge.trailingAnchor constraintEqualToAnchor:self.badgeBacking.trailingAnchor constant:-4],
 
         [self.name.leadingAnchor constraintEqualToAnchor:self.artwork.trailingAnchor constant:12],
-        [self.name.trailingAnchor constraintEqualToAnchor:self.bars.leadingAnchor constant:-8],
+        [self.name.trailingAnchor constraintEqualToAnchor:self.menuButton.leadingAnchor constant:-4],
         [self.name.bottomAnchor constraintEqualToAnchor:self.contentView.centerYAnchor constant:1],
 
         [self.meta.leadingAnchor constraintEqualToAnchor:self.name.leadingAnchor],
         [self.meta.trailingAnchor constraintEqualToAnchor:self.name.trailingAnchor],
         [self.meta.topAnchor constraintEqualToAnchor:self.name.bottomAnchor constant:3],
 
-        [self.bars.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-kSCIInset],
-        [self.bars.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
+        [self.bars.leadingAnchor constraintEqualToAnchor:self.artwork.leadingAnchor constant:6],
+        [self.bars.bottomAnchor constraintEqualToAnchor:self.artwork.bottomAnchor constant:-4],
+
+        [self.menuButton.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-4],
+        [self.menuButton.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
+        [self.menuButton.widthAnchor constraintEqualToConstant:44],
+        [self.menuButton.heightAnchor constraintEqualToConstant:44],
         [self.bars.widthAnchor constraintEqualToConstant:16],
         [self.bars.heightAnchor constraintEqualToConstant:14],
 
         [self.progressTrack.leadingAnchor constraintEqualToAnchor:self.name.leadingAnchor],
-        [self.progressTrack.trailingAnchor constraintEqualToAnchor:self.bars.leadingAnchor constant:-8],
+        [self.progressTrack.trailingAnchor constraintEqualToAnchor:self.name.trailingAnchor],
         [self.progressTrack.topAnchor constraintEqualToAnchor:self.meta.bottomAnchor constant:5],
         [self.progressTrack.heightAnchor constraintEqualToConstant:2.5],
 
@@ -203,7 +216,7 @@ static const CGFloat kSCIInset = 16;
     self.artwork.image = artwork ?: [UIImage systemImageNamed:isVideo ? @"film" : @"music.note"];
     self.artwork.contentMode = artwork ? UIViewContentModeScaleAspectFill
                                        : UIViewContentModeCenter;
-    if (!artwork) self.artwork.tintColor = [UIColor colorWithWhite:1 alpha:0.35];
+    if (!artwork) self.artwork.tintColor = UIColor.tertiaryLabelColor;
 
     self.name.text = job.title;
 
@@ -211,8 +224,8 @@ static const CGFloat kSCIInset = 16;
     BOOL failed = (job.state == SCIYTJobStateFailed);
 
     self.meta.text = [job statusLine];
-    self.meta.textColor = failed ? [UIColor systemRedColor]
-                                 : [UIColor colorWithWhite:1 alpha:0.5];
+    self.meta.textColor = failed ? UIColor.systemRedColor : UIColor.secondaryLabelColor;
+    self.meta.numberOfLines = failed ? 2 : 1;
 
     // The length on the artwork, and only once it is known -- a badge reading 0:00 while a
     // download runs is worse than no badge.
@@ -222,7 +235,15 @@ static const CGFloat kSCIInset = 16;
     self.artworkShade.hidden = !hasLength;
 
     self.bars.hidden = !playing;
-    self.name.textColor = playing ? SCIAccent() : [UIColor whiteColor];
+    self.name.textColor = playing ? SCIAccent() : UIColor.labelColor;
+
+    NSString *glyph = done ? @"ellipsis" : failed ? @"exclamationmark.circle.fill" : @"xmark.circle.fill";
+    [self.menuButton setImage:[UIImage systemImageNamed:glyph
+                                      withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:failed || !done ? 22 : 17
+                                                                                                        weight:UIImageSymbolWeightSemibold]]
+                     forState:UIControlStateNormal];
+    self.menuButton.tintColor = failed ? SCIAccent() : UIColor.secondaryLabelColor;
+    self.menuButton.accessibilityLabel = self.name.text;
 
     self.progressTrack.hidden = done || failed;
     if (!self.progressTrack.hidden) {

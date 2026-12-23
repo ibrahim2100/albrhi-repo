@@ -100,7 +100,7 @@ def names_in(root):
         text = open(path, encoding='utf-8', errors='replace').read()
         rel = os.path.relpath(path, root)
 
-        for m in re.finditer(r'%hook\s+(\w+)|%subclass\s+(\w+)', text):
+        for m in re.finditer(r'%hook\s+([\w.]+)|%subclass\s+(\w+)', text):
             classes.setdefault(m.group(1) or m.group(2), rel)
         for m in re.finditer(r'(?:objc_getClass|NSClassFromString)\s*\(\s*@?"(\w+)"', text):
             classes.setdefault(m.group(1), rel)
@@ -220,7 +220,7 @@ def hook_blocks(root):
                     j += 1
                 if '{' in joined:
                     line, i = joined, j
-            m = re.match(r'\s*%hook\s+(\w+)', line)
+            m = re.match(r'\s*%hook\s+([\w.]+)', line)
             if m:
                 current, methods, is_new = m.group(1), [], False
                 continue
@@ -241,6 +241,22 @@ def hook_blocks(root):
 
 
 # What NSObject itself answers. A hook on one of these is a hook on the root and always legitimate.
+# Selectors a UIKit class answers: a hook on one is working even though the app's class does not declare it.
+# Anything else whose chain leaves the binary is an app's own method that has gone -- reporting it as
+# "probably a system method" hid a story viewer that had stopped being told which story it was showing.
+UIKIT = {'didMoveToWindow', 'didMoveToSuperview', 'layoutSubviews', 'viewDidLoad', 'viewWillAppear:',
+         'viewDidAppear:', 'viewWillDisappear:', 'viewDidDisappear:', 'viewDidLayoutSubviews', 'setHidden:',
+         'setAlpha:', 'setFrame:', 'hitTest:withEvent:', 'pointInside:withEvent:', 'sendEvent:'}
+
+
+def mangled(name):
+    """`Module.Class` as the runtime stores a Swift class, or the name unchanged."""
+    parts = name.split('.')
+    if len(parts) != 2:
+        return name
+    return '_TtC%d%s%d%s' % (len(parts[0]), parts[0], len(parts[1]), parts[1])
+
+
 NSOBJECT = {'init', 'dealloc', 'description', 'debugDescription', 'hash', 'isEqual:', 'class', 'copy',
             'mutableCopy', 'respondsToSelector:', 'forwardingTargetForSelector:', 'methodSignatureForSelector:',
             'forwardInvocation:', 'doesNotRecognizeSelector:', 'load', 'initialize', 'new', 'alloc', 'superclass',
@@ -277,8 +293,9 @@ def check_build(build, root):
         if cls not in seen_classes:
             seen_classes.add(cls)
             problems['classes'] += 1
+        written, cls = cls, mangled(cls) if mangled(cls) in table else cls
         if cls not in table:
-            problems['missing_class'].append((cls, classes.get(cls, '?')))
+            problems['missing_class'].append((written, classes.get(written, '?')))
             continue
         for sel, symbol, is_new, rel in methods:
             if is_new:
@@ -289,7 +306,7 @@ def check_build(build, root):
             if declared or sel in NSOBJECT or (cls, symbol + sel) in reported:
                 continue
             reported.add((cls, symbol + sel))
-            if ancestor:
+            if ancestor and (sel in UIKIT or 'GPBMessage' in ancestor):
                 problems['unknowable'].append((cls, symbol + sel, rel, ancestor))
             else:
                 problems['undeclared'].append((cls, symbol + sel, rel))

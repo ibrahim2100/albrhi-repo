@@ -257,6 +257,9 @@ static void SCIYTInstallAdGates(void) {
     SCIYTInstallGate(@"YTPromosheetController",   @"presentPromosheetWithEvent:",  SCIYTGateSwallowEvent);
     SCIYTInstallGate(@"YTUpgradeController",      @"showUpgradeDialog",            SCIYTGateSwallow);
     SCIYTInstallGate(@"YTUpgradeController",      @"showOldUpgradeDialog",         SCIYTGateSwallow);
+    // 21.47.6 renamed the class; the two names above answer nothing there.
+    SCIYTInstallGate(@"YTUpgradeControllerImpl",  @"showUpgradeDialog",            SCIYTGateSwallow);
+    SCIYTInstallGate(@"YTUpgradeControllerImpl",  @"showOldUpgradeDialog",         SCIYTGateSwallow);
 }
 
 __attribute__((constructor)) static void SCIYTAdGatesRegister(void) {

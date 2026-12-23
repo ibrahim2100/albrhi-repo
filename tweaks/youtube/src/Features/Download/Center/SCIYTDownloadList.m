@@ -16,6 +16,8 @@
 @property (nonatomic) SCIYTJobKind kind;
 @property (nonatomic) BOOL shorts;
 @property (nonatomic, strong) NSArray<SCIYTJob *> *rows;
+/// What the rows were when they were last drawn, so a progress tick can update them in place.
+@property (nonatomic, copy) NSString *shape;
 @end
 
 @implementation SCIYTDownloadList
@@ -54,7 +56,8 @@
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     self.tableView.backgroundColor = [UIColor clearColor];
     self.tableView.showsVerticalScrollIndicator = NO;
-    self.tableView.contentInset = UIEdgeInsetsMake(6, 0, 24, 0);
+    self.tableView.contentInset = UIEdgeInsetsMake(2, 0, 24, 0);
+    self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(reload)
@@ -69,7 +72,7 @@
 
 - (void)close { [self dismissViewControllerAnimated:YES completion:nil]; }
 
-- (void)reload {
+- (NSArray<SCIYTJob *> *)everything {
     NSMutableArray<SCIYTJob *> *mine = [NSMutableArray array];
     for (SCIYTJob *job in [SCIYTLibrary shared].jobs) {
         if (job.kind != self.kind) continue;
@@ -80,73 +83,236 @@
 
         [mine addObject:job];
     }
+    return mine;
+}
+
+- (void)setFilter:(NSString *)filter {
+    _filter = [filter copy];
+    self.shape = nil;
+    if (self.isViewLoaded) [self reload];
+}
+
+- (void)setSort:(SCIYTListSort)sort {
+    _sort = sort;
+    self.shape = nil;
+    if (self.isViewLoaded) [self reload];
+}
+
+- (NSArray<SCIYTJob *> *)arranged {
+    NSArray<SCIYTJob *> *mine = [self everything];
+
+    if (self.filter.length) {
+        mine = [mine filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(SCIYTJob *job, __unused id bindings) {
+            return [job.title localizedStandardContainsString:self.filter];
+        }]];
+    }
+
+    SCIYTListSort sort = self.sort;
+    return [mine sortedArrayUsingComparator:^NSComparisonResult(SCIYTJob *a, SCIYTJob *b) {
+        // What is still being fetched stays at the top whatever the order: it is what somebody
+        // opening this screen mid-download came to look at.
+        BOOL aBusy = a.state != SCIYTJobStateDone, bBusy = b.state != SCIYTJobStateDone;
+        if (aBusy != bBusy) return aBusy ? NSOrderedAscending : NSOrderedDescending;
+
+        if (sort == SCIYTListSortLargest && a.bytes != b.bytes) {
+            return a.bytes > b.bytes ? NSOrderedAscending : NSOrderedDescending;
+        }
+        if (sort == SCIYTListSortName) return [a.title ?: @"" localizedStandardCompare:b.title ?: @""];
+        return [b.createdAt ?: [NSDate distantPast] compare:a.createdAt ?: [NSDate distantPast]];
+    }];
+}
+
+- (void)reload {
+    NSArray<SCIYTJob *> *mine = [self arranged];
+
+    NSMutableString *shape = [NSMutableString string];
+    for (SCIYTJob *job in mine) {
+        [shape appendFormat:@"%@:%ld:%@|", job.identifier, (long)job.state, job.title];
+    }
+
+    // A download reports progress several times a second. Redrawing the table for that would
+    // close a menu somebody has open and jump a swipe half made, so the same rows in the same
+    // states are only refilled.
+    BOOL same = [shape isEqualToString:self.shape];
+    self.shape = shape;
     self.rows = mine;
+
+    if (same) {
+        for (NSIndexPath *path in self.tableView.indexPathsForVisibleRows) {
+            if ((NSUInteger)path.row >= mine.count) continue;
+            SCIYTRowCell *cell = (SCIYTRowCell *)[self.tableView cellForRowAtIndexPath:path];
+            if ([cell isKindOfClass:[SCIYTRowCell class]]) [self fill:cell with:mine[(NSUInteger)path.row]];
+        }
+        return;
+    }
+
     [self.tableView reloadData];
+    [self updateEmptyState];
 
     // Stills and lengths are made after the list is on screen, never while it is being
     // drawn: opening thirty assets to fill a table is how a list arrives late.
     for (SCIYTJob *job in mine) {
         if (job.state != SCIYTJobStateDone) continue;
         [SCIYTThumbnails prepare:job completion:^(UIImage *image) {
+            self.shape = nil;
             [self.tableView reloadData];
         }];
     }
 }
 
+/// A symbol, a line and what to do about it, in the middle of the screen.
+- (void)updateEmptyState {
+    if (self.rows.count) {
+        self.tableView.backgroundView = nil;
+        return;
+    }
+
+    BOOL searching = self.filter.length > 0;
+    NSString *symbol = searching ? @"magnifyingglass"
+                     : self.shorts ? @"bolt" : self.kind == SCIYTJobKindVideo ? @"film.stack" : @"music.note.list";
+
+    UIImageView *glyph = [[UIImageView alloc] initWithImage:
+        [UIImage systemImageNamed:symbol
+                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:42 weight:UIImageSymbolWeightRegular]]];
+    glyph.tintColor = UIColor.tertiaryLabelColor;
+    glyph.contentMode = UIViewContentModeCenter;
+
+    UILabel *title = [[UILabel alloc] init];
+    title.text = SCILocalized(searching ? @"dl_search_empty" : @"dl_centre_empty");
+    title.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
+    title.textColor = UIColor.labelColor;
+
+    UILabel *hint = [[UILabel alloc] init];
+    hint.text = searching ? nil : SCILocalized(@"dl_centre_empty_hint");
+    hint.font = [UIFont systemFontOfSize:14];
+    hint.textColor = UIColor.secondaryLabelColor;
+    hint.numberOfLines = 0;
+    title.textAlignment = hint.textAlignment = NSTextAlignmentCenter;
+
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[glyph, title, hint]];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 10;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+
+    UIView *host = [[UIView alloc] init];
+    [host addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.centerYAnchor constraintEqualToAnchor:host.centerYAnchor constant:-40],
+        [stack.leadingAnchor constraintEqualToAnchor:host.leadingAnchor constant:44],
+        [stack.trailingAnchor constraintEqualToAnchor:host.trailingAnchor constant:-44],
+    ]];
+    self.tableView.backgroundView = host;
+}
+
 // MARK: - Rows
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return (NSInteger)MAX(self.rows.count, (NSUInteger)1);
+    return (NSInteger)self.rows.count;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (!self.rows.count) return [self emptyCell];
-
     SCIYTRowCell *cell = [tableView dequeueReusableCellWithIdentifier:@"row"];
     if (!cell) {
         cell = [[SCIYTRowCell alloc] initWithStyle:UITableViewCellStyleDefault
                                    reuseIdentifier:@"row"];
     }
 
-    SCIYTJob *job = self.rows[(NSUInteger)indexPath.row];
-    [cell fillWith:job
-           artwork:[SCIYTThumbnails cached:job]
-           playing:[[SCIYTPlayer nowPlaying] isEqual:job]];
-
+    [self fill:cell with:self.rows[(NSUInteger)indexPath.row]];
     return cell;
 }
 
-/// The row shown when there is nothing saved.
-///
-/// A cell rather than a background view, because a table with one centred label in it and a
-/// table with rows in it should not be two different screens -- the switch at the top stays
-/// where it is, and only the contents change.
-- (UITableViewCell *)emptyCell {
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-                                                   reuseIdentifier:nil];
-    cell.backgroundColor = [UIColor clearColor];
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+/// The row, and the one button at its end: everything that can be done with it, where it can be
+/// seen. It used to be reachable only by swiping, which nothing on the screen suggested.
+- (void)fill:(SCIYTRowCell *)cell with:(SCIYTJob *)job {
+    [cell fillWith:job
+           artwork:[SCIYTThumbnails cached:job]
+           playing:[[SCIYTPlayer nowPlaying] isEqual:job]];
+    cell.menuButton.menu = [self menuForJob:job from:cell.menuButton];
+}
 
-    cell.imageView.image = [UIImage systemImageNamed:
-        self.shorts ? @"bolt" : self.kind == SCIYTJobKindVideo ? @"film.stack" : @"music.note.list"];
-    cell.imageView.tintColor = [UIColor colorWithWhite:1 alpha:0.25];
+- (UIAction *)action:(NSString *)key symbol:(NSString *)symbol run:(void (^)(void))run {
+    return [UIAction actionWithTitle:SCILocalized(key)
+                               image:[UIImage systemImageNamed:symbol]
+                          identifier:nil
+                             handler:^(__unused UIAction *action) { run(); }];
+}
 
-    cell.textLabel.text = SCILocalized(@"dl_centre_empty");
-    cell.textLabel.textColor = [UIColor colorWithWhite:1 alpha:0.7];
-    cell.textLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+- (UIMenu *)menuForJob:(SCIYTJob *)job from:(UIView *)source {
+    NSMutableArray<UIMenuElement *> *items = [NSMutableArray array];
+    BOOL done = job.state == SCIYTJobStateDone;
 
-    cell.detailTextLabel.text = SCILocalized(@"dl_centre_empty_hint");
-    cell.detailTextLabel.textColor = [UIColor colorWithWhite:1 alpha:0.4];
-    cell.detailTextLabel.numberOfLines = 0;
-    return cell;
+    UIAction *remove = [self action:done ? @"delete" : @"dl_cancel_download"
+                             symbol:done ? @"trash" : @"xmark.circle"
+                                run:^{
+        [self confirmDelete:job then:^{
+            [SCIYTThumbnails forget:job];
+            [[SCIYTLibrary shared] remove:job];
+        }];
+    }];
+    remove.attributes = UIMenuElementAttributesDestructive;
+
+    if (done) {
+        [items addObject:[self action:@"dl_play" symbol:@"play.fill" run:^{ [self play:job]; }]];
+        [items addObject:[self action:@"dl_share" symbol:@"square.and.arrow.up" run:^{ [self share:job from:source]; }]];
+        // Sound has no place in Photos, so it is not offered rather than offered and refused.
+        if (job.kind != SCIYTJobKindAudio) {
+            [items addObject:[self action:@"dl_to_photos" symbol:@"photo" run:^{ [self sendToPhotos:job]; }]];
+        } else {
+            NSArray<SCIYTJob *> *siblings = [self albumTracksOf:job];
+            if (siblings.count > 1) {
+                [items addObject:[self action:@"dl_share_album" symbol:@"square.stack" run:^{ [self shareAlbum:siblings from:source]; }]];
+            }
+        }
+        [items addObject:[self action:@"dl_rename" symbol:@"pencil" run:^{ [self askToRename:job]; }]];
+    } else if (job.state == SCIYTJobStateFailed && job.recipe) {
+        [items addObject:[self action:@"dl_retry" symbol:@"arrow.clockwise" run:^{ [[SCIYTLibrary shared] retry:job]; }]];
+    }
+
+    [items addObject:remove];
+    return [UIMenu menuWithTitle:@"" children:items];
+}
+
+- (UIContextMenuConfiguration *)tableView:(UITableView *)tableView
+    contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoint)point {
+    if ((NSUInteger)indexPath.row >= self.rows.count) return nil;
+    SCIYTJob *job = self.rows[(NSUInteger)indexPath.row];
+    UIView *source = [tableView cellForRowAtIndexPath:indexPath];
+
+    return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil
+                                                    actionProvider:^UIMenu *(__unused NSArray<UIMenuElement *> *suggested) {
+        return [self menuForJob:job from:source];
+    }];
+}
+
+- (void)sendToPhotos:(SCIYTJob *)job {
+    [[SCIYTLibrary shared] export:job completion:^(BOOL ok, NSString *detail) {
+        if (!ok) {
+            [self say:detail ?: SCILocalized(@"dl_failed")];
+            return;
+        }
+
+        // Kept in both places unless asked otherwise. Photos is where a video goes to be kept;
+        // the Centre is where it goes to be played -- and deciding for someone that they wanted
+        // only one of those is not this tweak's call.
+        if (!SCIPrefEnabled(SCIPrefTidyAfterPhotos)) {
+            [self say:SCILocalized(@"dl_saved")];
+            return;
+        }
+
+        [SCIYTThumbnails forget:job];
+        [[SCIYTLibrary shared] remove:job];
+        [self say:SCILocalized(@"dl_saved_and_removed")];
+    }];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (!self.rows.count) return;
+    if ((NSUInteger)indexPath.row >= self.rows.count) return;
 
-    SCIYTJob *job = self.rows[(NSUInteger)indexPath.row];
+    [self play:self.rows[(NSUInteger)indexPath.row]];
+}
 
+- (void)play:(SCIYTJob *)job {
     // A download that failed and can be asked again: the row itself is the retry button, and what it
     // had already fetched is kept, so asking again continues rather than starting over.
     if (job.state == SCIYTJobStateFailed && job.recipe) {
@@ -210,15 +376,16 @@
 
 // MARK: - Swipes
 
+/// One swipe, one thing: deleting. Everything else is on the row's button.
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tableView
     trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
 
-    if (!self.rows.count) return nil;
+    if ((NSUInteger)indexPath.row >= self.rows.count) return nil;
     SCIYTJob *job = self.rows[(NSUInteger)indexPath.row];
 
     UIContextualAction *remove =
         [UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive
-                                                title:SCILocalized(@"delete")
+                                                title:SCILocalized(job.state == SCIYTJobStateDone ? @"delete" : @"dl_cancel_download")
                                               handler:^(UIContextualAction *action,
                                                         UIView *source,
                                                         void (^done)(BOOL)) {
@@ -232,92 +399,7 @@
         done(YES);
     }];
 
-    if (job.state != SCIYTJobStateDone) {
-        if (job.state == SCIYTJobStateFailed && job.recipe) {
-            UIContextualAction *again =
-                [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal
-                                                        title:SCILocalized(@"dl_retry")
-                                                      handler:^(UIContextualAction *action, UIView *source, void (^done)(BOOL)) {
-                [[SCIYTLibrary shared] retry:job];
-                done(YES);
-            }];
-            again.backgroundColor = [UIColor systemBlueColor];
-            return [UISwipeActionsConfiguration configurationWithActions:@[remove, again]];
-        }
-        return [UISwipeActionsConfiguration configurationWithActions:@[remove]];
-    }
-
-    UIContextualAction *share =
-        [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal
-                                                title:SCILocalized(@"dl_share")
-                                              handler:^(UIContextualAction *action,
-                                                        UIView *source,
-                                                        void (^done)(BOOL)) {
-        [self share:job from:source];
-        done(YES);
-    }];
-    share.backgroundColor = [UIColor systemBlueColor];
-
-    UIContextualAction *photos =
-        [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal
-                                                title:SCILocalized(@"dl_to_photos")
-                                              handler:^(UIContextualAction *action,
-                                                        UIView *source,
-                                                        void (^done)(BOOL)) {
-        [[SCIYTLibrary shared] export:job completion:^(BOOL ok, NSString *detail) {
-            if (!ok) {
-                [self say:detail ?: SCILocalized(@"dl_failed")];
-                return;
-            }
-
-            // Kept in both places unless asked otherwise. Photos is where a video goes to
-            // be kept; the Centre is where it goes to be played -- and deciding for someone
-            // that they wanted only one of those is not this tweak's call. The switch is
-            // there for anyone who does not want two copies of everything.
-            if (!SCIPrefEnabled(SCIPrefTidyAfterPhotos)) {
-                [self say:SCILocalized(@"dl_saved")];
-                return;
-            }
-
-            [SCIYTThumbnails forget:job];
-            [[SCIYTLibrary shared] remove:job];
-            [self say:SCILocalized(@"dl_saved_and_removed")];
-        }];
-        done(YES);
-    }];
-    photos.backgroundColor = SCIAccent();
-
-    UIContextualAction *rename =
-        [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal
-                                                title:SCILocalized(@"dl_rename")
-                                              handler:^(UIContextualAction *action,
-                                                        UIView *source,
-                                                        void (^done)(BOOL)) {
-        [self askToRename:job];
-        done(YES);
-    }];
-    rename.backgroundColor = [UIColor systemGrayColor];
-
-    // Sound has no place in Photos, so that action is not offered for it at all rather
-    // than offered and then refused.
-    if (self.kind == SCIYTJobKindAudio) {
-        // A sound saved as part of an album can be shared with its whole album, in order.
-        NSArray<SCIYTJob *> *siblings = [self albumTracksOf:job];
-        if (siblings.count > 1) {
-            UIContextualAction *album =
-                [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal
-                                                        title:SCILocalized(@"dl_share_album")
-                                                      handler:^(UIContextualAction *action, UIView *source, void (^done)(BOOL)) {
-                [self shareAlbum:siblings from:source];
-                done(YES);
-            }];
-            album.backgroundColor = SCIAccent();
-            return [UISwipeActionsConfiguration configurationWithActions:@[remove, rename, album, share]];
-        }
-    }
-    return (self.kind == SCIYTJobKindAudio)
-        ? [UISwipeActionsConfiguration configurationWithActions:@[remove, rename, share]]
-        : [UISwipeActionsConfiguration configurationWithActions:@[remove, rename, photos, share]];
+    return [UISwipeActionsConfiguration configurationWithActions:@[remove]];
 }
 
 /// Asks before destroying something, and says what.

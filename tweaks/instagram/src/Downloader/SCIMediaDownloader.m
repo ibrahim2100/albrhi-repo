@@ -595,6 +595,22 @@ static NSString *sciStoryNoted = nil;
         ? [NSString stringWithFormat:@"nothing answered on %@", sciStoryNoted]
         : @"the viewer never named a story";
 
+    // The viewer knows too: both of them answer -currentStoryItem, so a build that stops naming
+    // stories through the delegate still has somebody to ask.
+    for (UIResponder *responder = root; responder; responder = responder.nextResponder) {
+        if (![responder isKindOfClass:[UIViewController class]]) continue;
+
+        for (NSString *name in @[@"currentStoryItem", @"focusedStoryItem"]) {
+            id item = SCISafeValueForKey(responder, name);
+            if (![self looksLikeStoryItem:item]) continue;
+
+            [SCIDiagnostics recordStorySearchRoute:[NSString stringWithFormat:@"%@ -%@",
+                NSStringFromClass([responder class]), name] classes:nil];
+            return item;
+        }
+        break;
+    }
+
     if (!root) {
         [SCIDiagnostics recordStorySearchRoute:handed classes:nil];
         return nil;
