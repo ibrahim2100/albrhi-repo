@@ -45,7 +45,7 @@ NSString *SCIVersionString = @"v4.12.0";  // Albrhi
         @"story_seen_button": @(YES),
         @"story_download_button": @(YES),
         @"caption_links": @(YES),
-        @"hide_buttons_capture": @(YES),
+        @"hide_buttons_capture": @(NO),
         @"dm_media_save_button": @(YES),
         // On: view-once photos/videos don't register as seen until you tap the eye
         // toggle in the viewer.
@@ -226,6 +226,26 @@ shouldPersistLastBugReportId:(id)arg6
     SCREENSHOT_GUARD_NIL();
     return %orig;
 }
+%end
+
+// On 457 the two above are Swift classes whose method returns nothing (`v40@0:8@16@24q32`), so they
+// get their own shape: asking those for an object back would hand ARC whatever was in the register.
+%group SCIgScreenshotSwiftSession
+%hook IGDirectVisualMessageViewerSession
+- (void)visualMessageViewerController:(id)arg1 didDetectScreenshotForVisualMessage:(id)arg2 atIndex:(NSInteger)arg3 {
+    if ([SCIUtils getBoolPref:@"remove_screenshot_alert"]) return;
+    %orig;
+}
+%end
+%end
+
+%group SCIgScreenshotSwiftReplay
+%hook IGDirectVisualMessageReplayService
+- (void)visualMessageViewerController:(id)arg1 didDetectScreenshotForVisualMessage:(id)arg2 atIndex:(NSInteger)arg3 {
+    if ([SCIUtils getBoolPref:@"remove_screenshot_alert"]) return;
+    %orig;
+}
+%end
 %end
 
 %hook IGDirectVisualMessageReportService
@@ -947,6 +967,13 @@ shouldPersistLastBugReportId:(id)arg6
     // a file with no %ctor -- and stops the moment there is one, so leaving
     // it out would silence every hook this file did not need to convert.
     %init;
+
+    Class shotSession = SCIResolveClass(@"IGDirectVisualMessageViewerSession");
+    if (shotSession && strchr(class_getName(shotSession), '.'))
+        %init(SCIgScreenshotSwiftSession, IGDirectVisualMessageViewerSession = shotSession);
+    Class shotReplay = SCIResolveClass(@"IGDirectVisualMessageReplayService");
+    if (shotReplay && strchr(class_getName(shotReplay), '.'))
+        %init(SCIgScreenshotSwiftReplay, IGDirectVisualMessageReplayService = shotReplay);
 
     Class directMediaViewerViewController = SCIResolveClass(@"IGDirectMediaViewerViewController");
     if (directMediaViewerViewController) %init(SCIgIGDirectMediaViewerViewController, IGDirectMediaViewerViewController = directMediaViewerViewController);

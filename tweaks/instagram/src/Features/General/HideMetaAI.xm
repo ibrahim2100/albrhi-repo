@@ -129,6 +129,7 @@
 
 
 // Meta AI "imagine" in media picker
+%group SCIgIGDirectMediaPickerViewController
 %hook IGDirectMediaPickerViewController
 - (id)initWithUserSession:(id)arg1
                    config:(IGDirectMediaPickerConfig *)config
@@ -182,6 +183,7 @@ cutoutStickerFactorySender:(id)arg7
 
     return %orig;
 }
+%end
 %end
 
 // Write with meta ai in message composer
@@ -713,4 +715,6 @@ static id SCIWithoutAIOptions(id options) {
     if (directThreadViewMetaAISummaryFeatureController) %init(SCIgIGDirectThreadViewMetaAISummaryFeatureController, IGDirectThreadViewMetaAISummaryFeatureController = directThreadViewMetaAISummaryFeatureController);
     Class creationTextToolView = SCIResolveClass(@"IGCreationTextToolView");
     if (creationTextToolView) %init(SCIgIGCreationTextToolView, IGCreationTextToolView = creationTextToolView);
+    Class mediaPicker = SCIResolveClass(@"IGDirectMediaPickerViewController");
+    if (mediaPicker) %init(SCIgIGDirectMediaPickerViewController, IGDirectMediaPickerViewController = mediaPicker);
 }

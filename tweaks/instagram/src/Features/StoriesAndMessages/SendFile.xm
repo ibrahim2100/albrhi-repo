@@ -153,7 +153,7 @@ static SCISendFile *sciPickerDelegate = nil;
 
 %hook IGDSMenu
 
-- (instancetype)initWithMenuItems:(NSArray *)items edr:(id)edr headerLabelText:(NSString *)header {
+- (instancetype)initWithMenuItems:(NSArray *)items edr:(BOOL)edr headerLabelText:(NSString *)header {
     if (![SCIUtils getBoolPref:@"send_file"] || !sciComposerThread) {
         return %orig;
     }

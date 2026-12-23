@@ -1,4 +1,5 @@
 #import "../../Utils.h"
+#import "../../Compat/SCIResolve.h"
 
 %hook IGDirectThreadViewController
 - (void)swipeableScrollManagerDidEndDraggingAboveSwipeThreshold:(id)arg1 {
@@ -44,6 +45,7 @@
 /// class in 450, so the swipe and the toggle are what is covered there. Plain `%hook`s: on 410 and 439 the classes do not declare
 /// these, and a hook nothing calls costs nothing.
 ///
+%group SCIgIGDirectThreadViewBottomSwipeFeatureController
 %hook IGDirectThreadViewBottomSwipeFeatureController
 - (void)swipeableScrollManagerDidEndDraggingAboveSwipeThreshold:(id)arg1 {
     if ([SCIUtils getBoolPref:@"shh_mode_confirm"]) {
@@ -56,6 +58,7 @@
         return %orig;
     }
 }
+%end
 %end
 
 %hook IGDirectThreadViewMessageListFeatureController
@@ -71,3 +74,10 @@
     }
 }
 %end
+
+%ctor {
+    %init;
+
+    Class swipe = SCIResolveClass(@"IGDirectThreadViewBottomSwipeFeatureController");
+    if (swipe) %init(SCIgIGDirectThreadViewBottomSwipeFeatureController, IGDirectThreadViewBottomSwipeFeatureController = swipe);
+}

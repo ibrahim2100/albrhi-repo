@@ -1025,11 +1025,17 @@ instances taught; here are the facts.
   reading `-viewModel`; its configure hooks stay. Prefer a method UIKit itself calls on a Swift view.
 - **4.12.0 also added**, none seen on a device: tappable addresses in captions and comments (`CaptionLinks.x`, a tap recognizer of ours
   on `IGCoreTextView`, the character asked of `-_tapIndexForTapAtPoint:size:inString:`, encoding checked); our buttons left out of
-  screenshots (`UI/SCIShield`, `CALayer disableUpdateMask`: **the simulator hides nothing by any method**, only the property's presence
+  screenshots (**off by default, unproved**; `UI/SCIShield`, `CALayer disableUpdateMask`: **the simulator hides nothing by any method**, only the property's presence
   on iOS 27 was checked); like confirmation on `IGUFIInteractionCountsView` and on the video overlay's `handleDoubleTapGesture:`.
   **Asked for and not built:** save a post in one tap past the collection picker, and opening Home on Following (their logic is Swift
   with no door found yet). "Mark a story seen only for yourself" is what `no_seen_receipt` already intends; whether the ring returns
   after a refresh is not known.
+- **457 runs in the simulator, and the running app can be asked which hooks attached** (2026-12-23). iOS 26.5 runtime (iOS 27's has the
+  same hole): Instagram wants `_MXSignpostMetricsSnapshot` from MetricKit, so after `tools/sim-install.sh` a stub dylib re-exporting
+  MetricKit and defining it replaces that load command in the executable and in `FBSharedFramework`, then re-sign and reinstall. A probe
+  dylib (`SIMCTL_CHILD_DYLD_INSERT_LIBRARIES`) asks for every `%hook` method whether its implementation is now inside the tweak's image:
+  199 of 272 were; the rest were older signatures, gone classes, **and four plain `%hook`s on classes that are Swift now** (media picker,
+  the shh swipe, two screenshot reports), fixed in 4.12.0. No login, so this says attached and nothing about behaviour.
 - **457 measured again (2026-12-23), and the reader had been blind in two ways.** `objc-classes.py` did not read **categories** (`__objc_catlist`) — every `@objc` method a Swift extension adds — so working hooks read as dead; and `objc-diff --check` filed any method whose class chain left the binary as "probably the system's", which **hid that 457 presents a different story viewer**: `IGStoryViewerViewControllerSwift`, with the `willDisplayStoryModel:` delegate moved to `IGStoryViewerStoryPresentationHandler`. The eye and save buttons drew nothing for exactly that. Both tools are fixed; re-run `tools/audit-features.py` rather than trusting a list made before this date. 457's like, follow and call confirmations kept only some of their doors (the gone handlers are Swift-private now), and the reels pull-to-refresh has none, so that switch is drawn as unavailable (`Compat/SCIAvailability`). **None of it seen on a device.**
 
 ### 5.2 YouTube (`tweaks/youtube`)
